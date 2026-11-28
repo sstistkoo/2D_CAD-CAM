@@ -932,6 +932,58 @@ async function check(file) {
     return pl.length > 1 ? toolReach(P, [pl], allow, fLo + 0.25, 0.25, Math.ceil((fHi - fLo) / 0.25), czLim) : null;
     };
     reachPL = reachOf(plPaths[0]);
+    // STÍN ČÁRY ZANOŘENÍ ZA HRANOU POLOTOVARU (audit 28. 11. 2026, pravidla 6
+    // a 14: „co leží pod mezní čarou hotové kontury, zůstává"). Generátor
+    // čáru zanoření (`downClipped`) uřízne tam, kde vyjde z polotovaru do
+    // vzduchu, a hranice hrubování odtud spadne svisle na dno — klín pod
+    // čarou za tím bodem pak vypadal jako chybějící vrstva (karusel
+    // carousel-rim-side-touch: odlitek v kapse r306–558 leží 2–4 mm pod
+    // čarou 15° od hrany obvodu). Čára se tu prodlouží až k dílu, ALE jen kde
+    // za ní program pod čarou NIC neubral — kde pod ni jede další úsek
+    // (part-22), je zbytek chybějící vrstva a hlásí se dál.
+    const finalTop = (z) => (finalLoops ? topAt(TL(finalLoops), z) : null);
+    const stockTop = (z) => topAt(TL([rm.baseLoop || []]), z);
+    const nK = Math.ceil((fHi - fLo) / 0.25), slack = Math.max(2, ap / 2);
+    for (const g of r.calc.interferenceGuides || []) {
+      if (!g || g.kind !== 'zanoreni' || !g.downClipped || !reachPL) continue;
+      const lo = g.x1 <= g.x2 ? { x: g.x1, z: g.z1 } : { x: g.x2, z: g.z2 };
+      const hi = g.x1 <= g.x2 ? { x: g.x2, z: g.z2 } : { x: g.x1, z: g.z1 };
+      const dz = lo.z - hi.z;
+      if (Math.abs(dz) < 1e-6) continue;
+      const slope = (lo.x - hi.x) / dz, sz = Math.sign(dz);
+      const lineX = (z) => lo.x + slope * (z - lo.z);
+      let zEnd = lo.z;
+      for (let z = lo.z + sz * 0.25; sz > 0 ? z <= fHi : z >= fLo; z += sz * 0.25) {
+        const lx = lineX(z), pa = topXOnLoop(allowLoop, z);
+        if (lx < 0 || (pa !== null && pa >= lx)) break;
+        zEnd = z;
+      }
+      if (Math.abs(zEnd - lo.z) < 0.5) continue;
+      const ext = toolReach(P, [[lo, { x: lineX(zEnd), z: zEnd }]], allow, fLo + 0.25, 0.25, nK, czLim);
+      if (!ext) continue;
+      // Pod čarou nic neubráno = zbylý materiál nikde pod tím, kam sáhne
+      // destička jedoucí po čáře (řetěz ramp po čáře, pravidlo 14, ubere
+      // jen nad ní — jede po offsetu, tj. až 1,4 mm pod čarou: rezerva
+      // půl ap, nejmíň 2 mm; vrstva dalšího úseku sahá o ap níž). Jinak tam
+      // jel další úsek → nic se neprodlužuje. Počítá se aspoň 2 mm (8 bodů
+      // mřížky), ne jednotlivé body u paty stěny.
+      const zA = Math.min(lo.z, zEnd), zB = Math.max(lo.z, zEnd);
+      let under = 0;
+      for (let k = 0; k < nK; k++) {
+        const z = fLo + 0.25 * (k + 1);
+        if (z < zA || z > zB || !Number.isFinite(ext[k])) continue;
+        const ft = finalTop(z), st = stockTop(z);
+        if (ft !== null && st !== null && ft < st - 0.5 && ft < ext[k] - allow - slack) under++;
+      }
+      if (under >= 8) continue;
+      // Hranice hrubování tu JE prodloužená čára (ne svislý pád za ní) — max,
+      // jen nad rozsahem čáry (stopa za jejími konci by zvedla i sousedství).
+      for (let k = 0; k < reachPL.length; k++) {
+        const z = fLo + 0.25 * (k + 1);
+        if (z < zA || z > zB || !Number.isFinite(ext[k])) continue;
+        reachPL[k] = Number.isFinite(reachPL[k]) ? Math.max(reachPL[k], ext[k]) : ext[k];
+      }
+    }
   }
   for (let k = 0, z = fLo + 0.25; z < fHi; k++, z += 0.25) {
     const ptRaw = topXOnLoop(allowLoop, z);

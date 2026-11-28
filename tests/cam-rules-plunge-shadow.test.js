@@ -1,0 +1,30 @@
+// cam_rules_check P3: stín čáry zanoření za hranou polotovaru (audit CAM
+// 28. 11. 2026, pravidla 6 a 14 „co leží pod mezní čarou hotové kontury,
+// zůstává"). Generátor čáru zanoření uřízne, kde vyjde z polotovaru, a
+// hranice hrubování odtud spadne svisle na dno. Karusel (PSBNR 15°): odlitek
+// v kapse r306–558 leží 2–4 mm pod čarou od hrany obvodu a program pod ni
+// nejede — zbytek se označí „pod hranicí hrubování" (počet porušení beze
+// změny). Kde pod čarou jede další úsek, prodloužení neplatí (part-22:
+// zbytek Z175–220 zůstává „varování: držák").
+import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'child_process';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const run = (f) => execFileSync(process.execPath, [join(ROOT, 'scripts/cam_rules_check.mjs'), join(ROOT, f)],
+  { encoding: 'utf8', maxBuffer: 1 << 24 });
+
+describe('cam_rules_check P3 — stín čáry zanoření', () => {
+  it('karusel: kapsa pod čarou 15° od obvodu je pod hranicí hrubování', () => {
+    const out = run('tests/fixtures/cam-cases/carousel-rim-side-touch.camprog');
+    expect(out).toMatch(/Z 306\.0…558\.3: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
+  }, 120000);
+
+  it('part-22: pod čarou jede další úsek — zbytek zůstává u varování držáku', () => {
+    const out = run('tests/fixtures/cam/part-22-round-r10.camprog');
+    const line = out.split('\n').find(l => /Z 17\d\.\d…22\d\.\d: až/.test(l));
+    expect(line).toBeTruthy();
+    expect(line).toMatch(/\[varování: držák\]/);
+  }, 120000);
+});
