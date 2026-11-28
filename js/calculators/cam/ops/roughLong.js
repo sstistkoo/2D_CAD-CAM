@@ -38,7 +38,7 @@ import { depthCutClampZ, makeChainRegistry } from './long/cutRegistry.js';
 import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
 import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js';
-import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings } from './long/skipZones.js';
+import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone } from './long/skipZones.js';
 
 export function genLongPasses(ctx) {
   // Pravidla PLÁTKU — viz cam/inserts/index.js.
@@ -1220,7 +1220,7 @@ export function genLongPasses(ctx) {
             const before = intervals.filter(v => noseLiftL > 0 && v.zStart > zCap + dzScan)
               .map(v => (v.zEnd >= zCap ? { ...v, blocked: true } : { ...v, zEnd: zCap, blocked: false }))
               .map(v => ({ ...v, __preCap: true }));
-            entryZ = zCap; intervals = reScan.intervals; firstOpen = reScan.firstOpen;
+            if (before.length === 0) capStripZone(holderDroppedZones, stockTopTab, DZ_CAP, zCap, entryZ, currentX); entryZ = zCap; intervals = reScan.intervals; firstOpen = reScan.firstOpen;
             if (before.length > 0) intervals = intervals.concat(before);
           }
         }

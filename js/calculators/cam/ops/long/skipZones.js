@@ -51,6 +51,33 @@ export function uncoveredHolderZones(passes, dropped) {
   return { cnt, worst, zones };
 }
 
+/**
+ * Pás před posunutou kotvou zanoření (audit CAM 28. 11. 2026). Když se vjezd
+ * na hloubce `x` posune od hranice úseku `zFrom` na kotvu `zCap`, kam se
+ * vejde držák (`holderEntryCapZ` v roughLong.js), polygon pás mezi nimi
+ * zahodí (kulatá ho přidá jako samostatné intervaly `before`; volá se, když
+ * žádné nevzniknou — i u kulaté). Zóny jsou v souřadnicích výpočtu (zleva
+ * zrcadlené, překlopí je `unmirrorErrorZones`). Dřív bez zóny — údolí
+ * Z145–195 (polygon-section2-ramp-chain, part-15, range-*): vrstvy X16,73…
+ * 9,23 začínají až na Z175 / na konci řetězu ramp a pás k bossu Z195 zůstal
+ * stát bez varování. Do `dropped` přidá jen část, kde nad `x` stojí polotovar
+ * (≥ 1 mm); `uncoveredHolderZones` z ní varování udělá, jen když tam nic nezajelo.
+ * @param {Array<{zLo:number,zHi:number,x:number}>} dropped  holderDroppedZones
+ * @param {(z:number) => number|null} stockTopTab
+ * @param {number} dz      krok tabulky (DZ_CAP)
+ * @param {number} zCap    nová kotva vjezdu
+ * @param {number} zFrom   původní vjezd (hranice úseku)
+ * @param {number} x       hloubka vrstvy
+ */
+export function capStripZone(dropped, stockTopTab, dz, zCap, zFrom, x) {
+  let zA = null, zB = null;
+  for (let z = Math.min(zCap, zFrom); z <= Math.max(zCap, zFrom) + 1e-9; z += dz) {
+    const t = stockTopTab(z);
+    if (t !== null && t > x + 0.05) { if (zA === null) zA = z; zB = z; }
+  }
+  if (zA !== null && zB - zA >= 1) dropped.push({ zHi: zB, zLo: zA, x });
+}
+
 /** Zóna s uspořádaným rozsahem Z (na 0,001 mm). */
 export function zoneOf(z1, z2, x) {
   const r = (v) => Math.round(v * 1000) / 1000;
