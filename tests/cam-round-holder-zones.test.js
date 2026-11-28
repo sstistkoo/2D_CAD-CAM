@@ -10,6 +10,7 @@
 //
 // round-r10-plunge-chain-end: údolí X7,58 Z84–100 (zbytek Z76–102, 9,6 mm)
 // — držák se ke stěně Z100 nevejde, vrstvy X25,7/21,7/18,1 začínají dál.
+// Zóna je v materiálu: na straně začátku vrstvy + rádius nosu.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -27,6 +28,16 @@ describe('kulatá R10: zóny varování držáku (pravidlo 7)', () => {
     for (const x of [25.666, 21.666]) {
       expect(w.zones.some(q => Math.abs(q.x - x) < 0.01 && q.zLo < 91 && q.zHi > 100)).toBe(true);
     }
+  }, 120000);
+
+  it('part-22: zóna sahá o rádius nosu za začátek vrstvy (klín Z188–196 u stěny Z195)', async () => {
+    // Hranice hrubování končí na Z187,85; vrstvy X24,4–17,2 se k ní kvůli
+    // držáku nedostanou. Kružnice R10 z hranice by vzala materiál až
+    // k Z≈197,8 — zóna je v materiálu, ne v poloze středu nosu.
+    const r = await runCamProg(load('fixtures/cam/part-22-round-r10.camprog'));
+    const w = r.errors.find(e => e && typeof e === 'object' && /^Držák \(pravidlo 2\)/.test(e.msg));
+    expect(w && Array.isArray(w.zones)).toBe(true);
+    expect(w.zones.some(q => q.zLo < 182 && q.zHi > 196)).toBe(true);
   }, 120000);
 
   it('zleva: zóny jsou zpátky v souřadnicích dílu (round-r10-left-full-steps)', async () => {

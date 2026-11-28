@@ -718,13 +718,23 @@ export function findSegIntersection(s1, s2) {
   }
   return null;
 }
+// Oblouk: úhel je kanonický, ale `p1`/`p2` (nese-li je) se musí posunout
+// taky — jinak zůstane krajní bod před oříznutím a čtenáři bodů (kontrola
+// pravidel, vzorkování `calc.offsetPath`) vidí kus oblouku, který už v dráze
+// není (round-r10-recess-left: p1 pod čarou zanoření, audit CAM 28. 11. 2026).
 export function setSegEnd(seg, pt) {
   if (seg.type === 'line') seg.p2 = pt;
-  else seg.endAngle = Math.atan2(pt.x - seg.cx, pt.z - seg.cz);
+  else {
+    seg.endAngle = Math.atan2(pt.x - seg.cx, pt.z - seg.cz);
+    if (seg.p2) seg.p2 = { x: seg.cx + Math.sin(seg.endAngle) * seg.r, z: seg.cz + Math.cos(seg.endAngle) * seg.r };
+  }
 }
 export function setSegStart(seg, pt) {
   if (seg.type === 'line') seg.p1 = pt;
-  else seg.startAngle = Math.atan2(pt.x - seg.cx, pt.z - seg.cz);
+  else {
+    seg.startAngle = Math.atan2(pt.x - seg.cx, pt.z - seg.cz);
+    if (seg.p1) seg.p1 = { x: seg.cx + Math.sin(seg.startAngle) * seg.r, z: seg.cz + Math.cos(seg.startAngle) * seg.r };
+  }
 }
 export function isOnSegBounds(pt, seg) {
   if (seg.type === 'line') {

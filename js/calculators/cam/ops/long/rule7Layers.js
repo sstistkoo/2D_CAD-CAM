@@ -58,7 +58,14 @@ export function genRule7Layers(D) {
   let holderSkips = 0, holderShifts = 0, idleSkips = 0;
   // Zóny k varování držáku (audit CAM 28. 11. 2026): vynechaná vrstva = celý
   // interval na hloubce, posunutý vjezd = pás od stěny k začátku vrstvy.
+  // Zóna je v MATERIÁLU, ne v poloze středu nosu: na straně začátku se
+  // rozšíří o rádius nosu — kružnice nosu ze začátku vrstvy by vzala i to
+  // (part-22 Z188–196: hranice hrubování Z187,85, R10 bere až k Z197,8).
   const holderZones = [];
+  const holderZone = (zA, zB, dd) => {
+    const s = zA >= zB ? 1 : -1;
+    holderZones.push(zoneOf(zA + s * (noseR || 0), zB, dd));
+  };
   let regionTop = Infinity;   // začátek právě obráběné oblasti (rozsah, mez úseku)
 
   // Polotovar pro dotazy „je tu materiál" = CELÝ (ne ořezaný rozsahem 📐):
@@ -536,10 +543,10 @@ export function genRule7Layers(D) {
         entry = e2;
       }
     }
-    if (!entry) { holderSkips++; holderZones.push(zoneOf(zWall, f.zEnd, d)); return null; }
+    if (!entry) { holderSkips++; holderZone(zWall, f.zEnd, d); return null; }
     if (entry.ramp && (f.leadIn || !colAir(f.zStart))) {
       holderShifts++;
-      if (Math.abs(zWall - entry.zStart) >= 0.5) holderZones.push(zoneOf(zWall, entry.zStart, d));
+      if (Math.abs(zWall - entry.zStart) >= 0.5) holderZone(zWall, entry.zStart, d);
     }
     f.leadIn = entry.leadIn || null; f.ramp = entry.ramp || null; f.zStart = entry.zStart; f.wallPlunge = !!entry.wallPlunge;
     f.chainLeadIn = !!entry.chainLeadIn;
