@@ -1088,6 +1088,16 @@ async function check(file) {
         ? warnZones.find(w => un.filter(z => z >= w.zLo && z <= w.zHi).length >= 0.5 * un.length)
         : warnZones.find(w => Math.min(f.z1, w.zHi) - Math.max(f.z0, w.zLo) >= 0.5 * len);
       if (hit) f.warn = hit.tag;
+      // SCHOD NA ČELNÍ STĚNĚ (audit 29. 11. 2026): „Hrub. bez schodků" bez
+      // „i u čelního" (`noStepRoughingFace`) vynechá dojezd po stěně, která
+      // stoupá víc do X než do Z (`isFaceLeadOut`, openPass.js) — vrstva
+      // odskočí a schod nechá čelní operaci / dokončování. part-11/12 Z206–219:
+      // se zapnutou volbou zbytky zmizí. Značí se zbytek na stěně strmější
+      // než 45° (přídavková čára přes celý zbytek).
+      if (!hit && P.noStepRoughing && !P.noStepRoughingFace) {
+        const a0 = topXOnLoop(allowLoop, f.z0), a1 = topXOnLoop(allowLoop, f.z1);
+        if (a0 !== null && a1 !== null && Math.abs(a1 - a0) > Math.max(f.z1 - f.z0, 0.25)) f.faceStair = true;
+      }
       continue;
     }
     // Mez čelistí / koníku (pravidlo 16, výjimka pravidla 3 `limitFirst`):
@@ -1124,7 +1134,7 @@ function report(c) {
   row('P2 kolize', c.coll, (q) => `${q.kind} ${q.area.toFixed(1)} mm² @X${q.x.toFixed(2)} Z${q.z.toFixed(2)}`);
   row('P3 tříska větší než ap', F.chip, (q) => `${c.N(q.i)}: ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   row('P3 tenká vrstva uprostřed', F.thin, (q) => `${c.N(q.i)}: jen ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
-  row('P3 zbytek na dně (chybí poslední vrstva)', c.floors, (q) => `Z ${q.z0.toFixed(1)}…${q.z1.toFixed(1)}: až ${q.max.toFixed(2)} mm nad přídavkem${q.maxPL <= TOL_FLOOR ? '  [pod hranicí hrubování]' : q.warn ? `  [varování: ${q.warn}]` : ''}`);
+  row('P3 zbytek na dně (chybí poslední vrstva)', c.floors, (q) => `Z ${q.z0.toFixed(1)}…${q.z1.toFixed(1)}: až ${q.max.toFixed(2)} mm nad přídavkem${q.maxPL <= TOL_FLOOR ? '  [pod hranicí hrubování]' : q.warn ? `  [varování: ${q.warn}]` : q.faceStair ? '  [schod čelní stěny — vypnuto „bez schodků i u čelního“]' : ''}`);
   row('P5 posuv vzduchem', F.air, (q) => `${c.N(q.i)}: ${q.v.toFixed(1)} mm${q.lead ? ' (úvod)' : ''}   | ${c.txt(q.i)}`);
   row('P6 zanoření strměji než dovoleno', F.plunge, (q) => `${c.N(q.i)}: ${q.v.toFixed(0)}° (smí ${q.lim.toFixed(0)}°)${q.depth !== null && q.depth !== undefined ? `, nájezd dokončení do ${q.depth.toFixed(2)} mm` : ''}${showAll && Number.isFinite(q.cut) ? ` [úběr ${q.cut.toFixed(2)} mm², pod nosem ${q.under.toFixed(2)} mm]` : ''}   | ${c.txt(q.i)}`);
   row('P7 přes hrb dřív, než je pravá strana hotová', c.order.found.hump, (q) => `${c.N(q.i)}: za hrbem Z${q.zTop.toFixed(1)}, vpravo ještě ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
@@ -1133,7 +1143,8 @@ function report(c) {
   row('P4 vrstva končí uprostřed materiálu', F.endMid, (q) => `${c.N(q.i)}: za koncem ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   const sum = c.coll.length + F.chip.length + F.thin.length + c.floors.length + F.air.length + F.plunge.length + F.endMid.length + c.order.found.hump.length + c.order.found.order.length + F.humpBreak.length;
   return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: c.floors.filter(q => q.maxPL <= TOL_FLOOR).length,
-    warned: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.warn).length };
+    warned: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.warn).length,
+    faceStair: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && q.faceStair).length };
 }
 
 // ── PARALELNĚ (23. 11. 2026) ─────────────────────────────────────────
@@ -1162,8 +1173,8 @@ const runWorker = (f) => new Promise((resolve) => {
 
 let total = 0;
 const counts = {};   // díl → pravidlo → počet (baseline)
-let shadowTotal = 0, warnedTotal = 0;
-const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; warnedTotal += r.warned || 0; };
+let shadowTotal = 0, warnedTotal = 0, faceStairTotal = 0;
+const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; };
 if (isWorker) {
   process.stdout.write(MARK + JSON.stringify(report(await check(files[0]))));
   process.exit(0);
@@ -1194,6 +1205,7 @@ if (isWorker) {
 log(`\nCELKEM porušení: ${total}`);
 log(`  z toho zbytek na dně pod hranicí hrubování (čára zanoření, pravidlo 1): ${shadowTotal}`);
 log(`  z toho zbytek na dně v zóně, kterou generátor ohlásil (varování se zónou): ${warnedTotal}`);
+log(`  z toho schod na čelní stěně při vypnutém „bez schodků i u čelního“ (volba uživatele): ${faceStairTotal}`);
 log('(Čísla N… jsou z programu, který TEĎ vygeneruje aktuální kód — ne z G-kódu uloženého v souboru.)');
 
 if (saveBaseline) {
