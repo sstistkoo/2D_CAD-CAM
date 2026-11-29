@@ -6189,6 +6189,7 @@ exports[`CAM pipeline regrese (G-kód + struktura) > part-13-zleva-flange.campro
 exports[`CAM pipeline regrese (G-kód + struktura) > part-13-zleva-flange.camprog → stabilní G-kód > warnings 1`] = `
 [
   "Tvar destičky (vrchol 90°, natočení 15°) nedosáhne na 9 úsek(ů) kontury (viz zvýrazněná místa na výkrese).",
+  "Hlídání geometrie (držák): 4 vrstvy končí dřív — držák by u stěny najel do materiálu, který nechaly stát mělčí vrstvy. Klín u stěny zůstává pro dokončování nebo jiný nástroj.",
   "Hlídání držáku: 1 prohlubeň/prohlubní se nedobírá až na dno — držák se tam nevejde. Dokončování je ze stejného důvodu přemostí rovným průměrem; dno patří jinému nástroji.",
 ]
 `;

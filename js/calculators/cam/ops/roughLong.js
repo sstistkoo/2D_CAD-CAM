@@ -553,7 +553,7 @@ export function genLongPasses(ctx) {
       effPlungeTanL, rangeZLoL, offsetXAt, blockedAt, noseLiftX: noseLiftL, noseR: ins.cornerR || 0, step });
 
   // Ořez sledování kontury obálkou držáku — viz ops/long/holderTrim.js.
-  const { holderTrimLeadIn, holderTrimLeadOut } = makeHolderTrim({ holderClampZEnd });
+  const { holderTrimLeadIn, holderTrimLeadOut } = makeHolderTrim({ holderClampZEnd, onLeadOutTrim: (lo, i) => holderBlockedDepths.noteLeadOutTrim(lo, i, step) });
   let plungeShallowed = 0;
   let deferredHolderSkips = 0;
   // Kapsové průchody bez rampy i bez nájezdu — viz `noEntrySkips` v pocketPass.js.

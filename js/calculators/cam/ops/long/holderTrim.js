@@ -4,8 +4,12 @@
 // Vyňato z `ops/roughLong.js` (rozdělení generátoru, plán §3.A) BEZE ZMĚNY
 // CHOVÁNÍ — otisk G-kódu 26 fixtures zůstal bajt po bajtu stejný.
 
-/** @param holderClampZEnd obálka držáku (`isForbidden` / `isForbiddenSoft`) */
-export function makeHolderTrim({ holderClampZEnd }) {
+/**
+ * @param holderClampZEnd obálka držáku (`isForbidden` / `isForbiddenSoft`)
+ * @param onLeadOutTrim   (lo, i) — dojezd zkrácený od úseku i (zóna varování,
+ *   `BlockedDepths.noteLeadOutTrim`, pravidlo 2)
+ */
+export function makeHolderTrim({ holderClampZEnd, onLeadOutTrim = null }) {
   // ── Fáze 3b: ořez sledování kontury (leadIn/leadOut) obálkou držáku ──
   // traceOffsetPath umí vydat trasu přes celou konturu (např. nájezd kapsy
   // od osy přes čelo) — úseky, kde by špička ležela v zakázané oblasti
@@ -47,6 +51,7 @@ export function makeHolderTrim({ holderClampZEnd }) {
       if (_traceSegBlocked(lo[i], soft, true)) {
         if (globalThis.__HOLDER_CLAMP_DEBUG__)
           console.log(`[trimOut${soft ? '/soft' : ''}] ${lo.length} segů → ${i} (blok u (${lo[i].x1?.toFixed(1)},${lo[i].z1?.toFixed(1)}))`);
+        if (onLeadOutTrim) onLeadOutTrim(lo, i);
         return lo.slice(0, i);
       }
     }

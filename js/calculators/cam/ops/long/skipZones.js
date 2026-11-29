@@ -121,6 +121,39 @@ export class BlockedDepths extends Set {
     if (!(Math.abs(zNew - zOld) >= 0.5)) return;
     this.clamped.set(`${Math.round(x * 1000)}|${Math.round(zOld * 100)}`, zoneOf(zOld, zNew, x));
   }
+  /**
+   * Dojezd po stěně (`contourLeadOut`) zkrácený obálkou držáku od úseku `i`
+   * (holderTrim.js). Bez dojezdu zůstane na stěně schod mezi touto a mělčí
+   * vrstvou (pravidlo 3 „na schodu nic víc než přídavek"; pravidlo 2 —
+   * nahlásit). Zóna = STĚNA v zahozené části trasy: od místa, kde trasa
+   * naposledy opustí hloubku vrstvy (jízda po dně schod nedělá), dokud
+   * nevystoupá o `step` (výš už je mělčí vrstva). part-13-zleva-flange:
+   * zakřivená stěna kapsy Z177,5–182, dojezd vrstvy X65,92 ořezán celý.
+   */
+  noteLeadOutTrim(lo, i, step) {
+    if (!lo || !lo[i] || !Number.isFinite(step)) return;
+    const x0 = lo[0].x1;
+    let z0 = lo[i].z1, z1 = null;
+    for (let j = i; j < lo.length; j++) {
+      const s = lo[j];
+      if (s.x1 <= x0 + 0.2) z0 = s.z1;
+      if (s.x2 <= x0 + 0.2) z0 = s.z2;
+      if (s.x2 >= x0 + step) {
+        const t = s.x2 - s.x1 > 1e-9 ? Math.max(0, Math.min(1, (x0 + step - s.x1) / (s.x2 - s.x1))) : 1;
+        z1 = s.z1 + (s.z2 - s.z1) * t;
+        // Oblouk: bod na oblouku (tětiva by konec posunula — part-13 o 4 mm).
+        if (s.type === 'arc' && s.r > 0 && Math.abs(x0 + step - s.cx) <= s.r) {
+          const h = Math.sqrt(s.r * s.r - (x0 + step - s.cx) ** 2), lo2 = Math.min(s.z1, s.z2) - 1e-6, hi2 = Math.max(s.z1, s.z2) + 1e-6;
+          const c = [s.cz - h, s.cz + h].filter(z => z >= lo2 && z <= hi2);
+          if (c.length) z1 = c.reduce((a, b) => (Math.abs(b - z1) < Math.abs(a - z1) ? b : a));
+        }
+        break;
+      }
+    }
+    if (z1 === null) return;   // trasa nevystoupá o ap — schod mezi vrstvami nevzniká
+    if (!(Math.abs(z1 - z0) >= 0.5)) return;
+    this.clamped.set(`${Math.round(x0 * 1000)}|${Math.round(z0 * 100)}|lo`, zoneOf(z0, z1, x0));
+  }
 }
 
 /**
@@ -130,6 +163,7 @@ export class BlockedDepths extends Set {
  * nechaly stát mělčí zkrácené vrstvy. Pravidlo 2 chce zbytek nahlásit — dřív
  * tiše (long-pclnr-valley: klín u stěny údolí Z238–252 až 11,6 mm). Hlásí se
  * jen zóny, které nakonec nepokryl průchod na téže nebo hlubší hloubce.
+ * Patří sem i dojezd po stěně zkrácený držákem (`noteLeadOutTrim`).
  * @param {BlockedDepths} blocked
  * @param {Array<object>} foundErrors
  * @param {Array<object>} passes

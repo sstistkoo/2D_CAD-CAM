@@ -29,6 +29,22 @@ describe('clampedEndWarning', () => {
     expect(errs[0].zones).toEqual([{ zLo: 100, zHi: 104, x: 10 }]);
     expect(errs[0].msg).toMatch(/^Hlídání geometrie \(držák\): 1 vrstva končí dřív/);
   });
+  it('zkrácený dojezd: zóna = stěna od opuštění hloubky po výstup o ap (oblouk přesně)', () => {
+    const b = new BlockedDepths();
+    // po dně 10 → 14 na X 20, pak oblouk (střed X 30, Z 14, r 10) nahoru
+    const lo = [
+      { type: 'line', x1: 20, z1: 10, x2: 20, z2: 14 },
+      { type: 'arc', cx: 30, cz: 14, r: 10, x1: 20, z1: 14, x2: 30, z2: 24 },
+    ];
+    b.noteLeadOutTrim(lo, 0, 5);
+    const z = [...b.clamped.values()][0];
+    expect(z.zLo).toBe(14);
+    expect(z.zHi).toBeCloseTo(14 + Math.sqrt(100 - 25), 3);
+    // trasa, která o ap nevystoupá, schod nedělá
+    const b2 = new BlockedDepths();
+    b2.noteLeadOutTrim([{ type: 'line', x1: 20, z1: 10, x2: 22, z2: 30 }], 0, 5);
+    expect(b2.clamped.size).toBe(0);
+  });
   it('bez zkrácení nic', () => {
     const errs = [];
     clampedEndWarning(new BlockedDepths(), errs, []);
@@ -42,5 +58,14 @@ describe('long-pclnr-valley: klín u stěny údolí', () => {
     const w = r.errors.find(e => e && typeof e === 'object' && /končí dřív/.test(e.msg));
     expect(w && Array.isArray(w.zones)).toBe(true);
     expect(w.zones.some(q => q.zLo > 236 && q.zHi < 254 && q.x < 30)).toBe(true);
+  }, 120000);
+});
+
+describe('part-13-zleva-flange: dojezd po stěně kapsy zkrácený držákem', () => {
+  it('varování nese stěnu Z177,5–181,8 (vrstva X65,9 bez dojezdu)', async () => {
+    const r = await runCamProg(load('fixtures/cam/part-13-zleva-flange.camprog'));
+    const w = r.errors.find(e => e && typeof e === 'object' && /končí dřív/.test(e.msg));
+    expect(w && Array.isArray(w.zones)).toBe(true);
+    expect(w.zones.some(q => q.zLo > 177 && q.zLo < 178 && q.zHi > 181 && q.zHi < 182.5)).toBe(true);
   }, 120000);
 });
