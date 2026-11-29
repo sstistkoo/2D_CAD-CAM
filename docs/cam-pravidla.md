@@ -48,7 +48,10 @@ z materiálu.**
   vcelku pod dnem údolí** (vrstvy jen do výšky dna, mřížka hloubek celého
   úseku), pak další úseky. Žádná vrstva tak nepřejíždí rychloposuvem z hrbu
   na hrb. Dokončení jede jednou na konci. Výchozí vypnuto (`prms.humpFirst`),
-  bez volby se nic nemění. `ops/sections/humpFirst.js`,
+  bez volby se nic nemění. **I „🔄 Dráhy"** (uživatel 29. 11. 2026: „Dráhy jako
+  Po úsecích"): se zapnutou volbou a údolím, které úseky rozdělí, generují
+  totéž jako ✂ Po úsecích; bez takového údolí jeden program jako dřív
+  (`refreshBySections`, `cam/sim/humpFirstOption.js`). `ops/sections/humpFirst.js`,
   `tests/cam-hump-first-sections.test.js`.
 - Jiné dělení neexistuje — **nikdy** uprostřed údolí kontury ani uprostřed hrbu.
 - **Upichovák podélně nehrubuje** (rozhodnutí uživatele 25. 9. 2026) —

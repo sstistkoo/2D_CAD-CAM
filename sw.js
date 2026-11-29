@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v963';
+const CACHE_NAME = 'skica-v964';
 const ASSETS = [
   './',
   './index.html',

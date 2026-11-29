@@ -33,7 +33,7 @@ export function feedAutoRow(prms) {
 /** Zaškrtávátko „Nepřejíždět mezi hrby" (jen Hrub., podélně, soustruh). */
 export function humpFirstRow(prms) {
   if (!humpFirstApplies(prms)) return '';
-  return `<div class="cam-sim-checkbox-row" data-tooltip="Platí pro ✂ Po úsecích. Když polotovar nad dílem tvoří dva hrby s údolím mezi nimi, vrstvy jinak jedou přes oba a mezi nimi přejíždějí rychloposuvem. Zapnuto: napřed první hrb do hloubky dna údolí, pak druhý hrb, a teprve potom pod dnem údolí oba vcelku — řetěz zanoření tam pokračuje až dolů. Dokončení jede jednou na konci.">
+  return `<div class="cam-sim-checkbox-row" data-tooltip="Platí pro ✂ Po úsecích i 🔄 Dráhy (ty pak jedou po úsecích). Když polotovar nad dílem tvoří dva hrby s údolím mezi nimi, vrstvy jinak jedou přes oba a mezi nimi přejíždějí rychloposuvem. Zapnuto: napřed první hrb do hloubky dna údolí, pak druhý hrb, a teprve potom pod dnem údolí oba vcelku — řetěz zanoření tam pokračuje až dolů. Dokončení jede jednou na konci.">
       <input type="checkbox" id="cam-sim-humpfirst" ${prms.humpFirst ? 'checked' : ''}>
       <span>Nepřejíždět mezi hrby</span>
     </div>`;

@@ -48,7 +48,7 @@ import { handleSendToCanvas as _handleSendToCanvas } from './cam/sim/sendToCanva
 import { openTangentLineModal as _openTangentLineModal } from './cam/sim/tangentLineModal.js';
 import { openInsertSegmentModal as _openInsertSegmentModal } from './cam/sim/insertSegmentModal.js';
 import { createCollisionValidation, createHolderGougeView } from './cam/sim/collisionWarnings.js';
-import { createXzSimView } from './cam/sim/xzSim.js'; import { createLimitMark } from './cam/sim/limitTouchMark.js'; import { hideLimits, showLimits } from './cam/sim/limitsVisibility.js'; import { xzSectionSteps, sectionStepLimits, machinedFor, noSections } from './cam/sim/xzSections.js'; import { humpFirstSteps } from './cam/ops/sections/humpFirst.js'; import { humpFirstOn } from './cam/sim/humpFirstOption.js';
+import { createXzSimView } from './cam/sim/xzSim.js'; import { createLimitMark } from './cam/sim/limitTouchMark.js'; import { hideLimits, showLimits } from './cam/sim/limitsVisibility.js'; import { xzSectionSteps, sectionStepLimits, machinedFor, noSections } from './cam/sim/xzSections.js'; import { humpFirstSteps } from './cam/ops/sections/humpFirst.js'; import { humpFirstOn, refreshBySections } from './cam/sim/humpFirstOption.js';
 import { createSnap } from './cam/sim/snap.js';
 import { dropInsaneSavedProgram } from './cam/sim/programSanity.js';
 import { confirmNcExport } from './ncCheck.js';
@@ -3878,7 +3878,7 @@ export function openCamSimulator(initialContour, initialGCode) {
 
   // code area buttons
   root.querySelector('[data-code="refresh"]').addEventListener('click', async () => {
-    if (isBusy()) return;
+    if (isBusy()) return; if (refreshBySections(S.params, sectionSteps(S._cachedCalc).steps, { hasParts: partsActive(), fromSections: partsActive() && !!S.opParts[0].baseLimits, allView: S.opView === 'all' })) return handleSectionPaths();   // „Nepřejíždět mezi hrby" (humpFirstOption.js)
     // Celý program: části nahradí jeden program s nastavením z panelu (cam/genButtons.js).
     if (S.opView === 'all') return regenWholeProgram(S, { confirm: camConfirm, busy: withBusy,
       pushHistory, restoreBaseFromLive, regen: _regenGCode, toast: showToast });
