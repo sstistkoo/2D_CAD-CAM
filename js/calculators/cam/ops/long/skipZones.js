@@ -101,7 +101,7 @@ export function unmirrorErrorZones(errors) {
  * zapamatuje, KDE to bylo, pro zóny varování.
  */
 export class BlockedDepths extends Set {
-  constructor() { super(); this.where = new Map(); }
+  constructor() { super(); this.where = new Map(); this.clamped = new Map(); }
   add(key, iv) {
     super.add(key);
     if (this.where && iv && Number.isFinite(iv.zStart) && Number.isFinite(iv.zEnd)) {
@@ -112,6 +112,37 @@ export class BlockedDepths extends Set {
   }
   /** Zóny daných klíčů (ztracené hloubky). */
   zonesOf(keys) { return keys.flatMap(k => this.where.get(k) || []); }
+  /**
+   * Konec vrstvy na hloubce `x` zkrácený obálkou držáku z `zOld` na `zNew`
+   * (pravidlo 2 „dráha skončí dřív a zbytek se nahlásí"). Hloubka se skenuje
+   * víckrát — platí poslední zápis (klíč = hloubka a původní konec).
+   */
+  noteClamp(x, zOld, zNew) {
+    if (!(Math.abs(zNew - zOld) >= 0.5)) return;
+    this.clamped.set(`${Math.round(x * 1000)}|${Math.round(zOld * 100)}`, zoneOf(zOld, zNew, x));
+  }
+}
+
+/**
+ * Varování o koncích vrstev zkrácených držákem (audit CAM 29. 11. 2026).
+ * Schodová podmínka obálky (`mainStair`, toolEnvelope.js) a ořez otevřeného
+ * vjezdu zkracují konec vrstvy u stěny, aby držák nenajel do materiálu, který
+ * nechaly stát mělčí zkrácené vrstvy. Pravidlo 2 chce zbytek nahlásit — dřív
+ * tiše (long-pclnr-valley: klín u stěny údolí Z238–252 až 11,6 mm). Hlásí se
+ * jen zóny, které nakonec nepokryl průchod na téže nebo hlubší hloubce.
+ * @param {BlockedDepths} blocked
+ * @param {Array<object>} foundErrors
+ * @param {Array<object>} passes
+ */
+export function clampedEndWarning(blocked, foundErrors, passes) {
+  if (!blocked || !blocked.clamped || blocked.clamped.size === 0) return;
+  const covered = (z) => passes.some(p => p && p.type === 'long' && Number.isFinite(p.x) && p.x <= z.x + 0.05
+    && Math.min(Math.max(p.zStart, p.zEnd), z.zHi) - Math.max(Math.min(p.zStart, p.zEnd), z.zLo) > 0.5 * (z.zHi - z.zLo));
+  const zones = [...blocked.clamped.values()].filter(z => !covered(z));
+  if (zones.length === 0) return;
+  const n = zones.length;
+  foundErrors.push({ type: 'warning', zones,
+    msg: `Hlídání geometrie (držák): ${n} ${n === 1 ? 'vrstva končí' : n < 5 ? 'vrstvy končí' : 'vrstev končí'} dřív — držák by u stěny najel do materiálu, který nechaly stát mělčí vrstvy. Klín u stěny zůstává pro dokončování nebo jiný nástroj.` });
 }
 
 const layersPhrase = (n) => (n === 1 ? '1 vrstva vynechána' : (n < 5 ? `${n} vrstvy vynechány` : `${n} vrstev vynecháno`));

@@ -38,7 +38,7 @@ import { depthCutClampZ, makeChainRegistry } from './long/cutRegistry.js';
 import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
 import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js';
-import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone } from './long/skipZones.js';
+import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning } from './long/skipZones.js';
 
 export function genLongPasses(ctx) {
   // Pravidla PLÁTKU — viz cam/inserts/index.js.
@@ -1352,7 +1352,7 @@ export function genLongPasses(ctx) {
         if (holderClampZEnd) {
           const nz = holderClampZEnd(currentX, iv.zStart, iv.zEnd, { mainStair: false });
           if (nz === null) return;
-          if (nz - HOLDER_CLAMP_MARGIN > iv.zEnd + 0.01) { iv.zEnd = nz; iv.blocked = true; iv.holderClamped = true; }
+          if (nz - HOLDER_CLAMP_MARGIN > iv.zEnd + 0.01) { holderBlockedDepths.noteClamp(currentX, iv.zEnd, nz); iv.zEnd = nz; iv.blocked = true; iv.holderClamped = true; }
           if (iv.zStart - iv.zEnd < dzScan) return;
         }
         // Držák na NÁJEZDU podle pořadí obrábění — táž kontrola jako u prvního
@@ -2416,7 +2416,7 @@ export function genLongPasses(ctx) {
     foundErrors.push({ type: 'warning', zones: skipZones.filter(z => z.kind === 'noEntry').map(z => zoneOf(z.zLo, z.zHi, z.x)), msg: `Zanořování: ${phrase} — do kapsy nevede ani rampa, ani nájezd po kontuře (jinak by se muselo zapíchnout kolmo). Materiál zůstává pro dokončování.` });
   }
   plungeZeroWarning(skipCounters, foundErrors);
-  rampSkipWarnings(skipCounters, foundErrors, passes);   // kolmý vjezd / rampa nedosáhne, se zónou (ops/long/skipZones.js)
+  rampSkipWarnings(skipCounters, foundErrors, passes); clampedEndWarning(holderBlockedDepths, foundErrors, passes);   // vynechané vjezdy, zkrácené konce (pravidlo 2) — se zónou (ops/long/skipZones.js)
   if (plungeShallowed > 0)
     foundErrors.push({ type: 'warning', msg: `POZNÁMKA: Zanořování — ${plungeShallowed} průchodů do kapsy nedosáhlo plné cílové hloubky v jednom kroku (rampa pod ${effPlungeDegL.toFixed(1)}° pokračuje dalším krokem).` });
   if (scanCounters.partingWallDropped > 0)

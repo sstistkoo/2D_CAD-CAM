@@ -180,7 +180,7 @@ export function makeIntervalScan({
         // to o víc než řezná tolerance (0,01 mm jako v blockedAt — hranice
         // zakázané oblasti a offsetová silueta se po Clipperu liší v řádu
         // 1e-3 mm). Uvnitř tolerance jde o TUTÉŽ stěnu → konec zůstane přesný.
-        if (nz - HOLDER_CLAMP_MARGIN > iv.zEnd + 0.01) { iv.zEnd = nz; iv.blocked = true; iv.holderClamped = true; }
+        if (nz - HOLDER_CLAMP_MARGIN > iv.zEnd + 0.01) { holderBlockedDepths.noteClamp(X, iv.zEnd, nz); iv.zEnd = nz; iv.blocked = true; iv.holderClamped = true; }
         if (iv.zStart - iv.zEnd < dzScan) { firstSurvived = false; continue; }
       }
       // KAPSY (k>0 / zanoření) OBÁLKA NEOŘEZÁVÁ: lomené mezní čáry guides v2
