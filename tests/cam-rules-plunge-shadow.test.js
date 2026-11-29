@@ -35,6 +35,11 @@ describe('cam_rules_check P3 — stín čáry zanoření', () => {
     expect(out).toMatch(/Z 281\.9…330\.1: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
   }, 120000);
 
+  it('range-chain-steep-face: roh u paty čela pod koncem řetězu ramp je pod hranicí', () => {
+    const out = run('tests/fixtures/cam/range-chain-steep-face.camprog');
+    expect(out).toMatch(/Z 145\.6…172\.4: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
+  }, 120000);
+
   it('range-end-leadout: vrstvy pod vjezdem ohlášené jako vynechané zůstávají „bez vjezdu"', () => {
     const out = run('tests/fixtures/cam/range-end-leadout.camprog');
     expect(out).toMatch(/Z 196\.3…203\.3: až [\d.]+ mm nad přídavkem {2}\[varování: bez vjezdu\]/);

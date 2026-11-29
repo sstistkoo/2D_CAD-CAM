@@ -1023,9 +1023,14 @@ async function check(file) {
         if (ft !== null && st !== null && ft < st - 0.5 && ft < ext[k] - allow - slack) under++;
       }
       if (under >= 8) continue;
+      // Za DOLNÍM koncem rampy (konec řetězu u paty stěny) platí stopa nosu
+      // ještě 1 mm — roh pod destičkou na konci rampy (range-chain-steep-face
+      // Z145,6–146,1 u strmého čela, konec ramp Z146,13). Dál ne: celá stopa
+      // by přeznačila i pásy u bossu, které hlásí držák (part-22).
+      const eA = b.z < a.z ? zA - 1 : zA, eB = b.z > a.z ? zB + 1 : zB;
       for (let k = 0; k < reachPL.length; k++) {
         const z = fLo + 0.25 * (k + 1);
-        if (z < zA || z > zB || !Number.isFinite(ext[k])) continue;
+        if (z < eA || z > eB || !Number.isFinite(ext[k])) continue;
         reachPL[k] = Number.isFinite(reachPL[k]) ? Math.max(reachPL[k], ext[k]) : ext[k];
       }
     }
