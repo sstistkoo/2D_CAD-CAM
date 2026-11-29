@@ -111,6 +111,24 @@ const lowXAt = (segs, z) => {
 export function floorShadowedByLayer(floor, next, tol = 0.03, h = 0.25) {
   if (!floor.length || !next.length) return false;
   const nSegs = next.flatMap((p) => passSegs(p, false));
+  // Rampa další vrstvy se počítá, jen když rampa vrstvy na schodu je přesně
+  // její začátek (týž bod, týž sklon) — obě se zanořují z téže předchozí
+  // vrstvy na stejném místě a schod by ji jen zopakoval kratší. Audit
+  // 29. 11. 2026, projekt_2026-10-08 `N2020`: vrstva na dně X19,263 vedla
+  // přes prohlubeň Z169–173 a vznikla tenká vrstva 3,15 mm mezi X22,409
+  // a X18,409 (pravidlo 3), přitom dojezd další vrstvy jel celé dno znovu.
+  for (const p of floor) {
+    if (!p.ramp) continue;
+    const a = { x: p.ramp.x0, z: p.ramp.z0 }, b = { x: p.x, z: p.zStart };
+    const q = next.find((n) => n.ramp && Math.abs(n.ramp.x0 - a.x) < 1e-3 && Math.abs(n.ramp.z0 - a.z) < 1e-3);
+    if (!q) continue;
+    const ux = q.x - a.x, uz = q.zStart - a.z, vx = b.x - a.x, vz = b.z - a.z;
+    const lenU = Math.hypot(ux, uz), lenV = Math.hypot(vx, vz);
+    // kolineární, stejný směr, rampa schodu nejvýš tak dlouhá
+    if (lenU > 1e-6 && Math.abs(ux * vz - uz * vx) / lenU < 1e-3 && ux * vx + uz * vz > 0 && lenV <= lenU + 1e-6) {
+      nSegs.push({ x1: a.x, z1: a.z, x2: q.x, z2: q.zStart });
+    }
+  }
   for (const p of floor) {
     for (const s of passSegs(p)) {
       const n = Math.max(1, Math.ceil(Math.abs(s.z2 - s.z1) / h));

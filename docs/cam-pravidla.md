@@ -373,7 +373,7 @@ protější stěny díry. Kde se nevejde, dráha se nevydá a nahlásí se.**
 - **Vyložení tyče** (schválil uživatel 22. 10. 2026, jen hlášení): leží-li
   špička v díře hlouběji od ústí než 4 × ⌀ ocelové tyče, dráha se vydá
   a ⚠ upozorní na chvění (vyvrtávání, zápich v díře, vnitřní závit).
-- **Dno díry čelně** (návrh 9. 10. 2026, ke schválení uživatelem): u vyvrtávání
+- **Dno díry čelně** ✅ schválil uživatel 29. 11. 2026 (návrh 9. 10. 2026): u vyvrtávání
   z plného s kuželem špičky se po podélné fázi dno (prstenec + kužel) dobere
   čelním hrubováním v témže zrcadle, od osy ven, tenkými vrstvami (tloušťka ≤
   mezera mezi špičkou a tělesem tyče), poslední vrstva na dně + přídavek Z.
