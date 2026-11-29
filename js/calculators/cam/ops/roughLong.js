@@ -37,7 +37,7 @@ import { emitPocketInterval } from './long/pocketPass.js';
 import { depthCutClampZ, makeChainRegistry } from './long/cutRegistry.js';
 import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
-import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js';
+import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js';
 import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning } from './long/skipZones.js';
 
 export function genLongPasses(ctx) {
@@ -2982,7 +2982,7 @@ export function genLongPasses(ctx) {
   // měření (test potřebuje stav „po všech průchodech"). V produkci by to byla
   // druhá, zahozená stavba téhož — a od zapnutí `orderAwareHolder` výchozí
   // by běžela při každém přepočtu.
-
+  if (!plungeDisabled(prms)) addSlopeTails({ passes, from: passesAtStart, step, plungeTan: effPlungeTanL, offsetXAt, stockTopAt: offsetStockTopXAtZ, clearOf: rampClearOfContour, avoidZones: skipZones.filter(z => z.kind === 'pocketHolder'), holderBad: (q) => holderFitAreaAlong(q) > HOLDER_FIT_TOL || holderFitArea(q.zStart, q.x, 0, ownCutOf(q, [])) > HOLDER_FIT_TOL || (orderAware && residEntryArea(q, [], RESIDUAL_FIT_TOL) > RESIDUAL_FIT_TOL) });   // tenká poslední vrstva po svahu (ops/long/slopeTail.js)
   // Vrstva pokračuje přes nízký hrb — viz ops/long/humpMerge.js.
   const hummockMerges = mergeLayersOverHump(passes, ins, offsetXAt, dzScan, DZ_CAP);
 
