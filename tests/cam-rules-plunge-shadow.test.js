@@ -21,6 +21,13 @@ describe('cam_rules_check P3 — stín čáry zanoření', () => {
     expect(out).toMatch(/Z 306\.0…558\.3: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
   }, 120000);
 
+  it('part-15: klín pod řetězem ramp + pás u bossu (držák) — zbytek Z145–195 je označený', () => {
+    // Stín ramp programu (Z173 → 146) vysvětlí klín, párování se zónou bere
+    // jen zbytek, který hranice nevysvětlí (pás Z175–195 hlásí držák).
+    const out = run('tests/fixtures/cam/part-15-finish-zprava.camprog');
+    expect(out).toMatch(/Z 145\.5…194\.7: až [\d.]+ mm nad přídavkem {2}\[varování: držák\]/);
+  }, 120000);
+
   it('part-22: pod čarou jede další úsek — zbytek zůstává u varování držáku', () => {
     const out = run('tests/fixtures/cam/part-22-round-r10.camprog');
     const line = out.split('\n').find(l => /Z 17\d\.\d…22\d\.\d: až/.test(l));

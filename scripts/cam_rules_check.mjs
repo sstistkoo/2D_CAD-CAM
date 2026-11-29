@@ -984,6 +984,36 @@ async function check(file) {
         reachPL[k] = Number.isFinite(reachPL[k]) ? Math.max(reachPL[k], ext[k]) : ext[k];
       }
     }
+    // STÍN RAMP PROGRAMU (audit 29. 11. 2026, pravidla 6 a 14): klín pod
+    // rampou / řetězem ramp, pod který už nic nejede, zůstává — polygon by
+    // ho bral spodní hranou. Údolí Z145–195 (part-15, range-*): vrstvy
+    // začínají na konci řetězu ramp Z173 → 146, pás k bossu hlásí držák.
+    // Rampa = řezný posuv k ose ne strměji než úhel zanoření. Platí stejná
+    // podmínka jako u prodloužené čáry: zbylý materiál pod dosahem po rampě
+    // (− přídavek − rezerva) na ≥ 2 mm = pod rampu jel další průchod → nic.
+    const tanLim = Math.tan(Math.min(89, plungeLimit + 1) * Math.PI / 180);
+    for (let i = 1; i < spR.length && plungeLimit > 0; i++) {
+      const a = spR[i - 1], b = spR[i];
+      if (!a || !b || b.type === 'G0' || !(a.x - b.x > 0.3)) continue;
+      const dzR = Math.abs(b.z - a.z);
+      if (dzR < 0.5 || (a.x - b.x) / dzR > tanLim) continue;
+      const ext = toolReach(P, [[{ x: a.x, z: a.z }, { x: b.x, z: b.z }]], allow, fLo + 0.25, 0.25, nK, czLim);
+      if (!ext) continue;
+      const zA = Math.min(a.z, b.z), zB = Math.max(a.z, b.z);
+      let under = 0;
+      for (let k = 0; k < nK; k++) {
+        const z = fLo + 0.25 * (k + 1);
+        if (z < zA || z > zB || !Number.isFinite(ext[k])) continue;
+        const ft = finalTop(z), st = stockTop(z);
+        if (ft !== null && st !== null && ft < st - 0.5 && ft < ext[k] - allow - slack) under++;
+      }
+      if (under >= 8) continue;
+      for (let k = 0; k < reachPL.length; k++) {
+        const z = fLo + 0.25 * (k + 1);
+        if (z < zA || z > zB || !Number.isFinite(ext[k])) continue;
+        reachPL[k] = Number.isFinite(reachPL[k]) ? Math.max(reachPL[k], ext[k]) : ext[k];
+      }
+    }
   }
   for (let k = 0, z = fLo + 0.25; z < fHi; k++, z += 0.25) {
     const ptRaw = topXOnLoop(allowLoop, z);
@@ -1001,7 +1031,8 @@ async function check(file) {
     const ptPL = ptA !== null && reachPL && Number.isFinite(reachPL[k]) ? Math.max(pt ?? ptA, reachPL[k] + 0.1) : pt;
     const overPL = top !== null && ptPL !== null ? top - ptPL : over;
     if (overA > TOL_FLOOR) {
-      if (!run) run = { z0: z, z1: z, max: over, maxPL: overPL, tLo: ptA, tHi: top }; else { run.z1 = z; run.max = Math.max(run.max, over); run.maxPL = Math.max(run.maxPL, overPL); run.tLo = Math.min(run.tLo, ptA); run.tHi = Math.max(run.tHi, top); }
+      if (!run) run = { z0: z, z1: z, max: over, maxPL: overPL, tLo: ptA, tHi: top, un: [] }; else { run.z1 = z; run.max = Math.max(run.max, over); run.maxPL = Math.max(run.maxPL, overPL); run.tLo = Math.min(run.tLo, ptA); run.tHi = Math.max(run.tHi, top); }
+      if (overPL > TOL_FLOOR) run.un.push(z);
     } else if (run) { if (run.max > TOL_FLOOR) floors.push(run); run = null; }
   }
   if (run && run.max > TOL_FLOOR) floors.push(run);
@@ -1030,7 +1061,12 @@ async function check(file) {
     if (f.maxPL <= TOL_FLOOR) continue;
     const len = Math.max(f.z1 - f.z0, 0.25);
     if (!face) {
-      const hit = warnZones.find(w => Math.min(f.z1, w.zHi) - Math.max(f.z0, w.zLo) >= 0.5 * len);
+      // Páruje se jen část, kterou hranice hrubování nevysvětlí (`un`) —
+      // klín pod rampou + pás u stěny, který hlásí držák (part-15 Z145–195).
+      const un = f.un && f.un.length ? f.un : null;
+      const hit = un
+        ? warnZones.find(w => un.filter(z => z >= w.zLo && z <= w.zHi).length >= 0.5 * un.length)
+        : warnZones.find(w => Math.min(f.z1, w.zHi) - Math.max(f.z0, w.zLo) >= 0.5 * len);
       if (hit) f.warn = hit.tag;
       continue;
     }
