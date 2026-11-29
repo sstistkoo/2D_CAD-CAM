@@ -71,6 +71,12 @@ z materiálu.**
 tenčí, je ta poslední — a ta se udělá vždy.**
 
 - Na dně ani na schodu nesmí zůstat víc než přídavek.
+- **Výjimka (volba „i u čelního“, uživatel 29. 11. 2026):** se zaškrtnutým
+  „Hrub. bez schodků“, ale bez „i u čelního“, vrstva u stěny, která stoupá
+  víc do X než do Z (čelní stěna), nedojíždí po stěně. Schod na ní zůstává
+  pro čelní operaci nebo dokončování. Se zaškrtnutým „i u čelního“ platí
+  pravidlo 3 beze změny. `isFaceLeadOut` v `cam/ops/long/openPass.js`;
+  kontrola: štítek „schod čelní stěny“, `tests/cam-rules-face-stair.test.js`.
 - Tenčí vrstva mezi dvěma plnými je chyba.
 - Rampa ani vjezd nesmí vzít víc než jednu vrstvu naráz.
 - **Výjimka (uživatel 23. 11. 2026):** první vrstva pod tenčím polotovarem
