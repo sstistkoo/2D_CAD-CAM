@@ -12,7 +12,7 @@ import { buildLiveBlock } from './liveGcode.js';
 import { insertLiveBlock, removeLiveBlock, findLiveBlock, liveBlockTag } from './liveMarkers.js';
 
 /**
- * @param d { S, root, pushHistory, toast }
+ * @param d — { S, root, pushHistory, toast }
  */
 export function createLiveProgram(d) {
   const { S, root } = d;

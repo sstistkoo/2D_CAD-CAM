@@ -44,7 +44,7 @@ export { ctrlCmt, buildControlHeaderLines, buildControlTailLines,
 // ── Auto G-Code Generator (z aktuální kontury/parametrů) ─────
 // Volá se jen z tlačítka "🔄 Autorefresh drah" — výsledek přepíše
 // S.manualGCode (a tedy i editor a simulační dráhu).
-export function generateAutoGCode(S, calc) { return fanucizeLines(S.params, generateAutoGCodeRaw(S, calc)); }
+export function generateAutoGCode(S, calc) { return fanucizeLines(S.params, generateAutoGCodeRaw(S, calc), S.flipX !== S.flipZ); }
 function generateAutoGCodeRaw(S, calc) {
   if (swapsXZ(S)) return emitSwapped(S, calc, generateAutoGCode, computeCalculation, ctrlCmt(S.params.controlSystem));   // karusel po X (xzSwap.js)
   const prms = S.params;

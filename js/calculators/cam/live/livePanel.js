@@ -78,7 +78,7 @@ export function liveAfterDraw(f) {
 }
 
 /**
- * @param deps { S, root, canvasWrap, toolbar, draw, pushHistory, saveState,
+ * @param deps — { S, root, canvasWrap, toolbar, draw, pushHistory, saveState,
  *               isoMagSlot(rec, T) — slot zásobníku ze záznamu 📚 (vrták na Ø díry),
  *               applyChange(opts) — přegenerovat program (operace Vrtání děr z výkresu) }
  */

@@ -54,7 +54,7 @@ export function noSections(S, key) {
 
 /**
  * Rozsahy 📐 pro jeden krok úseku (skutečný svět).
- * @param base  { z, x } rozsahy uživatele před „✂ Po úsecích"
+ * @param base  — { z, x } rozsahy uživatele před „✂ Po úsecích"
  * @returns {{ zLimits, xLimits }}
  */
 export function sectionStepLimits(S, st, base) {

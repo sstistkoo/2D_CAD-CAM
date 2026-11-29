@@ -7,8 +7,8 @@ import { showToast } from '../../../state.js';
 import { chamferProfileCorner, wireAngleCompass } from '../insertPreview.js';
 
 /**
- * @param ctx { S, pushHistory, applyChange, geomUi, redrawCanvas }
- * @returns { showChamferPopup, withHistory, showRotateToolPopup, showRotateKnifePopup, showHolderSidePopup }
+ * @param ctx — { S, pushHistory, applyChange, geomUi, redrawCanvas }
+ * @returns — { showChamferPopup, withHistory, showRotateToolPopup, showRotateKnifePopup, showHolderSidePopup }
  */
 export function createGeomPopups({ S, pushHistory, applyChange, geomUi, redrawCanvas }) {
   // Popup pro sražení (zkosení) vybraného rohu držáku o zadanou vzdálenost.

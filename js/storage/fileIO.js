@@ -3,6 +3,7 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { state, showToast, pushUndo, displayX, ensureStockLayer, STOCK_LAYER_ID } from '../state.js';
+import { cadArcSwap } from '../arcSense.js';
 import { normalizeDrawnObjects } from '../drawColorPrefs.js';
 import { COLORS } from '../constants.js';
 import { updateObjectList, updateProperties, updateLayerList, updateMachineTypeBtn, updateXDisplayBtn, updateNullPointUI } from '../ui.js';
@@ -702,9 +703,10 @@ function runCncExport({ forCam = false, asDrawn = false } = {}) {
   // sám (cam/gcodeEmit.js) a konturu čte bez vracení G2/G3 — prohozený oblouk
   // by v CAM vyšel zrcadlově (vypouklé zaoblení jako vyduté). Karusel má ve
   // výkresu osy prohozené (svět x = X), což je vůči rovině CAM převrácení →
-  // tam se G2/G3 pro CAM otáčí (nález 10. 10. 2026).
+  // tam se G2/G3 pro CAM otáčí (nález 10. 10. 2026). Program v panelu jde podle
+  // normy taky: karusel i zrcadlení (arcSense.js, uživatel 29. 11. 2026).
   const flipArc = (code) => {
-    const swap = forCam ? state.machineType === 'karusel' : state.flipX !== state.flipZ;
+    const swap = forCam ? state.machineType === 'karusel' : cadArcSwap();
     return swap ? (code === 'G02' ? 'G03' : 'G02') : code;
   };
   let out = "";

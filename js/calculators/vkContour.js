@@ -194,14 +194,17 @@ export function vkArcInWorld(start, end, radius, direction) {
   const h = Math.sqrt(Math.max(0, radius * radius - dist2 / 4));
   const nx = -dy / dist;
   const ny = dx / dist;
-  const sign = (direction === 'G2' ? -1 : 1) * (radius < 0 ? -1 : 1);
+  // Smysl G2/G3 platí podle normy v rovině Z–X (tam počítá i řešič VK). Výkres
+  // karuselu je vůči ní zrcadlený → G3 je tam PO směru hodin (arcSense.js).
+  const ccw = (direction === 'G3') !== (state.machineType === 'karusel');
+  const sign = (ccw ? 1 : -1) * (radius < 0 ? -1 : 1);
   const cx = (x1 + x2) / 2 + sign * h * nx;
   const cy = (y1 + y2) / 2 + sign * h * ny;
   return {
     cx, cy, r: Math.abs(radius),
     startAngle: Math.atan2(y1 - cy, x1 - cx),
     endAngle: Math.atan2(y2 - cy, x2 - cx),
-    ccw: direction === 'G3',
+    ccw,
   };
 }
 

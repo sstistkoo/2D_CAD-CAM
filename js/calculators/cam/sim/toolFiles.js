@@ -12,7 +12,7 @@ import { CAM_TOOL_KEYS, _pickCamTool } from '../camToolPicker.js';
 import { getInsert } from '../inserts/index.js';
 import { _buildMagSlotFromTool } from './magSlots.js';
 
-/** @param ctx { S, toolUi, pushHistory, saveState, fullUpdate, dropInsertGuides, afterToolChange, applyAfterToolChange, saveCurrentToolToMagazine, showToolGeometryDialog, escAttr } */
+/** @param ctx — { S, toolUi, pushHistory, saveState, fullUpdate, dropInsertGuides, afterToolChange, applyAfterToolChange, saveCurrentToolToMagazine, showToolGeometryDialog, escAttr } */
 export function createToolFiles({ S, toolUi, pushHistory, saveState, fullUpdate, dropInsertGuides, afterToolChange, applyAfterToolChange, saveCurrentToolToMagazine, showToolGeometryDialog, escAttr }) {
   /** Stáhne aktuální nůž (destička + držák, stejná pole jako CAM_TOOL_KEYS —
    * sdílené s knihovnou/projektem/zásobníkem) jako .json soubor na disk. */

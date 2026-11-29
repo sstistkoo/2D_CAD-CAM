@@ -6,7 +6,7 @@
 
 import { makeOverlay, onOverlayRemoved, showConfirmDialog, closeOnBackdropClick } from '../dialogFactory.js';
 import { bridge } from '../bridge.js';
-import { showToast, state } from '../state.js';
+import { showToast, state } from '../state.js'; import { cadArcCode, cadArcSwap } from '../arcSense.js';   // G2/G3 podle normy
 import { safeEvalMath } from '../utils.js';
 import { codeToAbsolute as toAbsolute, codeToIncremental as toIncremental } from './gcodeCoordConvert.js';
 import { headerTitle, headerSettingsHTML, readHeaderInputs as readHeaderForm, buildHeaderLines, insertHeader } from './gcodeEditorHeader.js';
@@ -70,7 +70,7 @@ function convertCornersToPaths(code, onlyLine = null) {
     fmt: v => String(Number(v.toFixed(3))),
     gWord: (cross) => {
       const ccwWorld = state.machineType === 'karusel' ? cross < 0 : cross > 0;
-      return (ccwWorld !== (state.flipX !== state.flipZ)) ? 'G3' : 'G2';
+      return cadArcCode(ccwWorld);   // norma: karusel i zrcadlení (arcSense.js)
     },
   });
 }
@@ -1018,7 +1018,7 @@ export function openCncEditor(initialCode, { drawOnClose = false, baseline = nul
   const isectListEl = $('isectList');
   let anCache = { code: null, an: null };
   function drawOpts() {
-    return { diam: state.xDisplayMode === 'diameter', karusel: state.machineType === 'karusel', flip: state.flipX !== state.flipZ, flipX: !!state.flipX, flipZ: !!state.flipZ };
+    return { diam: state.xDisplayMode === 'diameter', karusel: state.machineType === 'karusel', flip: cadArcSwap(), flipX: !!state.flipX, flipZ: !!state.flipZ };
   }
   function analysis() {
     if (anCache.code !== editor.value) anCache = { code: editor.value, an: analyzeDrawCode(editor.value, drawOpts()) };

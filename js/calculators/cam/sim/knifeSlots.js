@@ -18,7 +18,7 @@ import { _defaultMagSlot, _isoMagSlot } from './magSlots.js';
 import { partHoleDiameter } from './grooveSim.js';
 import { isoFaceGrooveFromName, buildIsoFaceGroove, FACE_GROOVE_RANGES, isoFaceGrooveWidths } from '../../isoFaceGrooves.js';
 
-/** @param ctx { S, toolUi, gcodeStale, pathInputsKey, fullUpdate, saveState, pushHistory, dropInsertGuides, afterToolChange, applyAfterToolChange } */
+/** @param ctx — { S, toolUi, gcodeStale, pathInputsKey, fullUpdate, saveState, pushHistory, dropInsertGuides, afterToolChange, applyAfterToolChange } */
 export function createKnifeSlots({ S, toolUi, gcodeStale, pathInputsKey, fullUpdate, saveState, pushHistory, dropInsertGuides, afterToolChange, applyAfterToolChange }) {
   // Přeřadí nože shodné jménem s výchozími ISO noži (magazineDefaults.js) na
   // začátek (T1–T6, v pořadí obrábění) a přečísluje je — pro případ, že

@@ -4,6 +4,7 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { state, showToast, toDisplayCoords, inputX, coordHelpers, pushUndo } from '../state.js';
+import { cadArcSwap } from '../arcSense.js';
 import { renderAll } from '../render.js';
 import { vSign } from '../canvas.js';
 import { resetHint, setHint, updateObjectList } from '../ui.js';
@@ -809,7 +810,8 @@ export function _parseGcodeToTrace(text) {
       let bulge = 0;
       // Po směru hodin ve světě: G2/G3 v textu jsou při zrcadlení jedné osy
       // prohozené (jako výstup getTraceGcode / runCncExport) – zpět se otočí.
-      const cw = (curG === 'G02') !== (state.flipX !== state.flipZ);
+      // Karusel podle normy taky (arcSense.js).
+      const cw = (curG === 'G02') !== cadArcSwap();
 
       if (iMatch || kMatch) {
         // I je VŽDY poloměr (i v režimu průměru – tak ho píše i getTraceGcode/_calcIK),
@@ -852,7 +854,7 @@ export function getTraceGcode({ forCam = false } = {}) {
   // zespodu / otočená Z) obrací smysl oblouku → G2/G3 prohozeně. Pro CAM
   // (forCam) jde čistá geometrie v rovině CAM – bez zrcadlení, u karuselu
   // naopak otočené (osy výkresu jsou vůči rovině CAM prohozené).
-  const swapArc = forCam ? isKarusel : state.flipX !== state.flipZ;
+  const swapArc = forCam ? isKarusel : cadArcSwap();   // program: norma i na karuselu (arcSense.js)
   const flipArc = (code) => swapArc ? (code === 'G02' ? 'G03' : 'G02') : code;
   let gcode = '';
 

@@ -29,7 +29,7 @@ import { passDepth, chipThinActive, chipRatio, chipMargin } from '../feedTuning.
 
 /**
  * @param E  sdílené emisní prostředí z `generateAutoGCode()`
- * @returns  { simCounter, holderShallowBodies }
+ * @returns  — { simCounter, holderShallowBodies }
  */
 export function emitRoughing(E) {
   const {

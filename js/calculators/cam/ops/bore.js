@@ -203,6 +203,7 @@ export function boreMirrorContour(g) {
 export const FLOOR_BEYOND_AXIS = 3.5;
 
 /**
+ * @param {object} opts
  * @param opts.beyondAxis  kontura jde až FLOOR_BEYOND_AXIS za osu místo konce uvnitř
  *   předvrtání (čelní dobrání dna, ops/boreFloor.js) — bez podvrhování g.r0
  */
@@ -440,7 +441,7 @@ function clampRapidsToSafeRadius(body, g) {
 }
 
 /**
- * @param ctx  { S, prms, lines, addCmt, addN, note, computeCalculation, generateAutoGCode }
+ * @param ctx  — { S, prms, lines, addCmt, addN, note, computeCalculation, generateAutoGCode }
  * @returns    hotové řádky programu
  */
 export function emitBore(ctx) {

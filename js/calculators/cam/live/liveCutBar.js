@@ -10,7 +10,7 @@ let _uid = 0;
 
 /**
  * @param host element, do kterého se lišta vloží
- * @param api { get(): {z, side, min, max, ticks[]}, setZ(z, {manualSide}), toggleSide(), toast(msg), startHere() }
+ * @param api — { get(): {z, side, min, max, ticks[]}, setZ(z, {manualSide}), toggleSide(), toast(msg), startHere() }
  * @returns {{ el, update() }}
  */
 export function createCutBar(host, api) {

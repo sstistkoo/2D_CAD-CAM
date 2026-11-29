@@ -17,7 +17,7 @@ import { faceGrooveFieldsHtml, faceGrooveCadRowHtml } from './paramsGrooveFaceHt
 import { finishFeedFromRa, finishBaseFeed } from '../finishFeed.js';
 import { feedAutoRow, humpFirstRow, feedGroup } from './feedAutoHtml.js';
 
-/** @param ctx { S, escHTML, escAttr } */
+/** @param ctx — { S, escHTML, escAttr } */
 export function paramsMachiningHtml({ S, escHTML, escAttr }) {
   const prms = S.params;
   let html = '';

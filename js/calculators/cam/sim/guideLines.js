@@ -9,7 +9,7 @@ import { getNormal, intersectLineCircle, isAngleBetween, getArcParams } from '..
 import { guidePolyPoints } from '../interferenceGuides.js';
 
 /**
- * @param ctx { S, pushHistory, writeGLine, saveState, renderTab, updateUndoRedoBtns,
+ * @param ctx — { S, pushHistory, writeGLine, saveState, renderTab, updateUndoRedoBtns,
  *              draw, clientToWorldCam, fullUpdate }
  */
 export function createGuideLines({ S, pushHistory, writeGLine, saveState, renderTab, updateUndoRedoBtns, draw, clientToWorldCam, fullUpdate }) {

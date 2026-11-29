@@ -83,6 +83,13 @@ export function checkNcProgram(code, ctrl = 'sinumerik') {
       add('error', idx, 'Souřadnice bez desetinné tečky (např. X500) — Fanuc bez parametru DPI ji čte v tisícinách mm (X500 = 0,5 mm). Piš s tečkou: X500. nebo X500.0', 'fanuc-dpi');
     }
 
+    // Fanuc soustruh neumí záporné R (oblouk přes 180°) — generátor ho píše
+    // středem I/K (cam/fanucArcIK.js); tohle chytí ruční úpravy a bloky, kde
+    // poloha nástroje nebyla známá.
+    if (ctrl === 'fanuc' && /(?<![A-Z_#])G0?[23](?!\d)/.test(c) && /(?<![A-Z_#])R\s*-/.test(c)) {
+      add('error', idx, 'Oblouk se záporným R (přes 180°) — Fanuc soustruh ho neumí (alarm, nebo jede kratší oblouk na druhé straně). Zadej střed I/K.', 'fanuc-neg-r');
+    }
+
     // Fanuc: znaky mimo ASCII (diakritika v komentáři) — řízení je při načtení
     // často odmítne nebo zkomolí (audit 21. 11. 2026).
     if (ctrl === 'fanuc' && /[^\x00-\x7F]/.test(raw)) {

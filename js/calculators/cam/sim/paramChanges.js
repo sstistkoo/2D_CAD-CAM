@@ -11,7 +11,7 @@ import { HOLDER_SIZE_PARAMS, insertOfParams, holderForResizedInsert } from '../h
 import { applyCatalogSize } from '../catalogInsertSize.js';
 import { threadProfileDepth } from '../threadHelpers.js';
 
-/** @param ctx { S, applyChange, renderTab, withBusy, _rememberShapeKnife, _loadShapeKnife, _polygonForStrategy } */
+/** @param ctx — { S, applyChange, renderTab, withBusy, _rememberShapeKnife, _loadShapeKnife, _polygonForStrategy } */
 export function createParamChanges({ S, applyChange, renderTab, withBusy, _rememberShapeKnife, _loadShapeKnife, _polygonForStrategy }) {
   // Parametry destičky ovlivňující interferenční čáry — při změně se smažou
   // čáry označené fromInsert:true (byly automaticky povýšeny z hlídání destičky).

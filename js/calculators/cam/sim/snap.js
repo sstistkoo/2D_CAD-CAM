@@ -7,7 +7,7 @@ import { stockClearances, isAngleBetween, segPairIntersections } from '../camMat
 import { stockPlanLoop } from '../materialRemoval.js';
 
 /**
- * @param ctx { S, canvas, _gToWorld, getGNodes, getAllGuideLines, getGuideOffsetLines }
+ * @param ctx — { S, canvas, _gToWorld, getGNodes, getAllGuideLines, getGuideOffsetLines }
  * @returns {{ getStockPlanOutline, camSnap, snapLimitValue, snapWorld }}
  */
 export function createSnap({ S, canvas, _gToWorld, getGNodes, getAllGuideLines, getGuideOffsetLines }) {

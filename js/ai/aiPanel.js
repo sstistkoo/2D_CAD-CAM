@@ -546,7 +546,9 @@ export function gcodeToProfile(text) {
         let bulge = 0;
         if (curG === 'G2' || curG === 'G3') {
           const prev = pts[pts.length - 1];
-          const cw = curG === 'G2';
+          // Norma: G2 = po směru hodin v rovině Z–X; výkres karuselu je vůči ní
+          // zrcadlený → tam G2 = proti směru hodin (arcSense.js, 29. 11. 2026).
+          const cw = (curG === 'G2') !== isKarusel;
           const im = line.match(/I\s*(-?[\d.]+)/i);
           const km = line.match(/K\s*(-?[\d.]+)/i);
           const rm = line.match(/CR\s*=\s*(-?[\d.]+)/i) || line.match(/R\s*=?\s*(-?[\d.]+)/i);

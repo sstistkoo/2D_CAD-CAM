@@ -60,7 +60,7 @@ export function livePartGeometry(S) {
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param d { prms, geo, ops, selected (index),
+ * @param d — { prms, geo, ops, selected (index),
  *            mach: null | liveStateAt() (+ paused) — obrábění, null = jen plán,
  *            cut: null | { z, side, at, view } (liveCutAt),
  *            nav: null | { zoom, panX, panY } (liveFaceNav.js),

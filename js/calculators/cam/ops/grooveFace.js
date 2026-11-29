@@ -101,7 +101,7 @@ export function grooveFaceGeom(prms, stockLoop = null) {
 }
 
 /**
- * @param ctx { S, calc, prms, lines, addCmt, addN, note }
+ * @param ctx — { S, calc, prms, lines, addCmt, addN, note }
  */
 export function emitGrooveFace(ctx) {
   const { S, calc, prms, lines, addCmt, addN, note } = ctx;

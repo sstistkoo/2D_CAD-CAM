@@ -13,7 +13,7 @@ import { saveSettings } from './settingsStore.js';
 import { escapeHtml as _esc } from '../htmlEscape.js';
 import { showConfirmDialog, makeInputOverlay } from '../dialogFactory.js';
 import { thumbSVG } from './projectThumb.js';
-import { carryUnderlay } from '../underlay/underlayDraw.js';
+import { carryUnderlay, clearUnderlay } from '../underlay/underlayDraw.js';
 
 // ── Pomocné funkce ──
 
@@ -250,6 +250,9 @@ export function newProject() {
   // Kotvy patří výkresu (ukládají se s projektem i do Zpět) – dřív zůstaly
   // z předchozího výkresu viset v prázdném novém projektu.
   state.anchors = [];
+  // Fotka podkladu nepojmenovaného výkresu by vyskočila v novém prázdném
+  // (zahozený výkres „Bez názvu" ji nechal pod stejným klíčem).
+  clearUnderlay(UNNAMED);
   state.projectName = 'Bez názvu';
   state.layers = [
     { id: 0, name: 'Kontura', color: contourDefaultColor(), visible: true, locked: false },

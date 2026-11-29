@@ -130,6 +130,16 @@ export function carryUnderlay(from, to, move = false) {
   })();
 }
 
+/**
+ * Smaže fotku výkresu `name` (z paměti i úložiště). Volá newProject pro
+ * „Bez názvu" — nový prázdný výkres nemá zdědit fotku zahozeného.
+ * @param {string} name
+ */
+export function clearUnderlay(name) {
+  if (UL.name === name && !UL.loading) setImage(null);
+  return Promise.resolve().then(() => setMeta(KEY(name), null)).catch(() => { /* plné úložiště */ });
+}
+
 /** Podklad patří výkresu: po přepnutí výkresu načíst jeho fotku. */
 function syncProject() {
   const name = state.projectName;

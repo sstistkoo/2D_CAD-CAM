@@ -8,7 +8,7 @@ import { partOffGeom } from '../threadHelpers.js';
 import { xBoundOn, xRangeAnyOn } from '../rangeX.js';
 
 /**
- * @param ctx { S, canvas }
+ * @param ctx — { S, canvas }
  * @returns {{ getAnyPointAt, getPartOffHandleAt, _partOffRadiusFromClient, _applyPartOffHandle,
  *             getContourSegmentAt, clientToWorldCam, getArcSegmentAt, getZLimitAt, getXLimitAt }}
  */

@@ -4,6 +4,7 @@
 
 import { COLORS, LINE_WIDTH, PREVIEW_DASH, NUM_GCODE_STORAGE_KEY } from '../constants.js';
 import { state, showToast, fromIncToAbs, axisLabels, toDisplayCoords } from '../state.js';
+import { cadArcCode } from '../arcSense.js';
 import { dH, dV, pfxH, pfxV, fieldToWorld } from './diamAxis.js';
 import { addObject } from '../objects.js';
 import { safeEvalMath, arcFromEndpointsRadius } from '../utils.js';
@@ -438,10 +439,9 @@ export function initNumericalTab(container, { picker = null } = {}) {
         const sx = g.cx + g.r * Math.cos(g.sa), sy = g.cy + g.r * Math.sin(g.sa);
         const ex = g.cx + g.r * Math.cos(g.ea), ey = g.cy + g.r * Math.sin(g.ea);
         if (!continuesFrom(sx, sy)) lines.push(`G00 ${fmt(sx, sy)}`);
-        // Zrcadlení jedné osy obrací smysl oblouku – stejné pravidlo jako
-        // flipArc() v runCncExport() (storage/fileIO.js).
-        const base = g.ccw ? 'G03' : 'G02';
-        const code = (state.flipX !== state.flipZ) ? (base === 'G02' ? 'G03' : 'G02') : base;
+        // Smysl podle normy (karusel, zrcadlení) – stejné pravidlo jako
+        // flipArc() v runCncExport() (arcSense.js).
+        const code = cadArcCode(!!g.ccw, true);
         lines.push(`${code} ${fmt(ex, ey)} R${signedArcRadius(g).toFixed(3)}`);
         newEnd = { x: ex, y: ey };
         break;
@@ -537,11 +537,10 @@ export function initNumericalTab(container, { picker = null } = {}) {
       // u karuselu (proto to soustruh round-trip testem neodhalil).
       const cross = (beforeCorner.x - arc.cx) * (sides.afterCorner.y - arc.cy)
         - (beforeCorner.y - arc.cy) * (sides.afterCorner.x - arc.cx);
-      const base = cross > 0 ? 'G03' : 'G02';
-      // Zrcadlení jedné osy obrací smysl oblouku ZNOVU – stejné pravidlo
-      // jako flipArc() v runCncExport() (storage/fileIO.js). Je to DALŠÍ,
-      // nezávislá korekce (mění se jen VÝSTUP, ne uložená world geometrie).
-      const code = (state.flipX !== state.flipZ) ? (base === 'G02' ? 'G03' : 'G02') : base;
+      // Smysl ve výkresu → G-kód podle normy (karusel, zrcadlení) – stejné
+      // pravidlo jako flipArc() v runCncExport() (arcSense.js). Mění se jen
+      // VÝSTUP, ne uložená world geometrie.
+      const code = cadArcCode(cross > 0, true);
       connectorLine = `${code} ${fmt(sides.afterCorner.x, sides.afterCorner.y)} R${arc.r.toFixed(3)}`;
     } else if (result.line) {
       const sides = bySide(

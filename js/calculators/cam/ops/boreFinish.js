@@ -36,7 +36,7 @@ const EPS = 1e-6;
  * v prohlížeči (⌀30 × 20, předvrtání vrtákem ⌀20 do 13,9): dokončení
  * skončilo na stěně nad dnem.
  * @param hole  boreHoleLoop(g): {x, z} skutečná Z — od osy na čele přes stěnu po dno k ose
- * @param o { s, zF, r0, rRef, depth, aRad, aAx }
+ * @param o — { s, zF, r0, rRef, depth, aRad, aAx }
  * @returns {Array<Array<{x:number,z:number}>>}
  */
 export function roughedMaterial(hole, { s, zF, r0, rRef, depth, aRad, aAx }) {

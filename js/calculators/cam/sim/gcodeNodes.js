@@ -5,7 +5,7 @@
 // parametrem.
 
 /**
- * @param ctx { S, canvas, _gToScreen, markGCodeEdited, recalcNow, generateGCode,
+ * @param ctx — { S, canvas, _gToScreen, markGCodeEdited, recalcNow, generateGCode,
  *              renderCodeArea, draw, scheduleFrame, saveState }
  * @returns {{ getGNodes, getGNodeAt, getGSegmentAt, writeGLines, writeGLine, deleteGLine, insertGMove }}
  */

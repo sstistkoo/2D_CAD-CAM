@@ -7,7 +7,7 @@ import { showToast } from '../../../state.js';
 import { camRayIntersection } from '../interferenceGuides.js';
 
 /**
- * @param ctx           { S, canvas, canvasPick } simulátoru
+ * @param ctx           — { S, canvas, canvasPick } simulátoru
  * @param fromPt        bod, za který se vkládá (jeho X je výchozí hodnota)
  * @param onConfirm     (bod, 'contour' | 'stock') po „Vložit"
  * @param defaultTarget 'contour' | 'stock'

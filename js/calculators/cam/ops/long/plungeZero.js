@@ -47,7 +47,7 @@ function upToDescent(segs) {
 /**
  * Vynechá / zkrátí průchody vydané od `passesAtStart`, které by se do
  * materiálu zanořily. Volat jen při `plungeDisabled(prms)`.
- * @param D { passes, passesAtStart, skipCounters, step, noseLiftL,
+ * @param D — { passes, passesAtStart, skipCounters, step, noseLiftL,
  *   offsetStockTopXAtZ, blockedAt, T } — T = makeDepthTabs (capTab,
  *   newFloorTab, stockTopTab, notePassInto, capZ0, DZ_CAP)
  */

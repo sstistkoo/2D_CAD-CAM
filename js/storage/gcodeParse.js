@@ -6,6 +6,7 @@
 // do kterého se nepřidává). Čte kanonický G-kód a skládá z něj line/arc.
 
 import { state } from '../state.js';
+import { cadArcSwap } from '../arcSense.js';
 import { arcFromEndpointsRadius, safeEvalMath } from '../utils.js';
 
 // G-kódy, které nesou X/Z, ale NEJSOU pohybem po kontuře (prodleva G04 X2.5,
@@ -179,8 +180,9 @@ export function parseGcodeToObjects(code) {
       const gKval = getAddr(line, 'K');  // offset středu v Z od aktuální polohy
       // Smysl oblouku ve světě: G2/G3 v textu jsou při zrcadlení jedné osy
       // prohozené (flipArc v runCncExport, numerické zadání) – zpět se otočí,
-      // jinak by se oblouk po „Vykreslit" vrátil na plátno zrcadlově.
-      const arcCcw = (thisMotion === 3) !== (state.flipX !== state.flipZ);
+      // jinak by se oblouk po „Vykreslit" vrátil na plátno zrcadlově. Karusel
+      // podle normy taky (arcSense.js).
+      const arcCcw = (thisMotion === 3) !== cadArcSwap();
       let acx, acy;
 
       if (gIval !== null || gKval !== null) {

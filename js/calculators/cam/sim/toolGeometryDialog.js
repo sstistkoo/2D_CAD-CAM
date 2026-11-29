@@ -12,7 +12,7 @@ import { createGeomPopups } from './geomPopups.js';
 import { drawInsertAndHolderPreview, holderRectProfile, translateHolderProfile, holderProfileSegCount,
   holderShapeInfoHTML, wireAllAngleCompasses, _renderInsertShapeFieldsHTML } from '../insertPreview.js';
 
-/** @param ctx { S, toolUi, overlay, escAttr, pushHistory, applyChange, undo, redo, flushMagSlotEdit, applyParamChange, applyTipMirrorToggle, applyShapeChange, openVbdImportDialog, showMagazineMenu, showMagazineDialog, showSaveCurrentToolDialog, exportToolGeometryFile, importToolGeometryFile } */
+/** @param ctx — { S, toolUi, overlay, escAttr, pushHistory, applyChange, undo, redo, flushMagSlotEdit, applyParamChange, applyTipMirrorToggle, applyShapeChange, openVbdImportDialog, showMagazineMenu, showMagazineDialog, showSaveCurrentToolDialog, exportToolGeometryFile, importToolGeometryFile } */
 export function createToolGeometryDialog({ S, toolUi, overlay, escAttr, pushHistory, applyChange, undo, redo, flushMagSlotEdit, applyParamChange, applyTipMirrorToggle, applyShapeChange, openVbdImportDialog, showMagazineMenu, showMagazineDialog, showSaveCurrentToolDialog, exportToolGeometryFile, importToolGeometryFile }) {
   function showToolGeometryDialog() {
     const dlg = document.createElement('div');

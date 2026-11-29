@@ -47,7 +47,7 @@ function subArc(s, a0, a1) {
  * @param seg      úsek dráhy (line {p1,p2} | arc {cx,cz,r,dir,startAngle,endAngle})
  * @param limitDeg úhel zanoření [°]
  * @param dirZ     směr jízdy v Z (−1 zprava, +1 zleva)
- * @returns { keep, steep, steepFirst } — keep = část před strmým místem
+ * @returns — { keep, steep, steepFirst } — keep = část před strmým místem
  *   (null = celý úsek strmý), steep = strmá část (null = žádná);
  *   steepFirst = strmá část leží v pořadí kontury PŘED zachovanou (zleva).
  */

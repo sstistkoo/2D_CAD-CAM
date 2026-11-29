@@ -9,7 +9,7 @@ import { xBoundOn, xRangeAnyOn } from '../rangeX.js';
 import { catalogSizeRowHTML } from '../catalogInsertSize.js';
 import { _renderInsertShapeFieldsHTML } from '../insertPreview.js';
 
-/** @param ctx { S, escHTML, escAttr } */
+/** @param ctx — { S, escHTML, escAttr } */
 export function paramsPanelsHtml({ S, escHTML, escAttr }) {
   const prms = S.params;
   let html = '';

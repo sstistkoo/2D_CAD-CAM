@@ -3,13 +3,14 @@
 // ╚════════════════════════════════════════╝
 // Vyňato z `cam/gcodeEmit.js` (rozdělení podle OPERACÍ, plán §3.A).
 // Sinumerik / Fanuc / Heidenhain — JEDINÉ místo, kde se dialekty liší.
-// Importuje jen `toolCall.js` (sám bez importů), proto z něj smí čerpat i moduly
+// Importuje jen `toolCall.js` a `fanucArcIK.js` (oba bez importů), proto z něj smí čerpat i moduly
 // operací (`ops/thread.js`, `ops/partOff.js`) bez rizika cyklu.
 //
 // POZOR: `ctrlCmt` MUSÍ zůstat function declaration (ne const) — headless
 // test harness ho zachytává přes hoisting (viz tests/helpers/camHeadless.mjs).
 
 import { toolCallWord, convertToolCallLine, parseToolCall, toolNumberForName, toolNameForNumber } from './toolCall.js';
+import { fanucArcIK, convertArcWords } from './fanucArcIK.js';   // bez importů – cyklus nehrozí
 
 // ── Hlavička/závěr programu podle řídicího systému ────────────
 // Sdíleno mezi generateAutoGCode() (čerstvé generování z kontury) a
@@ -61,9 +62,14 @@ export function fanucDecimalPoints(line) {
 /** Řádek pro Fanuc: jen ASCII a souřadnice s desetinnou tečkou. */
 export function fanucLine(line) { return fanucDecimalPoints(fanucAscii(line)); }
 
-/** Výstup generátoru (řádky `{text}` nebo řetězce) pro Fanuc (fanucLine); ostatní beze změny. */
-export function fanucizeLines(prms, out) {
+/**
+ * Výstup generátoru (řádky `{text}` nebo řetězce) pro Fanuc (fanucLine,
+ * oblouky přes 180° na I/K — fanucArcIK.js); ostatní beze změny.
+ * @param {boolean} [unflip] G2/G3 v textu prohozené (S.flipX !== S.flipZ)
+ */
+export function fanucizeLines(prms, out, unflip = false) {
   if (!prms || prms.controlSystem !== 'fanuc' || !Array.isArray(out)) return out;
+  out = fanucArcIK(out, { dia: prms.mode === 'DIAMON', unflip });
   return out.map((l) => (typeof l === 'string' ? fanucLine(l)
     : l && typeof l.text === 'string' ? { ...l, text: fanucLine(l.text) } : l));
 }
@@ -302,7 +308,12 @@ export function convertGCodeControlSystem(code, oldCtrl, newCtrl, prms, flipX, f
   const newHeader = headerFound ? buildControlHeaderLines(newCtrl, prms, flipX, flipZ, headTool) : [];
   const newTail = hasTail ? buildControlTailLines(newCtrl) : [];
 
-  const assembled = [...newHeader, ...middle.map(convLine), ...newTail, ...trailing.map(convLine)];
+  let assembled = [...newHeader, ...middle.map(convLine), ...newTail, ...trailing.map(convLine)];
+  // Oblouky přes 180°: Fanuc neumí R- → I/K; z Fanucu jinam I/K zpět na R/CR=
+  // se znaménkem (Heidenhain ISO čte I/K jako ABSOLUTNÍ střed — fanucArcIK.js).
+  const arcOpt = { dia: prms && prms.mode === 'DIAMON', unflip: !!flipX !== !!flipZ };
+  if (newCtrl === 'fanuc') assembled = convertArcWords(assembled, { ...arcOpt, to: 'ik' });
+  else if (oldCtrl === 'fanuc') assembled = convertArcWords(assembled, { ...arcOpt, to: 'r', rWord: newCtrl === 'sinumerik' ? 'CR=' : 'R' });
   const fixed = newCtrl === 'fanuc' ? assembled.map(fanucLine) : assembled;
   return renumberGCodeLines(fixed, 10, 10).join('\n');
 }

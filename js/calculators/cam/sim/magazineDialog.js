@@ -15,7 +15,7 @@ import { insertOfSlot, holderForResizedInsert } from '../holderFollowsInsert.js'
 import { showToolSlotPreviewDialog, paramsFromMagSlot } from '../toolSlotPreview.js';
 import { _defaultMagSlot, _slotNameFromFilename, _buildMagSlotFromTool, _setMagSlotShape } from './magSlots.js';
 
-/** @param ctx { S, toolUi, escHTML, escAttr, saveState, pushHistory, undo, redo, updateUndoRedoBtns, _applyMagSlot, flushMagSlotEdit, _reorderMagazine, _resortToolMagazineToDefaults, _libraryKnife, openOrRaiseToolGeometry, showSaveCurrentToolDialog, openToolLibraryForActive, showMagazineMenu } */
+/** @param ctx — { S, toolUi, escHTML, escAttr, saveState, pushHistory, undo, redo, updateUndoRedoBtns, _applyMagSlot, flushMagSlotEdit, _reorderMagazine, _resortToolMagazineToDefaults, _libraryKnife, openOrRaiseToolGeometry, showSaveCurrentToolDialog, openToolLibraryForActive, showMagazineMenu } */
 export function createMagazineDialog({ S, toolUi, escHTML, escAttr, saveState, pushHistory, undo, redo, updateUndoRedoBtns, _applyMagSlot, flushMagSlotEdit, _reorderMagazine, _resortToolMagazineToDefaults, _libraryKnife, openOrRaiseToolGeometry, showSaveCurrentToolDialog, openToolLibraryForActive, showMagazineMenu }) {
   function showMagazineDialog() {
     // Jen jedno okno — z ⚙️ Geometrie (otevřené ze zásobníku) se dá zásobník

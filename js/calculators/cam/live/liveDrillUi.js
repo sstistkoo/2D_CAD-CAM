@@ -40,7 +40,7 @@ import { escapeHtml as esc } from '../../../htmlEscape.js';
 
 
 /**
- * @param d { S, root, toast, commit(mutate), saveState, isoMagSlot(rec, T),
+ * @param d — { S, root, toast, commit(mutate), saveState, isoMagSlot(rec, T),
  *            openView(), closeView(), play() — ▶ simulace programu }
  * @returns {{ toggle(oi), refresh(), drillAll(kind) }}
  */

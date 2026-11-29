@@ -13,7 +13,7 @@ import { buildInsertOutlineSegments } from '../insertPreview.js';
 
 /**
  * Vytvoří se při otevření okna (nastaví bridge.confirmHolderDraw / cancelHolderDraw).
- * @param ctx { S, overlay, toolUi, dlg, geomUi }
+ * @param ctx — { S, overlay, toolUi, dlg, geomUi }
  * @returns { startHolderCadDraw }
  */
 export function createHolderCadDraw({ S, overlay, toolUi, dlg, geomUi }) {

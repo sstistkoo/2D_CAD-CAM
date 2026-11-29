@@ -9,7 +9,20 @@ vi.mock('../js/idb.js', () => ({
 
 import { objectExtremes } from '../js/geometry/extremePoints.js';
 import { thumbSVG } from '../js/storage/projectThumb.js';
-import { UL, carryUnderlay } from '../js/underlay/underlayDraw.js';
+import { UL, carryUnderlay, clearUnderlay } from '../js/underlay/underlayDraw.js';
+import { safeEvalMath } from '../js/utils.js';
+
+describe('mocnina × unární mínus', () => {
+  it('-2^2 = -4 jako v matematice, exponent se znaménkem funguje', () => {
+    expect(safeEvalMath('-2^2')).toBe(-4);
+    expect(safeEvalMath('(-2)^2')).toBe(4);
+    expect(safeEvalMath('2^-1')).toBe(0.5);
+    expect(safeEvalMath('2^3^2')).toBe(512);
+    expect(safeEvalMath('3*-2')).toBe(-6);
+    expect(safeEvalMath('--5')).toBe(5);
+    expect(safeEvalMath('10-2^2')).toBe(6);
+  });
+});
 
 describe('natočený obdélník', () => {
   // 20 × 10 kolem středu (0,0), natočený o 90° → svisle 20, vodorovně 10
@@ -57,6 +70,14 @@ describe('fotka podkladu jde s výkresem jen při Uložit jako / přejmenování
     meta.set('photoUnderlay:B', photo);
     await carryUnderlay('A', 'B');
     expect(meta.get('photoUnderlay:B')).toBeNull();
+  });
+
+  it('nový výkres smaže fotku „Bez názvu" (zahozený výkres ji nepředá)', async () => {
+    UL.u = photo; UL.name = 'Bez názvu';
+    meta.set('photoUnderlay:Bez názvu', photo);
+    await clearUnderlay('Bez názvu');
+    expect(UL.u).toBeNull();
+    expect(meta.get('photoUnderlay:Bez názvu')).toBeNull();
   });
 
   it('přejmenování neotevřeného výkresu fotku přesune', async () => {

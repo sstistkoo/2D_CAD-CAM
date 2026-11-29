@@ -45,9 +45,9 @@ export function detectPcd(pts) {
 /**
  * @param input čela z faceDrawingsLocal() [{ z, side, objects }] — nebo starší
  *   tvar: rovnou pole objektů jednoho čela (Z = geo.faceZ, zprava)
- * @param geo { faceZ, outerD } z livePartGeometry (výchozí Z čela)
+ * @param geo — { faceZ, outerD } z livePartGeometry (výchozí Z čela)
  * @param prevOps dosavadní operace (S.params.liveOps, normalizované)
- * @param [opts] { spot, spotChamfer } = liveSettings — navrtání před vrtáním
+ * @param [opts] — { spot, spotChamfer } = liveSettings — navrtání před vrtáním
  * @returns {{ ops, holes, slots, skipped }}
  */
 export function liveOpsFromCad(input, geo, prevOps, opts = {}) {

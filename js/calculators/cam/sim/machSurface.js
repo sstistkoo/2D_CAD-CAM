@@ -52,7 +52,7 @@ export function programInner(prms) {
 
 /**
  * Klik na ◯ Vnější / ◎ Vnitřní.
- * @param ctx { tabBody, S, applyChange, pushHistory, autoPickToolFor,
+ * @param ctx — { tabBody, S, applyChange, pushHistory, autoPickToolFor,
  *   boreHoleSolid, boreEnsurePreDrill, boreTakePreHoleFromDrill, boreEnsureBar,
  *   _applyMagSlot }
  */

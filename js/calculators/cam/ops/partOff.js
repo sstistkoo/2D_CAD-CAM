@@ -12,7 +12,7 @@ import { grooveWideActive, grooveWidePlan } from './grooveWide.js';
 import { profileRadiusAt } from '../holeGrooves.js';
 
 /**
- * @param ctx  { S, calc, prms, lines, addCmt, addN, note, arcR, flipArc }
+ * @param ctx  — { S, calc, prms, lines, addCmt, addN, note, arcR, flipArc }
  *             — sdílené emisní prostředí z `generateAutoGCode()`
  * @returns    hotové řádky programu
  */

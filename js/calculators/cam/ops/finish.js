@@ -613,7 +613,7 @@ export function wallsTopDown(path, prms) {
 
 /**
  * Pásový ořez dokončovací dráhy (rozsah 📐 i čelisti/koník).
- * @returns { path, trimmed, dropped }
+ * @returns — { path, trimmed, dropped }
  */
 // Díl se obrábí po ÚSECÍCH — hrubování pás respektuje (podélné i čelní),
 // dokončování jelo pořád přes celý díl. Hrubovací strategie si rozsah

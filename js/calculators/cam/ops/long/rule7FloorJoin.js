@@ -22,8 +22,12 @@ import { tailFromFloor, notSteeperThan } from './wallEntry.js';
 /**
  * @param F  průchod vrstvy na dně (poslední vydaný před P)
  * @param P  první průchod další vrstvy
+ * @param {object} deps
  * @param deps.traceOffsetPath  dráha po offsetu mezi dvěma Z
- * @param deps.entryOk(leadIn)  vejde se takový vjezd (držák, polotovar za mezí)?
+ * @param deps.entryOk  (leadIn)  vejde se takový vjezd (držák, polotovar za mezí)?
+ * @param {number} deps.plungeTan  tangens úhlu zanoření
+ * @param {number} deps.step  hloubka vrstvy ap
+ * @param {number} [deps.floorLift]  zvednutí nad dnem [mm]
  * @returns true, když se vrstvy spojily (F a P upravené na místě)
  */
 export function joinFloorToLayer(F, P, { traceOffsetPath, plungeTan, step, floorLift = 0.02, entryOk }) {

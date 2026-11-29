@@ -126,7 +126,7 @@ export function boreFloorState(S) {
 
 /**
  * Tělo čelní fáze ve SKUTEČNÉM světě (řádky s `simIdx`), nebo null.
- * @param ctx  { S, warn, computeCalculation, generateAutoGCode }
+ * @param ctx  — { S, warn, computeCalculation, generateAutoGCode }
  */
 export function boreFloorBody({ S, warn, computeCalculation, generateAutoGCode }) {
   const { g, S3, reason } = boreFloorState(S);

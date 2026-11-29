@@ -39,6 +39,7 @@ export function snapStockJitter(chainPts, isDia) {
  * Smaže výkres CAD a vloží do něj konturu/polotovar/konstrukční čáry ze
  * simulátoru, pak simulátor zavře. Ptá se volající (✕ → camCloseConfirm);
  * tlačítko „📐 Kreslit" uživatel 13. 10. 2026 nechal odstranit.
+ * @param {object} ctx
  * @param ctx.S                stav simulátoru
  * @param ctx.setOpView        přepnutí náhledu část × celý program
  * @param ctx.getAllGuideLines ruční + automatické konstrukční čáry

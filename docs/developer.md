@@ -934,6 +934,17 @@ v CAM. Uvnitř CAD je text G-kódu „strojový" (prohozený `flipArc`) a čteč
 vracejí (`parseGcodeToObjects`, `analyzeDrawCode({ flip })`). Hlídá
 `tests/cnc-export-chain.test.js` (4 kvadranty × soustruh/karusel).
 
+**G2/G3 v CAD podle normy i na karuselu** (29. 11. 2026). Jediné pravidlo
+`cadArcSwap()` / `cadArcCode()` v `js/arcSense.js`: smysl oblouku ve výkresu
+se obrací při zrcadlení jedné osy (⇅/⇄) **a na karuselu** (výkres X–Z je
+vůči normové rovině Z–X zrcadlo), obě obrácení se skládají. Platí pro panel
+CNC, číselné zadání, kalkulačku rohu, CNC editor (`flip` v kontextu analýzy),
+Trasování a „Vykreslit". Program v panelu má tak na karuselu stejné G2/G3 jako
+CAM. VK (`vkArcInWorld`) a AI profil (`gcodeToProfile`) obracejí jen na
+karuselu (zrcadlení dřív nečetly ani teď). Dřív CAD panel na karuselu psal
+G3 = proti směru hodin na obrazovce, opačně než CAM. Hlídá
+`tests/karusel-arc-iso.test.js`.
+
 #### Části programu (operace)
 
 Jedna kontura se dá obrobit na několik operací (hrubování → drážky → závit),
@@ -1013,7 +1024,13 @@ Doplněno 10. 11. 2026 (podrobnosti v bodech 1–3 níž beze změny):
 - **Programovaný bod = střed rádiusu** (bez G41/G42). Hlavička to píše
   komentářem: korekce nástroje se musí měřit ke středu (poloha břitu 9).
 - **Oblouk nad 180°** má záporné `CR=`/`R` (`arcSignedR`), jinak by ho
-  stroj projel kratší cestou.
+  stroj projel kratší cestou. **Fanuc** soustruh záporné R neumí: výstup
+  generátoru i převod systému ho přepíšou na střed `I… K…` (přírůstek od
+  počátku, I v poloměru) — `cam/fanucArcIK.js`, volá `fanucizeLines`
+  a `convertGCodeControlSystem`; z Fanucu jinam se I/K vrací na `CR=`/`R`
+  se znaménkem (Heidenhain ISO čte I/K jako absolutní střed). Simulátor
+  bere I/K přímo jako střed, karusel prohazuje I↔K s osami (jen v G2/G3).
+  Kde poloha není známá (po `G28`), zůstane `R-` a ncCheck hlásí `fanuc-neg-r`.
 - **Závěr** všech systémů obsahuje `M9 M5`. Spojování (`mergePrograms`)
   u ne-posledních částí odebere celý závěrečný blok (`M9 M5 [G28] M30`);
   při výměně nože dopíše `M5 M9` samo a vřeteno s chlazením po výměně

@@ -19,6 +19,7 @@
  *    jediné „🔄 Dráhy" (uživatel 20. 10. 2026: „tři druhy výběru, měl bych
  *    mít jenom jednu možnost").
  *
+ * @param {object} o
  * @param o.hasParts      program je rozdělený na části
  * @param o.allView       náhled „Celý program"
  * @param o.fromSections  části vznikly z „✂ Po úsecích" (první má `baseLimits`)

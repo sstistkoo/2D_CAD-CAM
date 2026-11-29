@@ -9,6 +9,7 @@ import { resolvePointsToAbsolute } from '../contourBuild.js';
  * 🎯 Auto-rozměr: průměr, délka a čelo válcového polotovaru tak, aby obalil
  * konturu (i vrcholy oblouků) s přídavkem `stockMargin`; pak přepočet a
  * vycentrování pohledu.
+ * @param {object} ctx
  * @param ctx.S          stav simulátoru
  * @param ctx.fullUpdate přepočet drah + překreslení
  * @param ctx.fitView    vycentrování pohledu

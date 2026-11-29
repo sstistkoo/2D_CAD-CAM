@@ -16,7 +16,7 @@
 const SQ2 = Math.SQRT2;
 
 /**
- * @param o { s, uA, uB, w, r, depth, dStart }
+ * @param o — { s, uA, uB, w, r, depth, dStart }
  *   s = sražení (odvěsna 45°), uA/uB = hotové boky (s Přídavkem Z),
  *   depth = hloubka dna (hotové), dStart = d středu rohu na začátku a konci
  *   (nad povrchem, záporné)

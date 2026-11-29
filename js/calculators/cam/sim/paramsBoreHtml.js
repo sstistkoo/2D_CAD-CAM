@@ -11,7 +11,7 @@ import { preDrillPlan, catalogDrillFor } from '../ops/borePreDrill.js';
 import { boreChainFromState } from '../boreContour.js';
 import { isoBoringBarDiameter } from '../../isoInternalTools.js';
 
-/** @param ctx { S, escHTML, finish? } */
+/** @param ctx — { S, escHTML, finish? } */
 export function paramsBoreHtml({ S, escHTML, finish = false }) {
   const prms = S.params;
   let html = '';

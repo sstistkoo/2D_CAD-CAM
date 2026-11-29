@@ -296,6 +296,10 @@ const _num = (v) => {
 function _swapCode(code, toReal, dia) {
   const scaleZtoX = toReal && dia ? 2 : 1;    // prohozené Z' (= skutečné X poloměrem) → X průměrem
   const scaleXtoZ = !toReal && dia ? 0.5 : 1;
+  // Střed oblouku I/K (Fanuc přes 180°, fanucArcIK.js) se prohazuje s osami:
+  // I = přírůstek v X, K v Z, oba v poloměru → bez měřítka. Jen v blocích
+  // G2/G3 (K jinde bývá parametr, např. stoupání závitu).
+  if (/\bG0?[23](?!\d)/i.test(code)) code = code.replace(/\b([IK])(=?)([+-]?\d*\.?\d+)/g, (m, ax, eq, v) => `${ax === 'I' ? 'K' : 'I'}${eq}${v}`);
   return code
     .replace(/\b([XZUW])(=?)([+-]?\d*\.?\d+)/g, (m, ax, eq, v) => {
       const val = parseFloat(v);

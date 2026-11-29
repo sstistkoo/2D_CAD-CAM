@@ -40,7 +40,7 @@ const SPECIAL = new Set(['drill', 'threading', 'parting', 'mill', 'tap']);   // 
  *   'keep' — nástroj už odpovídá, jen přepnout záložku,
  *   'tool' — vybrat nástroj operace v téže části,
  *   'part' — nová část programu (dosavadní program zůstane) a v ní nástroj.
- * @param S { params: { toolShape }, manualGCode }
+ * @param S — { params: { toolShape }, manualGCode }
  */
 export function machTabPlan(tab, S) {
   const shape = S.params.toolShape;

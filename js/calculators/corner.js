@@ -3,11 +3,12 @@
 // ╚══════════════════════════════════════════════════════════════╝
 //
 // Vstup i výstup ve strojních souřadnicích Z a Ø X. G2/G3 se volí stejně
-// jako v CNC exportu výkresu (fileIO.js): proti směru hodin ve výkresu = G03,
-// karusel má osy prohozené (obrací smysl), zrcadlení jedné osy G2↔G3 prohodí.
+// jako v CNC exportu výkresu (arcSense.js): podle normy v rovině Z–X proti
+// směru hodin = G03 (na karuselu i soustruhu), zrcadlení jedné osy G2↔G3 prohodí.
 
 import { showToast, state } from '../state.js';
 import { makeOverlay } from '../dialogFactory.js';
+import { cadArcCode } from '../arcSense.js';
 import { cornerFillet, cornerChamfer, cornerDirections, pointAtAngle } from './cornerMath.js';
 import {
   fmt, numVal as val, numField, selectField, outRow, outWarn, outHint, outMain, outFormula,
@@ -21,8 +22,7 @@ const dirButtons = (target) => '<div class="rough-radius-row">' + DIRS.map(([v, 
 /** G-kód oblouku podle nastavení stroje (stejně jako CNC export výkresu). */
 export function arcCode(ccwZX) {
   const ccwWorld = state.machineType === 'karusel' ? !ccwZX : ccwZX;   // karusel: X vodorovně, Z svisle
-  const code = ccwWorld ? 'G03' : 'G02';
-  return state.flipX !== state.flipZ ? (code === 'G02' ? 'G03' : 'G02') : code;
+  return cadArcCode(ccwWorld, true);   // norma: v rovině Z–X G3 = proti směru hodin (arcSense.js)
 }
 
 export function openCornerCalc() {

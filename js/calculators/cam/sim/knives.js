@@ -6,7 +6,7 @@ import { createParamChanges } from './paramChanges.js';
 import { createKnifeSlots } from './knifeSlots.js';
 
 /**
- * @param ctx { S, toolUi, applyChange, renderTab, withBusy, gcodeStale, pathInputsKey, fullUpdate, saveState, pushHistory }
+ * @param ctx — { S, toolUi, applyChange, renderTab, withBusy, gcodeStale, pathInputsKey, fullUpdate, saveState, pushHistory }
  */
 export function createKnives({ S, toolUi, applyChange, renderTab, withBusy, gcodeStale, pathInputsKey, fullUpdate, saveState, pushHistory }) {
   let slots = null;

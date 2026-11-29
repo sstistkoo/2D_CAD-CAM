@@ -202,7 +202,7 @@ export function grooveInnerGeom(prms, chain = null, stockLoop = null) {
 }
 
 /**
- * @param ctx { S, calc, prms, lines, addCmt, addN, note }
+ * @param ctx — { S, calc, prms, lines, addCmt, addN, note }
  * @returns hotové řádky programu
  */
 export function emitGrooveInner(ctx) {

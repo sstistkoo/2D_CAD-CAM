@@ -138,7 +138,7 @@ function dwellLine(ctrl, sec) {
 }
 
 /**
- * @param ctx  { S, calc, prms, lines, addCmt, addN, note, arcR, flipArc }
+ * @param ctx  — { S, calc, prms, lines, addCmt, addN, note, arcR, flipArc }
  *             — sdílené emisní prostředí z `generateAutoGCode()`
  * @returns    hotové řádky programu
  */

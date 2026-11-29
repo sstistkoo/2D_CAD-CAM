@@ -13,6 +13,11 @@ import baseConfig from './vitest.config.js';
 // pomlčky je CAD nástroj Boolean, ne CAM hrubování, a zůstává v sadě).
 export default mergeConfig(baseConfig, defineConfig({
   test: {
+    // Vlákna místo procesů (29. 11. 2026): na Windows je start procesu drahý,
+    // sada 240 s → ~207 s. Izolace souborů zůstává (bez ní padá 75 testů na
+    // sdíleném stavu modulů a vi.mock). Plná sada `npm test` zůstává na
+    // procesech — CAM testy jsou náročné na paměť a vlákna sdílí jeden proces.
+    pool: 'threads',
     exclude: [
       '**/node_modules/**',
       'tests/cam-*.test.js',

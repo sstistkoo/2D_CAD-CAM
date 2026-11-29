@@ -93,23 +93,26 @@ export function _parseMathExpr(src) {
     return parseNumber();
   }
 
+  // Mocnina váže silněji než unární mínus (jako v matematice a na vědecké
+  // kalkulačce): -2^2 = -(2^2) = -4; exponent smí mít znaménko (2^-1 = 0,5).
+  // Do 29. 11. 2026 vycházelo -2^2 = 4.
   function parseUnary() {
     skip();
     if (src[pos] === '-') { pos++; return -parseUnary(); }
     if (src[pos] === '+') { pos++; return parseUnary(); }
-    return parseAtom();
+    return parsePower();
   }
 
   function parsePower() {
-    let b = parseUnary(); skip();
-    if (pos < src.length - 1 && src[pos] === '*' && src[pos + 1] === '*') { pos += 2; return Math.pow(b, parsePower()); }
+    const b = parseAtom(); skip();
+    if (pos < src.length - 1 && src[pos] === '*' && src[pos + 1] === '*') { pos += 2; return Math.pow(b, parseUnary()); }
     return b;
   }
 
   function parseTerm() {
-    let l = parsePower(); skip();
+    let l = parseUnary(); skip();
     while (pos < src.length && (src[pos] === '*' || src[pos] === '/') && !(src[pos] === '*' && src[pos + 1] === '*')) {
-      const op = src[pos++]; const r = parsePower(); l = op === '*' ? l * r : l / r; skip();
+      const op = src[pos++]; const r = parseUnary(); l = op === '*' ? l * r : l / r; skip();
     }
     return l;
   }

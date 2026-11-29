@@ -182,7 +182,7 @@ const wrap180 = a => { while (a > 180) a -= 360; while (a <= -180) a += 360; ret
 
 /**
  * Přehrávač: čas × rychlost (`getSpeed`), snímek přes requestAnimationFrame.
- * @param o { getOps(), getPrms(), getSpeed(), onFrame(), onEnd() }
+ * @param o — { getOps(), getPrms(), getSpeed(), onFrame(), onEnd() }
  */
 export function createLivePlayer(o) {
   let tl = null, t = 0, running = false, raf = 0, lastTs = null, serial = 0;

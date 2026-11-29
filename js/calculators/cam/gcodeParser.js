@@ -134,7 +134,12 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
           // ve světových souřadnicích (a tedy správné zrcadlení v draw())
           // se musíme vrátit ke kanonickému smyslu otáčení.
           const effType = unflipArc ? (type === 'G2' ? 'G3' : 'G2') : type;
-          const arc = getArcParams(p1, p2, arcR, effType);
+          // Střed zadaný I/K (přírůstek od počátku, v poloměru): přímo — z
+          // poloměru hypot(I,K) by oblouk přes 180° (Fanuc, fanucArcIK.js)
+          // vyšel kratší cestou na druhé straně.
+          const arc = !rMatch && (iMatch || kMatch)
+            ? { cx: currentX + (iMatch ? parseFloat(iMatch[1]) : 0), cz: currentZ + (kMatch ? parseFloat(kMatch[1]) : 0), r: arcR, error: false }
+            : getArcParams(p1, p2, arcR, effType);
           if (!arc.error) {
             let sA = Math.atan2(p1.x - arc.cx, p1.z - arc.cz);
             let eA = Math.atan2(p2.x - arc.cx, p2.z - arc.cz);

@@ -23,7 +23,7 @@ export const THREAD_PICKER_TYPES = [
 ];
 
 /**
- * @param ctx { S, pushHistory, autoPickToolFor, applyChange }
+ * @param ctx — { S, pushHistory, autoPickToolFor, applyChange }
  * @returns {{ showThreadPickerDialog }}
  */
 export function createThreadPicker({ S, pushHistory, autoPickToolFor, applyChange }) {

@@ -12,8 +12,8 @@ import { camRayIntersection } from '../interferenceGuides.js';
  * kružnici) v bodě, kde má tečna zadaný úhel — na straně kliknutí — a za
  * tečný bod se vloží G1 úsečka zadané délky pod tímto úhlem. Nebo se jen
  * přidá pomocná čára (S.guideLines).
- * @param ctx   { S, saveState, draw, pushHistory, fullUpdate } simulátoru
- * @param found { idx, isStock, wx, wz } — oblouk pod kurzorem (getArcSegmentAt)
+ * @param ctx   — { S, saveState, draw, pushHistory, fullUpdate } simulátoru
+ * @param found — { idx, isStock, wx, wz } — oblouk pod kurzorem (getArcSegmentAt)
  */
 export function openTangentLineModal({ S, saveState, draw, pushHistory, fullUpdate }, found) {
   const ov = document.createElement('div');
