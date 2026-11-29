@@ -22,7 +22,8 @@
 // další krok pod tímhle), ne strměji než úhel
 // zanoření (pravidlo 6), rampa ani průchod nesmí pod offset (`clearOf`)
 // a musí projít držák (`holderBad`, pravidlo 2). Pokrytý klín (hlubší průchod
-// přes většinu jeho rozsahu) se nechá být.
+// přes většinu jeho rozsahu) se nechá být. Upichovák ne (široké tělo plátku
+// tu nikdo nehlídá — viz `bodyZ` v pocketPass.js); volá se jen mimo něj.
 
 const H = 0.25;
 
@@ -97,13 +98,15 @@ function tailCandidate(x, run, { passes, step, plungeTan, tanMax, offsetXAt, sto
     if (!(x - xb > 0.05) || (x - xb) / Math.abs(zb - t.za) > tanMax) continue;
     if (!clearOf(x, t.za, xb, zb)) continue;
     // Průchod na hloubce xb do konce úseku, kam offset dovolí.
-    let ze = zb;
+    let ze = zb, wall = false;
     for (let z = zb + dir * H; dir * (run.zE - z) >= -1e-9; z += dir * H) {
       const o2 = offsetXAt(z);
-      if (o2 !== null && o2 > xb + 1e-3) break;
+      if (o2 !== null && o2 > xb + 1e-3) { wall = true; break; }
       ze = z;
     }
-    if (dir * (run.zE - ze) < H) ze = run.zE;
+    // Zbytek mřížky do konce úseku jen tam, kde nestojí stěna (jinak by ji
+    // `clearOf` zamítl a s ní celý krok).
+    if (!wall && dir * (run.zE - ze) < H) ze = run.zE;
     if (!clearOf(xb, zb, xb, ze)) continue;
     const c = { type: 'long', x: xb, zStart: zb, zEnd: ze, blocked: true,
       ramp: { x0: x, z0: t.za }, entryRangeRamp: true, slopeTail: true };

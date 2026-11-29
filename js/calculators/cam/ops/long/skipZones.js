@@ -101,7 +101,7 @@ export function unmirrorErrorZones(errors) {
  * zapamatuje, KDE to bylo, pro zóny varování.
  */
 export class BlockedDepths extends Set {
-  constructor() { super(); this.where = new Map(); this.clamped = new Map(); }
+  constructor() { super(); this.where = new Map(); this.clamped = new Map(); this.loAnchor = new Map(); }
   add(key, iv) {
     super.add(key);
     if (this.where && iv && Number.isFinite(iv.zStart) && Number.isFinite(iv.zEnd)) {
@@ -119,7 +119,11 @@ export class BlockedDepths extends Set {
    */
   noteClamp(x, zOld, zNew) {
     if (!(Math.abs(zNew - zOld) >= 0.5)) return;
-    this.clamped.set(`${Math.round(x * 1000)}|${Math.round(zOld * 100)}`, zoneOf(zOld, zNew, x));
+    const key = `${Math.round(x * 1000)}|${Math.round(zOld * 100)}`;
+    this.clamped.set(key, zoneOf(zOld, zNew, x));
+    // Hloubku skenuje i bisekce uzavíracího kroku (X15,659 … 15,225 na
+    // long-pclnr-valley) — hlásí se jen zkrácení vydané vrstvy.
+    this.loAnchor.set(key, { x, z: zNew, dx: 0.0005 });
   }
   /**
    * Dojezd po stěně (`contourLeadOut`) zkrácený obálkou držáku od úseku `i`
@@ -152,7 +156,11 @@ export class BlockedDepths extends Set {
     }
     if (z1 === null) return;   // trasa nevystoupá o ap — schod mezi vrstvami nevzniká
     if (!(Math.abs(z1 - z0) >= 0.5)) return;
-    this.clamped.set(`${Math.round(x0 * 1000)}|${Math.round(z0 * 100)}|lo`, zoneOf(z0, z1, x0));
+    const key = `${Math.round(x0 * 1000)}|${Math.round(z0 * 100)}|lo`;
+    this.clamped.set(key, zoneOf(z0, z1, x0));
+    // Začátek dojezdu = konec vrstvy: ořez se volá i pro kandidáty vjezdu,
+    // které se nakonec nepoužijí — hlásí se jen ořez vydaného průchodu.
+    this.loAnchor.set(key, { x: x0, z: lo[0].z1, dx: 0.5 });
   }
 }
 
@@ -172,7 +180,11 @@ export function clampedEndWarning(blocked, foundErrors, passes) {
   if (!blocked || !blocked.clamped || blocked.clamped.size === 0) return;
   const covered = (z) => passes.some(p => p && p.type === 'long' && Number.isFinite(p.x) && p.x <= z.x + 0.05
     && Math.min(Math.max(p.zStart, p.zEnd), z.zHi) - Math.max(Math.min(p.zStart, p.zEnd), z.zLo) > 0.5 * (z.zHi - z.zLo));
-  const zones = [...blocked.clamped.values()].filter(z => !covered(z));
+  const anchors = blocked.loAnchor || new Map();
+  const issued = (a) => passes.some(p => p && p.type === 'long' && Number.isFinite(p.x) && Math.abs(p.x - a.x) <= (a.dx ?? 0.5)
+    && [p.zEnd, ...(p.contourLeadOut || []).map(s => s.z2)].some(z => Number.isFinite(z) && Math.abs(z - a.z) <= 0.5));
+  const zones = [...blocked.clamped.entries()]
+    .filter(([k, z]) => !covered(z) && (!anchors.has(k) || issued(anchors.get(k)))).map(([, z]) => z);
   if (zones.length === 0) return;
   const n = zones.length;
   foundErrors.push({ type: 'warning', zones,

@@ -24,10 +24,21 @@ describe('clampedEndWarning', () => {
     b.noteClamp(12, 200, 205);   // pokryje hlubší průchod X 11
     b.noteClamp(14, 300, 300.2); // pod 0,5 mm — nezapíše se
     const errs = [];
-    clampedEndWarning(b, errs, [{ type: 'long', x: 11, zStart: 210, zEnd: 199 }]);
+    clampedEndWarning(b, errs, [{ type: 'long', x: 10, zStart: 120, zEnd: 104 },
+      { type: 'long', x: 12, zStart: 220, zEnd: 205 }, { type: 'long', x: 11, zStart: 210, zEnd: 199 }]);
     expect(errs).toHaveLength(1);
     expect(errs[0].zones).toEqual([{ zLo: 100, zHi: 104, x: 10 }]);
     expect(errs[0].msg).toMatch(/^Hlídání geometrie \(držák\): 1 vrstva končí dřív/);
+  });
+  it('zkrácení hloubky, na které se vrstva nevydala (bisekce, kandidát vjezdu), se nehlásí', () => {
+    const b = new BlockedDepths();
+    // vrstva jede k −Z, původní konec Z144 zkrácen na Z146
+    b.noteClamp(15.659, 144, 146.5); // bisekce — průchod X15,659 neexistuje
+    b.noteClamp(15.225, 144, 146);   // vydaná hloubka
+    const errs = [];
+    clampedEndWarning(b, errs, [{ type: 'long', x: 15.225, zStart: 160, zEnd: 146 }]);
+    expect(errs).toHaveLength(1);
+    expect(errs[0].zones).toEqual([{ zLo: 144, zHi: 146, x: 15.225 }]);
   });
   it('zkrácený dojezd: zóna = stěna od opuštění hloubky po výstup o ap (oblouk přesně)', () => {
     const b = new BlockedDepths();

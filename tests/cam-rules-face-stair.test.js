@@ -18,4 +18,11 @@ describe('cam_rules_check P3 — schod na čelní stěně', () => {
     expect(out).toMatch(/Z 215\.3…216\.8: až [\d.]+ mm nad přídavkem {2}\[schod čelní stěny/);
     expect(out).toMatch(/z toho schod na čelní stěně při vypnutém „bez schodků i u čelního“ \(volba uživatele\): [1-9]/);
   }, 120000);
+
+  // Roh čela u osy (audit 29. 11. 2026): čelo dílu sjíždí do osy na Z346,37,
+  // proužek u osy dobírá dokončení do X0 / čelní operace.
+  it('part-22: proužek u osy podél čela Z346,8–347 je „roh čela u osy"', () => {
+    const out = run('tests/fixtures/cam/part-22-round-r10.camprog');
+    expect(out).toMatch(/Z 346\.8…347\.0: až [\d.]+ mm nad přídavkem {2}\[roh čela u osy/);
+  }, 120000);
 });
