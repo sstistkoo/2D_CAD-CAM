@@ -184,6 +184,26 @@ describe('kopírovat & umístit: kóta jde s kopií', () => {
     expect(copyDim.y1).toBeCloseTo(dim.y1 + 100, 6);   // kóta u kopie, ne vrácená na originál
     resetCopyPlaceState();
   });
+
+  it('Zpět jiné operace mezi kliky: kopíruje se pořád tentýž objekt (id, ne pořadí)', async () => {
+    const { handleCopyPlaceClick, resetCopyPlaceState } = await import('../js/tools/copyPlaceClick.js');
+    const { addObject } = await import('../js/objects.js');
+    state.objects = [];
+    addObject(L(0, 0, 10, 0));
+    const b = addObject(L(0, 50, 30, 50));
+    state.selected = 1;
+    state.multiSelected = new Set();
+    resetCopyPlaceState();
+    handleCopyPlaceClick(0, 0);                       // převezme výběr (úsečka b)
+    state.objects.splice(0, 1);                       // pořadí se posune (jako Zpět / smazání)
+    handleCopyPlaceClick(0, 0);
+    handleCopyPlaceClick(100, 0);
+    const copy = state.objects[state.objects.length - 1];
+    expect(copy.name).toMatch(/kopie/);
+    expect(copy.x1).toBeCloseTo(b.x1 + 100, 6);
+    expect(copy.y1).toBeCloseTo(50, 6);
+    resetCopyPlaceState();
+  });
 });
 
 describe('rozdělení kontury: vazby zůstanou u svých segmentů', () => {

@@ -1362,7 +1362,7 @@ function startRotateAction() {
   if (indices.length === 0) { showToast("Nejdříve vyberte objekt"); return; }
 
   setTool('rotate');
-  state._rotateObjects = indices;
+  state._rotateObjects = indices.map(i => state.objects[i]).filter(Boolean).map(o => (o.id ??= state.nextId++));   // id, ne pořadí (posune ho Zpět / smazání)
   setHint("Klikněte na referenční bod otáčení");
   showToast("Klikněte na referenční bod otáčení", 3000);
 }
@@ -1374,7 +1374,7 @@ function handleRotateClick(wx, wy) {
     return;
   }
 
-  const objs = state._rotateObjects.map(i => state.objects[i]).filter(o => o);
+  const objs = state._rotateObjects.map(id => state.objects.find(o => o && o.id === id)).filter(o => o);
   if (objs.length === 0) { showToast("Žádný platný objekt k otočení"); return; }
   const refObj = objs[0];
 

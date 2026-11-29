@@ -863,8 +863,8 @@ export function renderObjects() {
     ctx.lineWidth = 1;
     ctx.setLineDash(PREVIEW_DASH);
     ctx.globalAlpha = 0.5;
-    for (const idx of state._copyPlaceObjects) {
-      const orig = state.objects[idx];
+    for (const id of state._copyPlaceObjects) {   // id, ne index (tools/copyPlaceClick.js)
+      const orig = state.objects.find(o => o && o.id === id);
       if (!orig) continue;
       const ghost = deepClone(orig);
       // Posunout ghost o vektor
