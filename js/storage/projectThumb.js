@@ -6,7 +6,7 @@
 // uložené dřív. Kreslí se úsečky, oblouky, kružnice, kontury a obdélníky;
 // kóty, texty, body a pomocné čáry ne. Polotovar (vrstva 3) slabší čarou.
 
-import { bulgeToArc } from '../utils.js';
+import { bulgeToArc, getRectCorners } from '../utils.js';
 
 const SKIP = new Set(['text', 'point', 'constr', 'dimension']);
 
@@ -14,7 +14,7 @@ const SKIP = new Set(['text', 'point', 'constr', 'dimension']);
 function bboxPoints(o) {
   switch (o.type) {
     case 'line': return [[o.x1, o.y1], [o.x2, o.y2]];
-    case 'rect': return [[o.x1, o.y1], [o.x2, o.y2]];
+    case 'rect': return getRectCorners(o).map(p => [p.x, p.y]);
     case 'circle': case 'arc': return [[o.cx - o.r, o.cy - o.r], [o.cx + o.r, o.cy + o.r]];
     case 'polyline': return (o.vertices || []).map(v => [v.x, v.y]);
     default: return [];
@@ -55,7 +55,7 @@ export function thumbSVG(data, opt = {}) {
     let d = '';
     switch (o.type) {
       case 'line': d = `M${X(o.x1)} ${Y(o.y1)}L${X(o.x2)} ${Y(o.y2)}`; break;
-      case 'rect': d = `M${X(o.x1)} ${Y(o.y1)}H${X(o.x2)}V${Y(o.y2)}H${X(o.x1)}Z`; break;
+      case 'rect': d = getRectCorners(o).map((p, i) => `${i ? 'L' : 'M'}${X(p.x)} ${Y(p.y)}`).join('') + 'Z'; break;
       case 'circle':
         body += `<circle cx="${X(o.cx)}" cy="${Y(o.cy)}" r="${R(o.r)}" class="${o.layer === 3 ? 'pt-stock' : 'pt-line'}"/>`;
         continue;

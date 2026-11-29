@@ -3,7 +3,7 @@
 // ╚══════════════════════════════════════════════════════════════╝
 // Čistá matematika bez DOM; dialog je v dialogs/extremePoints.js.
 
-import { bulgeToArc } from '../utils.js';
+import { bulgeToArc, getRectCorners } from '../utils.js';
 
 const TAU = Math.PI * 2;
 export const EPS = 1e-9;
@@ -56,7 +56,7 @@ export function extremeCandidates(obj) {
     case 'line': case 'constr':
       return [{ x: obj.x1, y: obj.y1 }, { x: obj.x2, y: obj.y2 }];
     case 'rect':
-      return [{ x: obj.x1, y: obj.y1 }, { x: obj.x2, y: obj.y2 }];
+      return getRectCorners(obj);                       // i natočený (rotation)
     case 'circle':
       return arcCandidates(obj.cx, obj.cy, obj.r, 0, 0, true);
     case 'arc':

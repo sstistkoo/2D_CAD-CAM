@@ -13,6 +13,7 @@ import { saveSettings } from './settingsStore.js';
 import { escapeHtml as _esc } from '../htmlEscape.js';
 import { showConfirmDialog, makeInputOverlay } from '../dialogFactory.js';
 import { thumbSVG } from './projectThumb.js';
+import { carryUnderlay } from '../underlay/underlayDraw.js';
 
 // ── Pomocné funkce ──
 
@@ -214,11 +215,13 @@ export async function renameProject(oldName, newName) {
   if (existing) { showToast('Projekt s tímto názvem již existuje'); return; }
   await saveProjectToDB(newName, data);
   await deleteProjectFromDB(oldName);
+  const carry = carryUnderlay(oldName, newName, true);   // fotka podkladu jde s výkresem
   if (state.projectName === oldName) {
     state.projectName = newName;
     updateStatusProject();
   }
   showToast(`Přejmenováno na "${newName}"`);
+  await carry;
 }
 
 /** @param {string} name */
@@ -282,11 +285,13 @@ export function newDrawing() {
   const named = state.projectName && state.projectName !== UNNAMED;
   if (!state.objects.length) { newProject(); return; }
   if (named) {
-    saveProject({ quiet: true }).catch(() => {}).finally(() => {
-      const was = state.projectName;
+    // Uložení selhalo (plné úložiště) → výkres NEzahazovat; dřív se chyba
+    // spolkla, otevřel se nový výkres a toast hlásil „uložen".
+    const was = state.projectName;
+    saveProject({ quiet: true }).then(() => {
       newProject();
       showToast(`„${was}" uložen · nový výkres`);
-    });
+    }, () => showToast(`„${was}" se nepodařilo uložit – nový výkres neotevřen`));
     return;
   }
   // Tři volby – zavření okna (pozadí, Esc) nesmí výkres zahodit
@@ -347,6 +352,7 @@ export function showSaveAsDialog(onSaved) {
   }
 
   async function writeAs(name) {
+    carryUnderlay(state.projectName, name);   // kopie fotky podkladu; synchronně před změnou názvu
     state.projectName = name;
     const data = buildProjectData();
     await setMeta('currentProjectData', data);

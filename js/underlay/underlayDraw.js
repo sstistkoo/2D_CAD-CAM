@@ -107,18 +107,36 @@ export async function updateUnderlay(u) {
 }
 
 /**
- * Podklad patří výkresu: po přepnutí výkresu načíst jeho fotku. Výkres
- * „Bez názvu" uložený pod názvem si fotku vezme s sebou.
+ * Výkres dostal jiný název (Uložit jako = kopie, přejmenování = přesun):
+ * fotka jde s ním. Volat TĚSNĚ PŘED změnou state.projectName – UL.name se
+ * přepne synchronně, aby syncProject nenačetl prázdný klíč nového názvu.
+ * Dřív se fotka „Bez názvu" přenášela v syncProject na KAŽDÝ další výkres bez
+ * fotky (i na otevřený cizí) a přejmenovaný výkres fotku ztratil.
+ * @param {string} from @param {string} to @param {boolean} [move]
  */
+export function carryUnderlay(from, to, move = false) {
+  if (!from || !to || from === to) return Promise.resolve();
+  if (from === 'Bez názvu') move = true;                 // jinak by fotka vyskočila v dalším novém výkresu
+  const isCur = UL.name === from && !UL.loading;
+  const cur = isCur ? UL.u : null;
+  if (isCur) UL.name = to;
+  return (async () => {
+    let u = cur;
+    if (!isCur) { try { u = await getMeta(KEY(from)); } catch { u = null; } if (!u) return; }
+    try {
+      await setMeta(KEY(to), u || null);                 // přepsaný výkres nemá držet starou fotku
+      if (move && u) await setMeta(KEY(from), null);
+    } catch { /* plné úložiště – zůstane jen v paměti */ }
+  })();
+}
+
+/** Podklad patří výkresu: po přepnutí výkresu načíst jeho fotku. */
 function syncProject() {
   const name = state.projectName;
   if (UL.name === name || UL.loading) return;
-  const prev = UL.name, prevU = UL.u;
   UL.loading = true;
-  getMeta(KEY(name)).then(async (u) => {
-    if (u && u.src) setImage(u);
-    else if (prevU && prev === 'Bez názvu') { setImage(prevU); try { await setMeta(KEY(name), prevU); } catch { /* ignorovat */ } }
-    else setImage(null);
+  getMeta(KEY(name)).then((u) => {
+    setImage(u && u.src ? u : null);
   }).catch(() => setImage(null)).finally(() => {
     UL.name = name; UL.loading = false;
     changed();
