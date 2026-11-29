@@ -21,4 +21,11 @@ export { openSinumerikHub } from './calculators/sinumerikHub.js';
 export { openFanucHub } from './calculators/fanucHub.js';
 export { openHeidenhainHub } from './calculators/heidenhainHub.js';
 export { openCncEditor } from './calculators/cncEditor.js';
-export { openCamSimulator } from './calculators/camSimulator.js';
+// CAM simulátor (a s ním CAM editor, hrubování, ~190 modulů / 2,9 MB) se
+// načte až při otevření — start aplikace o ~40 % méně JS (výkon, 29. 11. 2026).
+// camToolPicker ale musí být načtený hned: registruje bridge.get/applyCamToolGeometry,
+// přes které projectManager ukládá a otevírá CAM nůž i bez otevřeného CAM.
+import './calculators/cam/camToolPicker.js';
+export function openCamSimulator(...args) {
+  return import('./calculators/camSimulator.js').then((m) => m.openCamSimulator(...args));
+}

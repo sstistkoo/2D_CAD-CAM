@@ -35,10 +35,51 @@ export function hIntersect(segs, xLine, checkDegen) {
   return out;
 }
 
+// ── Index segmentů podle Z pro maxXAt (výkon, 29. 11. 2026) ─────────────────
+// maxXAt se volá statisíckrát (offsetXAt, fR cik caku, skeny po 0,25 mm) a
+// prošel pokaždé VŠECHNY segmenty: na karuselu cik cak polovina z 20 s
+// generování. Index jen předvybere segmenty, které na daném Z můžou ležet
+// (přihrádky po Z s rezervou nad tolerancí 0,01 / 1,001 níž); hodnota se dál
+// počítá z AKTUÁLNÍCH dat segmentu, takže výsledek je stejný. Obnoví se při
+// změně délky pole nebo prvního/posledního segmentu.
+const Z_INDEX = new WeakMap();
+const PAD = 0.02;
+function segZRange(seg) {
+  if (seg.isDegenerate) return null;
+  if (seg.type === 'line') return [Math.min(seg.p1.z, seg.p2.z) - PAD, Math.max(seg.p1.z, seg.p2.z) + PAD];
+  if (seg.type === 'arc') return [seg.cz - seg.r * 1.001 - PAD, seg.cz + seg.r * 1.001 + PAD];
+  return null;
+}
+function zIndexOf(segs) {
+  const n = segs.length;
+  let ix = Z_INDEX.get(segs);
+  if (ix && ix.n === n && ix.first === segs[0] && ix.last === segs[n - 1]) return ix;
+  const rng = segs.map(segZRange);
+  let lo = Infinity, hi = -Infinity;
+  for (const r of rng) if (r) { if (r[0] < lo) lo = r[0]; if (r[1] > hi) hi = r[1]; }
+  const nb = Math.max(16, Math.min(4096, 2 * n));
+  const w = hi > lo ? (hi - lo) / nb : 1;
+  const bins = Array.from({ length: nb }, () => []);
+  rng.forEach((r, i) => {
+    if (!r) return;
+    const a = Math.max(0, Math.floor((r[0] - lo) / w)), b = Math.min(nb - 1, Math.floor((r[1] - lo) / w));
+    for (let k = a; k <= b; k++) bins[k].push(segs[i]);
+  });
+  ix = { n, first: segs[0], last: segs[n - 1], lo, hi, w, nb, bins };
+  Z_INDEX.set(segs, ix);
+  return ix;
+}
+
 /** Max X segmentů na zadaném Z. Null pokud Z mimo Z-rozsah segmentů. */
 export function maxXAt(segs, z) {
+  let list = segs;
+  if (segs.length >= 16 && !Number.isNaN(z)) {
+    const ix = zIndexOf(segs);
+    if (!(z >= ix.lo && z <= ix.hi)) return null;
+    list = ix.bins[Math.min(ix.nb - 1, Math.floor((z - ix.lo) / ix.w))];
+  }
   let maxX = null;
-  for (const seg of segs) {
+  for (const seg of list) {
     if (seg.isDegenerate) continue;
     if (seg.type === 'line') {
       const zMin = Math.min(seg.p1.z, seg.p2.z);

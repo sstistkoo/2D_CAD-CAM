@@ -264,6 +264,61 @@ export function flushAutoCncExport() {
 }
 
 /** Přepočítá všechny průsečíky mezi objekty. */
+/**
+ * Úsečky, oblouky a ohraničení objektu pro calculateAllIntersections.
+ * `bb` = null → dvojice se nepřeskakuje: nekonečná pomocná čára a bod (bod se
+ * přitahuje s tolerancí 0,5). Kružnice/oblouk berou celý kruh (nadmnožina);
+ * rezerva 0,01 pokryje tolerance průsečíkových funkcí.
+ */
+function geoOf(o) {
+  const lines = getLines(o), circs = getCircles(o);
+  let bb = null;
+  if (o.type !== 'point' && !lines.some(l => l.isConstr) && (lines.length || circs.length)) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const l of lines) {
+      x0 = Math.min(x0, l.x1, l.x2); x1 = Math.max(x1, l.x1, l.x2);
+      y0 = Math.min(y0, l.y1, l.y2); y1 = Math.max(y1, l.y1, l.y2);
+    }
+    for (const c of circs) {
+      x0 = Math.min(x0, c.cx - c.r); x1 = Math.max(x1, c.cx + c.r);
+      y0 = Math.min(y0, c.cy - c.r); y1 = Math.max(y1, c.cy + c.r);
+    }
+    const P = 0.01;
+    bb = [x0, y0, x1, y1].every(Number.isFinite) ? [x0 - P, y0 - P, x1 + P, y1 + P] : null;
+  }
+  return { lines, circs, bb, eps: null };
+}
+
+/**
+ * Sloučí průsečíky blíž než 1e-4 (týž výsledek jako dřívější `unique.find`:
+ * bod se přidá k NEJDŘÍV vloženému v toleranci), přes mřížku místo O(n²).
+ */
+function dedupeIntersections(pts) {
+  const TOL = 1e-4, CELL = 1e-3;
+  const unique = [], grid = new Map();
+  const key = (ix, iy) => ix + ',' + iy;
+  for (const { pair, ...pt } of pts) {
+    const ix = Math.floor(pt.x / CELL), iy = Math.floor(pt.y / CELL);
+    let best = -1;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const cell = grid.get(key(ix + dx, iy + dy));
+      if (!cell) continue;
+      for (const k of cell) if ((best < 0 || k < best) && Math.hypot(unique[k].x - pt.x, unique[k].y - pt.y) < TOL) best = k;
+    }
+    if (best >= 0) { unique[best].pairs.push(pair); continue; }
+    if (!Number.isFinite(ix) || !Number.isFinite(iy)) {
+      // Neplatná souřadnice: mřížka ji nezařadí — jako dřív lineárně
+      const u = unique.findIndex((q) => Math.hypot(q.x - pt.x, q.y - pt.y) < TOL);
+      if (u >= 0) { unique[u].pairs.push(pair); continue; }
+    }
+    unique.push({ ...pt, pairs: [pair] });
+    const kk = key(ix, iy);
+    if (!grid.has(kk)) grid.set(kk, []);
+    grid.get(kk).push(unique.length - 1);
+  }
+  return unique;
+}
+
 export function calculateAllIntersections() {
   const pts = [];
   // Skrytá čela bokorysu (js/faceView/) leží na stejném místě jako aktuální —
@@ -271,15 +326,19 @@ export function calculateAllIntersections() {
   // (Skryté vrstvy profilu se počítají dál — export CNC z nich ořezává.)
   const hiddenFace = new Set(getFaceLayers().filter(l => !l.visible).map(l => l.id));
   const objs = hiddenFace.size ? state.objects.filter(o => !hiddenFace.has(o.layer)) : state.objects;
+  // Rozklad objektu (úsečky, oblouky, ohraničení) jednou na objekt, ne znovu
+  // pro každou dvojici; dvojice s neprotínajícím se ohraničením se přeskočí
+  // (výkon, 29. 11. 2026: 600 objektů 0,73 s na každou změnu výkresu).
+  const geo = objs.map(geoOf);
   for (let i = 0; i < objs.length; i++) {
     if (objs[i].isDimension || objs[i].isCoordLabel || objs[i].skipIntersections) continue;
     for (let j = i + 1; j < objs.length; j++) {
       if (objs[j].isDimension || objs[j].isCoordLabel || objs[j].skipIntersections) continue;
+      const g1 = geo[i], g2 = geo[j];
+      if (g1.bb && g2.bb && (g1.bb[0] > g2.bb[2] || g2.bb[0] > g1.bb[2] || g1.bb[1] > g2.bb[3] || g2.bb[1] > g1.bb[3])) continue;
       const pair = [objs[i].layer, objs[j].layer];   // vrstvy průsečíku (shownIntersections.js)
-      const lines1 = getLines(objs[i]),
-        lines2 = getLines(objs[j]);
-      const circs1 = getCircles(objs[i]),
-        circs2 = getCircles(objs[j]);
+      const lines1 = g1.lines, lines2 = g2.lines;
+      const circs1 = g1.circs, circs2 = g2.circs;
 
       // Bod ležící na jiném objektu = průsečík (přesune bod přesně na objekt)
       const PT_TOL = 0.5;
@@ -303,8 +362,8 @@ export function calculateAllIntersections() {
       }
 
       // Filtrování: bod na koncovém bodě obou objektů = napojení, ne průsečík
-      const eps1 = getObjectEndpoints(objs[i]);
-      const eps2 = getObjectEndpoints(objs[j]);
+      const eps1 = g1.eps || (g1.eps = getObjectEndpoints(objs[i]));
+      const eps2 = g2.eps || (g2.eps = getObjectEndpoints(objs[j]));
       const EP_TOL = 1e-4;
       const isSharedEndpoint = (pt) =>
         eps1.some(ep => Math.hypot(pt.x - ep.x, pt.y - ep.y) < EP_TOL)
@@ -328,13 +387,7 @@ export function calculateAllIntersections() {
             if (!isSharedEndpoint(pt)) pts.push({ ...pt, pair });
     }
   }
-  const unique = [];
-  for (const { pair, ...pt } of pts) {
-    const u = unique.find((q) => Math.hypot(q.x - pt.x, q.y - pt.y) < 1e-4);
-    if (u) u.pairs.push(pair);
-    else unique.push({ ...pt, pairs: [pair] });
-  }
-  state.intersections = unique;
+  state.intersections = dedupeIntersections(pts);
   if (bridge.updateIntersectionList) bridge.updateIntersectionList();
   renderAll();
   scheduleAutoCncExport();

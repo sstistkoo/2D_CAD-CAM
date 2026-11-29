@@ -252,6 +252,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Rychlost aplikace** (29. 11. 2026, výsledky beze změny — otisk 32 fixtures shodný, brána pravidel 76 dílů beze změny, průsečíky bajtově shodné):
+  - **Start:** CAM simulátor (a s ním CAM editor a hrubování, ~190 modulů / 2,9 MB) se načte až při otevření CAM — při startu 361 modulů / 4,2 MB místo 554 / 7,1 MB. `camToolPicker` zůstává načtený hned (ukládání a otevírání CAM nože v projektu). `cnc-calcs.js`.
+  - **Generování drah:** `maxXAt` (výška offsetu na Z) má index segmentů podle Z, `rule7Layers` si pamatuje výšku offsetu mezi hloubkami, `cutStats` předpočítá odmocniny. Všech 75 testovacích dílů 195 → ~150 s, nejpomalejší (karusel cik cak) 18 → 8,4 s, cik cak soustruh 8,9 → 4,7 s.
+  - **Kreslení:** průsečíky po každé změně výkresu rozkládají objekt jednou (ne pro každou dvojici), přeskakují vzdálené dvojice a duplicitní body slučují mřížkou. 600 objektů 0,84 s → 0,08 s.
 - **Rychlejší `npm run test:cad`** (29. 11. 2026): vlákna místo procesů (240 s → ~207 s). Typová kontrola: rozbitý JSDoc (`@param ctx { S, … }`) ve 45 souborech CAM opraven, staré hlášky 730 → 649 (baseline snížena).
 
 - **Kontrola pravidel CAM běží paralelně** (23. 11. 2026). `scripts/cam_rules_check.mjs` s více díly pouští každý díl ve vlastním podprocesu, nejvýš tolik najednou, kolik má počítač jader (`--jobs=N`, `CAM_RULES_JOBS`; `--jobs=1` po jednom, `--times` vypíše nejpomalejší díly). Výstup i baseline jsou stejné jako po jednom; kontrola všech 76 dílů (i test `cam-rules-baseline`) 4:39 → 3:15 na čtyřjádrovém N100.

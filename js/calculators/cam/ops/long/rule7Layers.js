@@ -84,7 +84,14 @@ export function genRule7Layers(D) {
   const matTop = topXOnLoopFn(circleLoop);
   // Polotovar přímo ve sloupci pod nosem (spodek nosu = x − R).
   const stockTop = topXOnLoopFn(stockLoop);
-  const O = (z) => { const v = offsetXAt(z); return v === null || !Number.isFinite(v) ? -Infinity : v; };
+  // Výška offsetu na Z nezávisí na hloubce vrstvy, ale runsAt/flatsIn ji
+  // vzorkují po H znovu pro KAŽDOU hloubku — zapamatovat (výkon, 29. 11. 2026).
+  const oMemo = new Map();
+  const O = (z) => {
+    let v = oMemo.get(z);
+    if (v === undefined) { v = offsetXAt(z); v = v === null || !Number.isFinite(v) ? -Infinity : v; oMemo.set(z, v); }
+    return v;
+  };
   const hasMat = (z, y) => { const t = matTop(z); return t !== null && t > y + MAT; };
 
   // SKUTEČNÝ polotovar (bez vůle) — výška po sloupcích 0,1 mm. Plánovací

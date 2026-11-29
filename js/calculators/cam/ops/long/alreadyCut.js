@@ -36,6 +36,20 @@ export function makeAlreadyCut({ T, noseLiftX }) {
   // neuřízla" — tak vyšlo 0 mm² u průchodu, který na `part-8` bere 4 mm².
   const reachZ = Math.max(R, T.DZ_CAP / 2);
   const noseLow = (x0, d) => (d > reachZ + 1e-9 ? null : x0 - Math.sqrt(Math.max(R * R - d * d, 0)));
+  // Odmocniny noseLow pro vzdálenosti k·DZ (sloupce tabulky) — cutStats je
+  // volá ±R/DZ krát na každý sloupec dráhy (výkon, 29. 11. 2026). Stejný
+  // výraz jako noseLow, výsledek bajtově shodný; NaN = mimo dosah.
+  let liftKey = null, liftArr = null;
+  const liftTable = (dz, reach) => {
+    if (liftKey === `${dz}|${reach}`) return liftArr;
+    liftArr = new Float64Array(reach + 1);
+    for (let k = 0; k <= reach; k++) {
+      const d = k * dz;
+      liftArr[k] = d > reachZ + 1e-9 ? NaN : Math.sqrt(Math.max(R * R - d * d, 0));
+    }
+    liftKey = `${dz}|${reach}`;
+    return liftArr;
+  };
 
   // Body dráhy po nejvýš `h` — oblouk po úhlu (tětiva by u R 10 vedla pod
   // oblouk), úsečka lineárně.
@@ -91,16 +105,21 @@ export function makeAlreadyCut({ T, noseLiftX }) {
     if (rem.size === 0) return null;
     const extra = Array.isArray(opts.floorSegs) && opts.floorSegs.length ? lowMap(opts.floorSegs, tab.length) : null;
     const reach = Math.ceil(reachZ / DZ_CAP);
+    const lift = liftTable(DZ_CAP, reach);
     let area = 0, maxThick = 0;
     for (const [i, r] of rem) {
       const top = stockTopTab(capZ0 + i * DZ_CAP);
       if (top === null || r >= top) continue;
       // Kam až už ve sloupci dřívější dráhy vybraly (nejnižší bod jejich nosů).
+      // Totéž co noseLow(tab[j], |j − i|·DZ_CAP), jen s předpočtenou odmocninou.
       let cut = Infinity;
       for (let j = Math.max(0, i - reach); j <= Math.min(tab.length - 1, i + reach); j++) {
-        if (!Number.isFinite(tab[j])) continue;
-        const low = noseLow(tab[j], Math.abs(j - i) * DZ_CAP);
-        if (low !== null && low < cut) cut = low;
+        const t = tab[j];
+        if (!Number.isFinite(t)) continue;
+        const s = lift[j > i ? j - i : i - j];
+        if (s !== s) continue;                       // NaN = mimo dosah nosu (noseLow → null)
+        const low = t - s;
+        if (low < cut) cut = low;
       }
       if (extra) { const e = extra.get(i); if (e !== undefined && e < cut) cut = e; }
       // Pod osou (X < 0) materiál není — spodek nosu R 10 u osy tam sahá
