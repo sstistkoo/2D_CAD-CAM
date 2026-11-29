@@ -28,6 +28,18 @@ describe('cam_rules_check P3 — stín čáry zanoření', () => {
     expect(out).toMatch(/Z 145\.5…194\.7: až [\d.]+ mm nad přídavkem {2}\[varování: držák\]/);
   }, 120000);
 
+  it('range-chain-insert-shadow: řetěz ramp z ruční meze — klín Z282–330 je pod hranicí', () => {
+    // První rampa začíná na Z330,35 za mezí rozsahu; stín ramp programu se
+    // mezí ručního rozsahu neořezává (rampa je skutečný pohyb).
+    const out = run('tests/fixtures/cam/range-chain-insert-shadow.camprog');
+    expect(out).toMatch(/Z 281\.9…330\.1: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
+  }, 120000);
+
+  it('range-end-leadout: vrstvy pod vjezdem ohlášené jako vynechané zůstávají „bez vjezdu"', () => {
+    const out = run('tests/fixtures/cam/range-end-leadout.camprog');
+    expect(out).toMatch(/Z 196\.3…203\.3: až [\d.]+ mm nad přídavkem {2}\[varování: bez vjezdu\]/);
+  }, 120000);
+
   it('part-22: pod čarou jede další úsek — zbytek zůstává u varování držáku', () => {
     const out = run('tests/fixtures/cam/part-22-round-r10.camprog');
     const line = out.split('\n').find(l => /Z 17\d\.\d…22\d\.\d: až/.test(l));

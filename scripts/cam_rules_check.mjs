@@ -991,13 +991,28 @@ async function check(file) {
     // Rampa = řezný posuv k ose ne strměji než úhel zanoření. Platí stejná
     // podmínka jako u prodloužené čáry: zbylý materiál pod dosahem po rampě
     // (− přídavek − rezerva) na ≥ 2 mm = pod rampu jel další průchod → nic.
+    // Bez meze ručního rozsahu (`czLim`): rampa je skutečný pohyb programu —
+    // řetěz ramp z ruční meze (range-chain-insert-shadow: první rampa začíná
+    // na Z330,35 za mezí rozsahu) by jinak klín Z319–330 nevysvětlil.
+    // Kde generátor vrstvy pod rampou sám ohlásil jako vynechané pro vjezd
+    // (pravidlo 10, zóna hlubší než rampa), nejde o stín, ale o ohlášené
+    // vrstvy — značí je varování (range-end-leadout Z196–203 pod vjezdem
+    // Z203,45 → 195,3: „rampa se k nim nedostane").
+    const skipVjezd = [];
+    for (const e of r.errors || []) {
+      if (e && typeof e === 'object' && Array.isArray(e.zones) && !/držák/i.test(e.msg) && /rampa|vjezd|zanoř/i.test(e.msg)) {
+        for (const q of e.zones) if (Number.isFinite(q.x)) skipVjezd.push(q);
+      }
+    }
     const tanLim = Math.tan(Math.min(89, plungeLimit + 1) * Math.PI / 180);
     for (let i = 1; i < spR.length && plungeLimit > 0; i++) {
       const a = spR[i - 1], b = spR[i];
       if (!a || !b || b.type === 'G0' || !(a.x - b.x > 0.3)) continue;
       const dzR = Math.abs(b.z - a.z);
       if (dzR < 0.5 || (a.x - b.x) / dzR > tanLim) continue;
-      const ext = toolReach(P, [[{ x: a.x, z: a.z }, { x: b.x, z: b.z }]], allow, fLo + 0.25, 0.25, nK, czLim);
+      if (skipVjezd.some(q => q.x < b.x - 0.05
+        && Math.min(q.zHi, Math.max(a.z, b.z)) - Math.max(q.zLo, Math.min(a.z, b.z)) >= 0.5 * dzR)) continue;
+      const ext = toolReach(P, [[{ x: a.x, z: a.z }, { x: b.x, z: b.z }]], allow, fLo + 0.25, 0.25, nK);
       if (!ext) continue;
       const zA = Math.min(a.z, b.z), zB = Math.max(a.z, b.z);
       let under = 0;
