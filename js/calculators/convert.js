@@ -93,6 +93,8 @@ export function openConvertCalc() {
   const gc = id => overlay.querySelector('[data-conv="' + id + '"]');
 
   // Ra/Rz ratio buttons
+  // Výsledek do druhého pole: rozepsaný výraz („50/") nebo TPI 0 dřív ukázal NaN / Infinity
+  const out = (v) => Number.isFinite(v) ? String(parseFloat(v.toFixed(6))) : "";
   var raRzRatio = 4;
   var ratioButtons = overlay.querySelectorAll('.conv-ratio-btn');
   ratioButtons.forEach(function(btn) {
@@ -103,7 +105,7 @@ export function openConvertCalc() {
       // Re-trigger conversion
       var raInp = gc("ra");
       if (raInp.value !== "") {
-        gc("rz").value = parseFloat((safeEvalMath(raInp.value) * raRzRatio).toFixed(6));
+        gc("rz").value = out(safeEvalMath(raInp.value) * raRzRatio);
       }
     });
   });
@@ -117,11 +119,11 @@ export function openConvertCalc() {
   pairs.forEach(function(pair) {
     pair.a.addEventListener("input", () => {
       if (pair.a.value === "") { pair.b.value = ""; return; }
-      pair.b.value = parseFloat(pair.aToB(safeEvalMath(pair.a.value)).toFixed(6));
+      pair.b.value = out(pair.aToB(safeEvalMath(pair.a.value)));
     });
     pair.b.addEventListener("input", () => {
       if (pair.b.value === "") { pair.a.value = ""; return; }
-      pair.a.value = parseFloat(pair.bToA(safeEvalMath(pair.b.value)).toFixed(6));
+      pair.a.value = out(pair.bToA(safeEvalMath(pair.b.value)));
     });
   });
 
@@ -129,11 +131,11 @@ export function openConvertCalc() {
   var raInp = gc("ra"), rzInp = gc("rz");
   raInp.addEventListener("input", () => {
     if (raInp.value === "") { rzInp.value = ""; return; }
-    rzInp.value = parseFloat((safeEvalMath(raInp.value) * raRzRatio).toFixed(6));
+    rzInp.value = out(safeEvalMath(raInp.value) * raRzRatio);
   });
   rzInp.addEventListener("input", () => {
     if (rzInp.value === "") { raInp.value = ""; return; }
-    raInp.value = parseFloat((safeEvalMath(rzInp.value) / raRzRatio).toFixed(6));
+    raInp.value = out(safeEvalMath(rzInp.value) / raRzRatio);
   });
 
   // Hardness: HRC ↔ HB (interpolated), HV ≈ HB × 1.05 (approximate)

@@ -105,7 +105,7 @@ export function openWeightCalc() {
       // Komolý kužel: V = π/12 × L × (D² + D×d + d²)
       const D = inpD.value !== "" ? safeEvalMath(inpD.value) : null;
       const d = inpd.value !== "" ? safeEvalMath(inpd.value) : null;
-      if (D && d && L) vol = Math.PI / 12 * L * (D * D + D * d + d * d);
+      if (D && d != null && d >= 0 && L) vol = Math.PI / 12 * L * (D * D + D * d + d * d);   // d = 0 → plný kužel
     } else {
       const W = inpW.value !== "" ? safeEvalMath(inpW.value) : null;
       const H = inpH.value !== "" ? safeEvalMath(inpH.value) : null;
@@ -114,7 +114,7 @@ export function openWeightCalc() {
 
     // Záporné / nulové rozměry nebo vnitřní Ø ≥ vnější dávaly zápornou hmotnost
     const vals = [inpD, inpd, inpW, inpH, inpL].filter(i => i.closest('label').style.display !== 'none' && i.value !== '')
-      .map(i => safeEvalMath(i.value));
+      .map(i => (s === "cone" && i === inpd && safeEvalMath(i.value) === 0) ? 1 : safeEvalMath(i.value));
     if (vals.some(v => !(v > 0))) { resultEl.textContent = "Rozměry musí být kladná čísla"; return; }
     if (s === "tube" && inpD.value !== "" && inpd.value !== "" && safeEvalMath(inpd.value) >= safeEvalMath(inpD.value)) {
       resultEl.textContent = "Vnitřní Ø musí být menší než vnější";
