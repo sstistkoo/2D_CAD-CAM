@@ -225,8 +225,10 @@ export function _defaultCamParams() {
     // Stejné chování i pro čelní (X) hrubování.
     noStepRoughingFace: false,
     // Pravidlo 22 (30. 11. 2026): dokončování ubere nejvýš 2× přídavek; silnější
-    // zbytek vynechá a nahlásí se zónou (ops/finishEmit.js `finDeepCut`).
-    finishCapAllowance: false,
+    // zbytek vynechá a nahlásí se zónou (ops/finishEmit.js `finDeepCut`,
+    // ops/finishCap22.js). Výchozí ZAPNUTO od 30. 11. 2026 (uživatel) — na 43
+    // dílech s dokončováním P22 = 0, přibyl jeden ohlášený zbytek (wedge).
+    finishCapAllowance: true,
     wallPlunge: false,   // kulatá: kolmo u strmé stěny (camMath.js wallPlungeOn), přepínač v panelu
     // Hlídání držáku podle POŘADÍ obrábění (docs/cam-order-aware-holder.md).
     // Vjezd kapsového zákroku se posuzuje proti ZBYTKU, který v tu chvíli

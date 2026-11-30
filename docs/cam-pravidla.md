@@ -737,7 +737,7 @@ dokončováním hrubovacím nožem po vrstvách do ap. Co hrubovací nůž nedos
   (`cam/ops/finishCap22.js`), totéž čte kontrola P22 v
   `scripts/cam_rules_check.mjs`.
 - Generátor: přepínač „Dokončení jen do 2× přídavku" (`finishCapAllowance`,
-  výchozí vypnuto) — úsek nebo začátek řetězu, který by vzal víc, dokončování
+  od 30. 11. 2026 výchozí ZAPNUTO, uživatel) — úsek nebo začátek řetězu, který by vzal víc, dokončování
   vynechá a nahlásí se zónou (carousel-zigzag-center-wedge: P22 1 → 0, zbytek
   4,7 mm ohlášený). Měří se plochou jako v kontrole; sloupcový strop zůstává ap
   (se stropem 0,7 mm ve sloupci se vynechávaly i úseky, které pravidlo splňují).
