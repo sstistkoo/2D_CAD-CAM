@@ -6,26 +6,32 @@
 // "Orientační dle ISO 5608, ověřte v katalogu nástroje".
 
 // Styl držáku (pozice 3 kódu dle ISO 5608) → úhel nastavení hlavního ostří κr.
+// Přímé těleso = ostří v ose držáku, přesazená hlava = destička mimo osu.
+// Opraveno 30. 11. 2026 podle tabulky ISO 5608: M 50°, P 117,5°, Q 107,5°,
+// T 60° (dřív 45/90/45/90°), G je soustružnický 90° (ne upichovací); doplněny H, N, Y.
 export const HOLDER_STYLES = [
-  { code: 'A', kappa: 90,   desc: 'Podélné soustružení, přímý' },
-  { code: 'B', kappa: 75,   desc: 'Podélné soustružení' },
-  { code: 'C', kappa: 90,   desc: 'Čelní/podélné, pravoúhlý' },
-  { code: 'D', kappa: 45,   desc: 'Kopírovací' },
-  { code: 'E', kappa: 60,   desc: 'Kopírovací' },
-  { code: 'F', kappa: 90,   desc: 'Čelní' },
-  { code: 'G', kappa: 90,   desc: 'Zapichovací / upichovací' },
-  { code: 'J', kappa: 93,   desc: 'Kopírovací' },
-  { code: 'K', kappa: 75,   desc: 'Kopírovací' },
-  { code: 'L', kappa: 95,   desc: 'Kopírovací' },
-  { code: 'M', kappa: 45,   desc: 'Univerzální' },
-  { code: 'P', kappa: 90,   desc: 'Univerzální' },
-  { code: 'Q', kappa: 45,   desc: 'Kopírovací' },
-  { code: 'R', kappa: 75,   desc: 'Univerzální' },
-  { code: 'S', kappa: 45,   desc: 'Univerzální' },
-  { code: 'T', kappa: 90,   desc: 'Upichovací' },
-  { code: 'U', kappa: 93,   desc: 'Kopírovací, dvoubřitý' },
-  { code: 'V', kappa: 72.5, desc: 'Kopírovací (destička V)' },
-  { code: 'W', kappa: 60,   desc: 'Univerzální (destička W)' },
+  { code: 'A', kappa: 90,    desc: 'Podélné, přímé těleso' },
+  { code: 'B', kappa: 75,    desc: 'Podélné, přímé těleso' },
+  { code: 'C', kappa: 90,    desc: 'Čelní, přímé těleso' },
+  { code: 'D', kappa: 45,    desc: 'Přímé těleso, neutrální (kulaté destičky)' },
+  { code: 'E', kappa: 60,    desc: 'Přímé těleso' },
+  { code: 'F', kappa: 90,    desc: 'Čelní, přesazená hlava' },
+  { code: 'G', kappa: 90,    desc: 'Podélné, přesazená hlava' },
+  { code: 'H', kappa: 107.5, desc: 'Kopírovací, přesazená hlava' },
+  { code: 'J', kappa: 93,    desc: 'Kopírovací, přesazená hlava' },
+  { code: 'K', kappa: 75,    desc: 'Čelní, přesazená hlava' },
+  { code: 'L', kappa: 95,    desc: 'Podélné i čelní, přesazená hlava' },
+  { code: 'M', kappa: 50,    desc: 'Přímé těleso' },
+  { code: 'N', kappa: 63,    desc: 'Přímé těleso' },
+  { code: 'P', kappa: 117.5, desc: 'Kopírovací, přesazená hlava' },
+  { code: 'Q', kappa: 107.5, desc: 'Čelní kopírovací, přesazená hlava' },
+  { code: 'R', kappa: 75,    desc: 'Podélné, přesazená hlava' },
+  { code: 'S', kappa: 45,    desc: 'Podélné i čelní, sražení, přesazená hlava' },
+  { code: 'T', kappa: 60,    desc: 'Přesazená hlava' },
+  { code: 'U', kappa: 93,    desc: 'Čelní kopírovací, přesazená hlava' },
+  { code: 'V', kappa: 72.5,  desc: 'Kopírovací, přímé těleso (neutrální)' },
+  { code: 'W', kappa: 60,    desc: 'Čelní, přesazená hlava' },
+  { code: 'Y', kappa: 85,    desc: 'Čelní, přesazená hlava' },
 ];
 
 // Typická řada funkční délky l1 [mm] podle výšky tělesa h [mm].

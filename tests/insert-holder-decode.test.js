@@ -38,6 +38,10 @@ describe('holderIsoData', () => {
       expect(holderStyleByCode(s.code)).toEqual(s);
     }
     expect(holderStyleByCode('Z')).toBeNull();
+    // ISO 5608 (opraveno 30. 11. 2026): M 50°, P 117,5°, Q 107,5°, T 60°, + H, N, Y
+    const k = (c) => holderStyleByCode(c).kappa;
+    expect([k('L'), k('J'), k('S'), k('M'), k('N'), k('P'), k('Q'), k('T'), k('H'), k('Y'), k('V')])
+      .toEqual([95, 93, 45, 50, 63, 117.5, 107.5, 60, 107.5, 85, 72.5]);
   });
 
   it('suggestL1 vrátí nejbližší hodnotu z typické řady', () => {
