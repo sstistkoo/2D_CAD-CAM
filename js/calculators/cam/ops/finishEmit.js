@@ -548,7 +548,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       dropStubChains(kept, offsetSilhouetteLoop(calc.contourSegments), prms);
       finPath = kept;
       S.genNotes.push(finCap22 !== null
-        ? { type: 'warning', zones: finDeepZones, msg: `Dokončování (pravidlo 22): ${finDeepTrimmed} úsek(ů) zkráceno/vynecháno — hrubování tam nechalo víc než 2× přídavek (strop ${finCap22.toFixed(2)} mm). Dohrubujte to (jiné upnutí/nástroj) a pusťte dokončování znovu.` }
+        ? { type: 'warning', zones: finDeepZones, msg: `Dokončování (pravidlo 22): ${finDeepTrimmed} úsek(ů) zkráceno/vynecháno — hrubování tam nechalo víc než 2× přídavek (strop ${finCap22.toFixed(2)} mm), nebo víc než hloubku třísky (ap ${finApCut} mm). Dohrubujte to (jiné upnutí/nástroj) a pusťte dokončování znovu.` }
         : { type: 'warning', msg: `Dokončování: ${finDeepTrimmed} úsek(ů) zkráceno/vynecháno — hrubování tam nechalo víc materiálu než hloubku třísky (ap ${finMaxCut} mm), dokončovací nůž by ho bral naráz. Dohrubujte to (jiné upnutí/nástroj) a pusťte dokončování znovu.` });
     }
   }
@@ -645,7 +645,13 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       dropStubChains(kept, offsetSilhouetteLoop(calc.contourSegments), prms);
       finPath = kept;
       S.genNotes.push({ type: 'warning', msg: `Dokončování: ${finStartTrimmed} řetěz(ů) začíná dál — na původním začátku stojí po hrubování víc než přídavek (klín, kam se nevejde držák) a nájezd by se do něj zanořil kolmo.` });
-      if (zones22.length) S.genNotes.push({ type: 'warning', zones: zones22, msg: `Dokončování (pravidlo 22): nájezd na začátek řetězu by vzal víc než 2× přídavek (strop ${finCap22.toFixed(2)} mm) — začátek posunut, zbytek vynechán. Dohrubujte ho a pusťte dokončování znovu.` });
+      // deepAt se volá po 0,25 mm podél úseku — sousední zóny sloučit v jednu.
+      const z22 = [];
+      for (const zn of zones22.sort((p, q) => p.zLo - q.zLo)) {
+        const lastZ = z22[z22.length - 1];
+        if (lastZ && zn.zLo <= lastZ.zHi + 1e-6) { lastZ.zHi = Math.max(lastZ.zHi, zn.zHi); lastZ.x = Math.min(lastZ.x, zn.x); } else z22.push({ ...zn });
+      }
+      if (z22.length) S.genNotes.push({ type: 'warning', zones: z22, msg: `Dokončování (pravidlo 22): nájezd na začátek řetězu by vzal víc než 2× přídavek (strop ${finCap22.toFixed(2)} mm) — začátek posunut, zbytek vynechán. Dohrubujte ho a pusťte dokončování znovu.` });
     }
   }
   const finSegs = finPath.filter(s => !s.isDegenerate);

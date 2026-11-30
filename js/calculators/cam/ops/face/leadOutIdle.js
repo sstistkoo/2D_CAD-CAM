@@ -54,7 +54,10 @@ export function trimIdleLeadOuts({ passes, foot, faceLeft, step }) {
         cov = polyUnion(cov, sw);
       }
       let keep = lo.length;
-      while (keep > 0 && gain[keep - 1].a < LEAD_IDLE_AREA_PER_MM * Math.max(gain[keep - 1].len, 1e-9)) keep--;
+      // Jen úsečky: oblouk se tu měří tětivou (segPts) a ta u vypuklého tvaru
+      // leží jinde než skutečná dráha — oblouk, který řeže, by mohl vypadnout.
+      while (keep > 0 && (lo[keep - 1].type || 'line') === 'line'
+        && gain[keep - 1].a < LEAD_IDLE_AREA_PER_MM * Math.max(gain[keep - 1].len, 1e-9)) keep--;
       // Krátký přesah za rohem (0,4 mm, roughFace.js „NEUTÍNAT PŘESNĚ V ROHU“)
       // je rezerva pro model polotovaru — zůstává, dokud zůstává úsek před ním.
       while (keep > 0 && keep < lo.length && gain[keep].len < 0.5) keep++;
