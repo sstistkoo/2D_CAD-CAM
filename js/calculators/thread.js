@@ -427,11 +427,17 @@ export function openThreadCalc() {
   }
 
   // NPT – 60° profil, kuželový 1:16
+  // ASME B1.20.1: výška závitu h = 0,8·P (ne metrická 0,6134·P – závit by byl
+  // o ~0,34 mm mělčí u 1/2"); střední Ø na konci trubky E0 = D − (0,05·D + 1,1)·p
+  // a účinná délka L2 = (0,8·D + 6,8)·p (palce). D = vnější Ø trubky.
   function detailNPT(D, P, tpi, name) {
     var H    = 0.866025 * P;
-    var d2   = D - 0.6495 * P;
-    var d3   = D - 1.2269 * P;
-    var hExt = 0.6134 * P;
+    var Din  = D / 25.4, pin = 1 / tpi;
+    var d2   = (Din - (0.05 * Din + 1.1) * pin) * 25.4;   // E0 – střední Ø na konci trubky
+    var hExt = 0.8 * P;
+    var L2   = (0.8 * Din + 6.8) * pin * 25.4;
+    var d3   = d2 - hExt;                                  // malý Ø na konci trubky
+    var dMaj = d2 + hExt;                                  // velký Ø na konci trubky
     var taperAngle = '1\u00B047\u203224"';
     var taperRate = '1:16 (6,25 %)';
     return buildDetailTable(name + ' \u2013 ASME B1.20.1', [
@@ -443,11 +449,12 @@ export function openThreadCalc() {
       {label: '\u26A0 Ku\u017Eelovitost', value: '<strong>' + taperRate + '</strong>', copyLabel: 'Ku\u017Eelovitost', copyValue: taperRate},
       {label: '\u00DAhel ku\u017Eele', value: '<strong>' + taperAngle + '</strong>'},
       {sep: true},
-      {label: 'Vn\u011Bj\u0161\u00ED \u00F8 D', value: '<strong>' + D.toFixed(3) + '</strong> mm', copyLabel: 'Vn\u011Bj\u0161\u00ED \u00D8 D', copyValue: D.toFixed(3) + ' mm'},
-      {label: 'St\u0159edn\u00ED \u00F8 d\u2082', value: '<strong>' + d2.toFixed(3) + '</strong> mm', copyLabel: 'St\u0159edn\u00ED \u00D8 d\u2082', copyValue: d2.toFixed(3) + ' mm'},
-      {label: 'Mal\u00FD \u00F8 d\u2083', value: '<strong>' + d3.toFixed(3) + '</strong> mm', copyLabel: 'Mal\u00FD \u00D8 d\u2083', copyValue: d3.toFixed(3) + ' mm'},
+      {label: 'Vn\u011Bj\u0161\u00ED \u00F8 trubky D', value: '<strong>' + D.toFixed(3) + '</strong> mm', copyLabel: 'Vn\u011Bj\u0161\u00ED \u00D8 trubky', copyValue: D.toFixed(3) + ' mm'},
+      {label: 'St\u0159edn\u00ED \u00F8 E\u2080 (konec trubky)', value: '<strong>' + d2.toFixed(3) + '</strong> mm', copyLabel: 'St\u0159edn\u00ED \u00D8 E0', copyValue: d2.toFixed(3) + ' mm'},
+      {label: 'Velk\u00FD / mal\u00FD \u00F8 na konci', value: dMaj.toFixed(3) + ' / ' + d3.toFixed(3) + ' mm', copyLabel: 'Velk\u00FD / mal\u00FD \u00D8 na konci', copyValue: dMaj.toFixed(3) + ' / ' + d3.toFixed(3) + ' mm'},
+      {label: '\u00DA\u010Dinn\u00E1 d\u00E9lka L\u2082', value: '<strong>' + L2.toFixed(2) + '</strong> mm (od konce se \u00F8 zv\u011Bt\u0161uje o 1:16)', copyLabel: '\u00DA\u010Dinn\u00E1 d\u00E9lka L2', copyValue: L2.toFixed(2) + ' mm'},
       {sep: true},
-      {label: 'Hloubka profilu', value: '<strong>' + hExt.toFixed(3) + '</strong> mm', copyValue: hExt.toFixed(3) + ' mm'},
+      {label: 'Hloubka profilu h = 0,8\u00B7P', value: '<strong>' + hExt.toFixed(3) + '</strong> mm', copyValue: hExt.toFixed(3) + ' mm'},
     ], [
       {depth: hExt, label: 'profil', angle: 60}
     ], name + ' (ASME B1.20.1, 60\u00B0, ku\u017Eel 1:16)');
@@ -457,7 +464,7 @@ export function openThreadCalc() {
   function detailAcme(D, P, tpi, name, starts) {
     starts = starts || 1;
     var H1   = 0.5 * P;
-    var ac   = 0.25;
+    var ac   = tpi >= 10 ? 0.254 : 0.508;   // ASME B1.5: 0,010" pro 10+ TPI, jinak 0,020"
     var d2   = D - 0.5 * P;
     var d3   = D - P - 2 * ac;
     var D1   = D - P;
