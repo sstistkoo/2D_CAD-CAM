@@ -154,6 +154,8 @@ export function openArcCalc() {
     out.push('G01 ' + prog(S));
     out.push(code + ' ' + prog(E) + ' R' + (large ? '-' : '') + fmt(r.R));
     out.push('; nebo: ' + code + ' ' + prog(E) + ' I' + I + ' K' + K);
+    // Fanuc soustruh záporné R neumí (odmítne / projede kratší cestou) – viz cam/fanucArcIK.js
+    if (large) out.push('; Fanuc soustruh: R- neumí, pouzij radek s I K');
     return out.join('\n');
   }
 
