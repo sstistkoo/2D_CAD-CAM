@@ -487,8 +487,11 @@ export function emitRoughing(E) {
     const flat = insGc.flatSpanZ || 0;
     if (!(flat > 0)) return false;
     const dirZ = pass.faceLeft ? -1 : 1;
+    // 0,02: mírný kužel pod dnem (part-20 `N1210` X28,256 → 28,241 na 3 mm,
+    // úběr 0,019 mm²) schod nedělá — pod dnem zůstane nejvýš 0,02 mm klín
+    // pro dokončení (pravidlo 5, 30. 11. 2026).
     return pass.contourLeadOut.every(sg => sg.type === 'line'
-      && Math.abs(sg.x1 - pass.xEnd) < 0.005 && Math.abs(sg.x2 - pass.xEnd) < 0.005
+      && Math.abs(sg.x1 - pass.xEnd) < 0.02 && Math.abs(sg.x2 - pass.xEnd) < 0.02
       && [sg.z1, sg.z2].every(z => dirZ * (z - pass.z) > -1e-3 && dirZ * (z - pass.z) < flat + 1e-3));
   };
 // Čelní přejezd v Z: DRŽÁK (a celá destička) proti offsetové čáře — viz

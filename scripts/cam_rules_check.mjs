@@ -1123,12 +1123,18 @@ async function check(file) {
       // ní nahoru; střed čela dobírá dokončení do X0 / čelní operace. Zbytek
       // dosahuje osy (přídavková čára ≤ 0,05) a o 1 mm směrem do dílu stojí
       // čelo (přídavková čára aspoň o 1 mm výš).
-      if (!hit && !f.faceStair && f.max <= 1) {
+      // Mez tloušťky: 1 mm, u kulaté na skloněném čele R·sin α + 0,2 (α = odklon
+      // čela od kolmice k ose): střed nosu nesjede pod osu, takže čelo od osy po
+      // bod dotyku R·sin α nedosáhne (lathe-zigzag-v-insert-size R20, čelo
+      // 39 : 4 → 1,36 mm u Z846; audit 30. 11. 2026).
+      const noseR = P.toolShape === 'round' ? (parseFloat(P.toolRadius) || 0) : 0;
+      if (!hit && !f.faceStair) {
         // Obě orientace: čelo vlevo od zbytku (díl níž v Z) i vpravo.
         for (const [zEnd, zIn] of [[f.z1, f.z0 - 1], [f.z0, f.z1 + 1]]) {
           // Za koncem dílu přídavková čára chybí = osa (jako `ptA` níž).
           const aEnd = topXOnLoop(allowLoop, zEnd) ?? 0, aIn = topXOnLoop(allowLoop, zIn);
-          if (aIn !== null && aEnd <= 0.05 && aIn - aEnd >= 1) f.axisCorner = true;
+          const lim = Math.max(1, aIn !== null && aIn - aEnd > 0 ? noseR * Math.sin(Math.atan(1 / (aIn - aEnd))) + 0.2 : 0);
+          if (aIn !== null && aEnd <= 0.05 && aIn - aEnd >= 1 && f.max <= lim) f.axisCorner = true;
         }
       }
       continue;
