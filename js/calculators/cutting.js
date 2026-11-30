@@ -87,17 +87,25 @@ export function openCuttingCalc() {
     fieldIds.forEach(id => { if (!edited.has(id)) { inputs[id].classList.remove("computed"); } });
     const D = val(inputs.D), Vc = val(inputs.Vc), n = val(inputs.n), f = val(inputs.f), Vf = val(inputs.Vf);
 
-    if (D && Vc && !edited.has("n")) setC(inputs.n, (1000 * Vc) / (Math.PI * D));
+    // n z D + Vc, jinak z Vf / f (d\u0159\u00edv jen z D + Vc \u2013 \u201eD, f, Vf" nic nedopo\u010d\u00edtalo)
+    if (!edited.has("n")) {
+      if (D && Vc) setC(inputs.n, (1000 * Vc) / (Math.PI * D));
+      else if (Vf && f) setC(inputs.n, Vf / f);
+    }
     const n2 = val(inputs.n);
     if (D && n2 && !edited.has("Vc")) setC(inputs.Vc, (Math.PI * D * n2) / 1000);
+    if (!D && Vc && n2 && !edited.has("D")) setC(inputs.D, (1000 * Vc) / (Math.PI * n2));   // D z Vc + n
     const n3 = val(inputs.n);
     if (f && n3 && !edited.has("Vf")) setC(inputs.Vf, f * n3);
     if (Vf && n3 && !edited.has("f")) setC(inputs.f, Vf / n3);
-    const Vf2 = val(inputs.Vf);
-    if (Vf2 && n3 && !edited.has("f") && !f) setC(inputs.f, Vf2 / n3);
 
     const parts = [];
     ["D","Vc","n","f","Vf"].forEach(id => { const v = val(inputs[id]); if (v !== null) parts.push(id + "=" + inputs[id].value); });
+    // Zadan\u00e9 v\u0161echny t\u0159i veli\u010diny jedn\u00e9 rovnice, kter\u00e9 k sob\u011b nesed\u00ed (> 1 %)
+    const vD = val(inputs.D), vVc = val(inputs.Vc), vn = val(inputs.n), vf = val(inputs.f), vVf = val(inputs.Vf);
+    const off = (a, b) => Math.abs(a - b) > 0.01 * Math.abs(b);
+    if (vD && vVc && vn && off(Math.PI * vD * vn / 1000, vVc)) parts.push("\u26a0 D, n a Vc nesed\u00ed (z D a n vych\u00e1z\u00ed Vc = " + (Math.PI * vD * vn / 1000).toFixed(1) + ")");
+    if (vf && vn && vVf && off(vf * vn, vVf)) parts.push("\u26a0 f, n a Vf nesed\u00ed (f \u00b7 n = " + (vf * vn).toFixed(1) + ")");
     infoEl.textContent = parts.length ? parts.join("  \u2502  ") : "";
 
     // Extra výpočty: strojní čas, řezný výkon

@@ -2387,7 +2387,9 @@ hledej v programu komentář `Výjezd v X (stěna)`.
 Přístup: **☰ Nastavení** → **Kalkulačky** nebo přímo z toolbaru.
 
 ### Dostupné kalkulačky
-- **Řezné podmínky** – otáčky, posuv, výkon. Sekce **🔁 G96 – konstantní
+- **Řezné podmínky** – otáčky, posuv, výkon. Stačí libovolné dvě veličiny
+  každé rovnice (D, Vc, n a f, n, Vf), zbytek se dopočte; když zadáš všechny
+  tři a nesedí k sobě (o víc než 1 %), řádek pod poli to ohlásí. Sekce **🔁 G96 – konstantní
   řezná rychlost**: z Vc a f nahoře, Ø od/do, osové délky L (0 = čelení)
   a omezení otáček n max (Sinumerik LIMS, Fanuc G50 S) spočítá mezní průměr
   D = 1000·vc / (π·n max), pod kterým jedou otáčky na limitu (a vc klesá),

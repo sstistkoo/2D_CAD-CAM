@@ -70,7 +70,8 @@ export function openRoughnessCalc() {
   // Najdi třídu drsnosti pro danou Ra
   function getRaClass(ra) {
     for (var i = 0; i < raClasses.length; i++) {
-      if (ra <= raClasses[i].ra) return raClasses[i].cls;
+      // tolerance na plovoucí čárku: Ra 1,6000000000000003 je ještě N7, ne N8
+      if (ra <= raClasses[i].ra * (1 + 1e-9)) return raClasses[i].cls;
     }
     return ">N12";
   }
