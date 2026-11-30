@@ -42,7 +42,7 @@ export function chipThickness(area, pts, foot) {
 /**
  * @param {{ rapidStock: any, rapidFoot: {x:number,z:number}[]|null, partLoop: {x:number,z:number}[]|null, cap: number }} o
  *   cap = strop průměrné tloušťky [mm] (2× přídavek, nejméně 0,5, + 0,2)
- * @returns {{ over: (pts: {x:number,z:number}[]) => boolean, take: (pts: {x:number,z:number}[]) => void } | null}
+ * @returns {{ over: (pts: {x:number,z:number}[]) => boolean, take: (pts: {x:number,z:number}[]) => void, cutArea: (pts: {x:number,z:number}[]) => number, save: () => any, restore: (s: any) => void } | null}
  */
 export function makeFinCap22({ rapidStock, rapidFoot, partLoop, cap }) {
   if (!rapidStock || !rapidFoot || rapidFoot.length < 3 || !partLoop || partLoop.length < 3 || !(cap > 0)) return null;
@@ -60,5 +60,12 @@ export function makeFinCap22({ rapidStock, rapidFoot, partLoop, cap }) {
     take(pts) {
       try { model.cut(toolSweep(rapidFoot, pts)); } catch { /* jen plánování */ }
     },
+    /** Kolik by stopa po bodech ubrala ze zbytku [mm²] (bez odebrání). */
+    cutArea(pts) {
+      try { return Math.abs(polyArea(model.collide(toolSweep(rapidFoot, pts)))); } catch { return Infinity; }
+    },
+    /** Stav modelu (pro pokus, který se může vrátit — ops/finishMulti22.js). */
+    save() { return model.loops.map(l => l.slice()); },
+    restore(loops) { model.loops = loops.map(l => l.slice()); },
   };
 }

@@ -17,8 +17,9 @@
 // se bere jako VSTUPNÍ hodnota (musí navazovat na hrubování) a zpět se
 // nevrací: za dokončováním už ho nikdo nečte.
 
-import { StockModel, polyArea, polyDifference, polyOffset, toolSweep } from '../../../geom/geomCore.js';
+import { StockModel, polyArea, polyDifference, polyIntersect, polyOffset, toolSweep } from '../../../geom/geomCore.js';
 import { makeFinCap22 } from './finishCap22.js';
+import { planMulti22, MULTI22_MAX_PASSES } from './finishMulti22.js';
 import { segEndPoint, segStartPoint, stockClearances } from '../camMath.js';
 import { getInsert } from '../inserts/index.js';
 import { holderWorldLoop } from '../collisionValidator.js';
@@ -515,6 +516,18 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     const cap22 = finCap22 !== null
       ? makeFinCap22({ rapidStock, rapidFoot, partLoop: offsetSilhouetteLoop(calc.contourSegments), cap: finCap22 })
       : null;
+    // Dokončení na víc drah (ops/finishMulti22.js): krok 2× přídavek, dráhy
+    // jen tam, kudy smí jet nos (osa, meze Z, držák ve zbytku).
+    const multiStep = finCap22 !== null ? finCap22 - 0.2 : 0;
+    const multiOk = (pts) => pts.every(p => p.x > 1 && Math.abs(clipZGc(p.z) - p.z) < 1e-6)
+      && !(finLeftoverHits && finLeftoverHits(pts));
+    let multiCount = 0;
+    const multiPartLoop = offsetSilhouetteLoop(calc.contourSegments);
+    // Vjezd nesmí stopou nosu zajet do dílu (přídavek 0,02 na numeriku).
+    const multiPartHit = (pts) => {
+      if (!multiPartLoop || !rapidFoot) return true;
+      try { return Math.abs(polyArea(polyIntersect([multiPartLoop], toolSweep(rapidFoot, pts)))) > 0.02; } catch { return true; }
+    };
     for (const seg of finPath) {
       if (seg.isDegenerate) continue;
       let hit = finDeepCut(seg);
@@ -522,6 +535,21 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       if (!hit && cap22) {
         const pts = finSegSamples(seg);
         // Roh čela u osy (výjimka) se plochou neměří.
+        const multi = pts.every(p => p.x > 1) && cap22.over(pts)
+          ? planMulti22({ seg, samples: finSegSamples, cap22, step: multiStep, tipR: finTipR,
+            partLoop: offsetSilhouetteLoop(calc.contourSegments), okPts: multiOk, partHit: multiPartHit })
+          : null;
+        if (multi) {
+          // Posunuté dráhy = samostatné řetězce bez rovného průměru, pak úsek na
+          // hotovo s vlastním nájezdem; další úsek na něj navazuje jako dřív.
+          multi.groups.forEach((grp, gi) => {
+            const last = gi === multi.groups.length - 1;
+            grp.forEach((s, si) => kept.push({ ...s, chainBreak: si === 0, multi22: true, noRunOut: !last && si === grp.length - 1 }));
+          });
+          multiCount += multi.groups.length - 1;
+          breakNext = false;
+          continue;
+        }
         if (pts.every(p => p.x > 1) && cap22.over(pts)) {
           hit = { ...pts[Math.floor(pts.length / 2)], t: 0 };
           // Zóna = celý vynechaný úsek (vynechá se celý, t = 0).
@@ -543,6 +571,10 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       if (Math.hypot(p2.x - seg.p1.x, p2.z - seg.p1.z) < 0.2) continue;   // zbyl by pahýl
       out.p2 = p2;
       kept.push(out);
+    }
+    if (multiCount > 0) {
+      finPath = kept;
+      S.genNotes.push({ type: 'warning', msg: `Dokončování (pravidlo 22): ${multiCount} dráh(y) navíc — kde by dokončení vzalo víc než 2× přídavek, jede napřed po kontuře posunuté o ${multiStep.toFixed(2)} mm (nejvýš ${MULTI22_MAX_PASSES} dráhy) a pak na hotovo.` });
     }
     if (finDeepTrimmed > 0) {
       dropStubChains(kept, offsetSilhouetteLoop(calc.contourSegments), prms);
@@ -621,6 +653,9 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       if (seg.isDegenerate) continue;
       if (seg.chainBreak) atStart = true;
       if (!atStart) { kept.push(seg); continue; }
+      // Dráhy pravidla 22 na víc průchodů: začátek je spočítaný proti zbytku,
+      // který odebraly dráhy před ním (model zbytku tady o nich neví).
+      if (seg.multi22) { kept.push(seg); atStart = false; continue; }
       const sp = segStartPoint(seg);
       if (!deepAt(sp.x, sp.z)) { kept.push(kept.length > 0 ? { ...seg, chainBreak: true } : seg); atStart = false; continue; }
       finStartTrimmed++;
@@ -685,7 +720,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     // Konec řetězu (další úsek je samostatný ostrov, nebo už žádný není).
     const next = finSegs[idx + 1];
     // Odskok od čela (`departure`, ops/finish.js) už je ve vzduchu — za ním nic.
-    if ((!next || next.chainBreak) && !seg.departure) finRunOut();
+    if ((!next || next.chainBreak) && !seg.departure && !seg.noRunOut) finRunOut();
   });
   // Odjezd z dílu VŽDY přes výjezd v X a teprve pak přejezd v Z (`forceUp`),
   // nikdy diagonálou — stejný důvod jako u konce hrubování: je to poslední
@@ -755,6 +790,9 @@ function dropStubChains(path, partLoop, prms) {
   const chains = [];
   path.forEach((s, i) => { if (i === 0 || s.chainBreak) chains.push([]); chains[chains.length - 1].push(s); });
   const live = chains.filter(c => {
+    // Dráha navíc pravidla 22 (ops/finishMulti22.js) jede posunutá od dílu
+    // schválně — hotového tvaru se nedotkne, a přesto pahýl není.
+    if (c.some(q => q.multi22 && q.noRunOut)) return true;
     let len = 0;
     for (const q of c) { len += onPartLen(q); if (len >= 0.2) return true; }
     return false;

@@ -212,7 +212,7 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
       <input type="checkbox" id="cam-sim-fin" ${prms.doFinishing ? 'checked' : ''}>
       <span>Dokončovací operace</span>
     </div>`;
-    if (prms.doFinishing) html += `<div class="cam-sim-checkbox-row" data-tooltip="Pravidlo 22: dokončovací nůž ubere nejvýš 2× přídavek (Přídavek X/Z + na hotovo, aspoň 0,5 mm). Kde hrubování nechalo víc, dokončování ten kus vynechá a nahlásí ho i se zónou. Roh čela u osy se dokončí vždy.">
+    if (prms.doFinishing) html += `<div class="cam-sim-checkbox-row" data-tooltip="Pravidlo 22: dokončovací nůž ubere nejvýš 2× přídavek (Přídavek X/Z + na hotovo, aspoň 0,5 mm). Kde hrubování nechalo víc, jede napřed po kontuře posunuté o 2× přídavek (nejvýš 4 dráhy navíc) a pak na hotovo; co ani tak nejde, vynechá a nahlásí i se zónou. Roh čela u osy se dokončí vždy.">
       <input type="checkbox" id="cam-sim-fincap" ${prms.finishCapAllowance ? 'checked' : ''}>
       <span>Dokončení jen do 2× přídavku</span>
     </div>`;

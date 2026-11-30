@@ -745,6 +745,19 @@ dokončováním hrubovacím nožem po vrstvách do ap. Co hrubovací nůž nedos
   nad přibližovacím bodem a rampou do cíle (karusel `N5580 G1 Z196`: sjezd
   52 mm sloupcem zbytku, v průměru 1,58 mm). Se zapnutým přepínačem P22 = 0 na
   všech 43 dílech s dokončováním, přibyl jeden ohlášený zbytek (wedge).
+- **Dokončení na víc drah (uživatel 30. 11. 2026: „ať to sjede na dvakrát —
+  jednou pro přídavek na hotovo a pak na hotovo").** Úsek, který by vzal víc
+  než 2× přídavek, se nevynechá hned: před ním jedou dráhy po témž úseku
+  posunuté od dílu o k × krok (krok = 2× přídavek, aspoň 0,5 mm), zvenku
+  dovnitř, nejvýš 4. Každá sama splní strop pravidla 22 proti zbytku po
+  předchozích a do materiálu vjíždí TEČNĚ — úsečka se prodlouží dozadu po
+  své přímce do vzduchu (stopa nosu bez zbytku, nezajede do dílu); svislý
+  nájezd do zbytku dráhy navíc nemají. Pak jede úsek na hotovo (s tečným
+  vjezdem, jde-li to). Nejde-li to (oblouk bez vzduchu před sebou, mez,
+  držák ve zbytku, víc než 4 dráhy), úsek se vynechá a nahlásí jako dřív.
+  `cam/ops/finishMulti22.js`. carousel-zigzag-center-wedge: zbytek 4,7 mm,
+  který dřív dokončení vynechalo, vezme jedna dráha navíc a úsek na hotovo.
+  Test `tests/cam-finish-multi22.test.js`.
 - **Dobrání hrubovacím nožem — zkoušeno a vráceno (30. 11. 2026).** Vnořené
   hrubování týmž nožem s polotovarem = zbytek po hrubování (vzor ops/bore.js)
   ubralo ze zbytku nad stropem jen jednotky procent (part-16 1472 → 1389 mm²,
