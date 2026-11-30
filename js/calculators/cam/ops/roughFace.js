@@ -12,6 +12,7 @@ import { makeHolderGuardFace } from './face/holderGuard.js';
 import { makeFaceDescentLimit } from './face/plungeDescent.js';
 import { makeFaceZones } from './face/faceZones.js';
 import { faceZs, dropLeadOutOverGap } from './face/leadOutOverGap.js';
+import { trimIdleLeadOuts } from './face/leadOutIdle.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 
 export function genFacePasses(ctx) {
@@ -773,6 +774,8 @@ export function genFacePasses(ctx) {
         foundErrors.push({ type: 'warning', msg: `Dojezd bez schodků: ${idleLead} dojezdů vynecháno — kontura tam stoupá pod úhlem natočení destičky (${phiL.toFixed(0)}°), takže schod nevzniká a dojezd by jen třel po hotovém povrchu.` });
     }
   }
+  // Konec dojezdu, který nic neodebere (schod vzal už nos předchozího průchodu) — pravidlo 5.
+  trimIdleLeadOuts({ passes, foot: toolFootprint(prms), faceLeft, step });
 }
 
 // PODÉLNÉ HRUBOVÁNÍ (RIGHT → LEFT, standardní soustružení).

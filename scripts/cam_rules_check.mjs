@@ -694,7 +694,12 @@ async function check(file) {
       // téže vrstvy, přičemž díl tam leží pod břitem.
       const next = sp[i + 1];
       const axial = Math.abs(dx) < 1e-6 && Math.abs(dz) > 1;
-      if (axial && next && (next.type === 'G0' || next.x > b.x + 0.5))
+      // Konec vrstvy je i tam, kde za ní jede posuvem krátký VÝJEZD zpět po téže
+      // ose (čelně „Výjezd v X (stěna)“ bez dojezdu — part-18 Z215,932): jinak
+      // se konec nezapsal a sestup pod ním neměl s čím srovnat.
+      const backOut = next && next.type !== 'G0' && Math.abs(next.x - b.x) < 1e-6
+        && Math.sign(next.z - b.z) === -Math.sign(dz) && Math.abs(next.z - b.z) <= airLeadMin;
+      if (axial && next && (next.type === 'G0' || next.x > b.x + 0.5 || backOut))
         pendingEnd.push({ i, zN: b.z + Math.sign(dz) * 1, edge: b.x - lift, d: b.x, e: b.z, dir: Math.sign(dz) });
     } else {
       // Konec průchodu (včetně dojezdu) = první rychloposuv: teprve teď se

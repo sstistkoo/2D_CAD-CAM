@@ -1,0 +1,67 @@
+// ČELNĚ: dojezd „bez schodků“, který nic neodebere, se odstřihne (pravidlo 5).
+//
+// Dojezd (`contourLeadOut`) šplhá po offsetu kontury od konce průchodu ke konci
+// předchozí (mělčí) vrstvy a sloupává schod mezi nimi. U kulaté destičky ale
+// schod často odebral už oblouk nosu předchozího průchodu — hlavně když průchod
+// skončil o kus dál než ten předchozí (mez držáku / kontury se posouvá). Dojezd
+// pak jede posuvem vzduchem (part-18-face-big-radius `N2380` 4,9 mm, `N3610`
+// 3,0 mm, `N5980` 3,6 mm: nová plocha 0,01 mm² na 4,9 mm dráhy).
+//
+// Měří se jen geometrie drah: plocha, kterou stopa úseku dojezdu přidá k obálce
+// vlastního průchodu, mělčích průchodů v okolí a jejich dojezdů. Úseky z KONCE
+// dojezdu, které nepřidají skoro nic, se zahodí. Začátek se nechává, i kdyby
+// byl vzduchem: navazuje na něj úsek, který řeže, a jinudy se tam nedojede.
+// Polotovar se neodečítá — tím se dojezd spíš ponechá než zahodí.
+
+import { toolSweep, polyUnion, polyDifference, polyArea } from '../../../../geom/geomCore.js';
+
+/** Stejná mez jako P5 v `scripts/cam_rules_check.mjs` (mm² na mm dráhy = „nic neubral“). */
+export const LEAD_IDLE_AREA_PER_MM = 0.01;
+
+const segPts = (s) => [{ x: s.x1, z: s.z1 }, { x: s.x2, z: s.z2 }];
+const leadPts = (lo) => lo.flatMap((s, k) => (k ? [{ x: s.x2, z: s.z2 }] : segPts(s)));
+
+/**
+ * Odstřihne nečinný konec dojezdů čelních průchodů.
+ * @param {{ passes: any[], foot: {x:number,z:number}[]|null, faceLeft: boolean, step: number }} o
+ * @returns {number} počet upravených dojezdů
+ */
+export function trimIdleLeadOuts({ passes, foot, faceLeft, step }) {
+  if (!foot || foot.length < 3 || !(step > 0)) return 0;
+  const dir = faceLeft ? -1 : 1;   // směr k obrobené (mělčí) straně
+  const face = passes.filter(p => p.type === 'face');
+  let changed = 0;
+  for (let i = 0; i < face.length; i++) {
+    const p = face[i];
+    const lo = p.contourLeadOut;
+    if (!lo || lo.length === 0) continue;
+    try {
+      let cov = toolSweep(foot, [{ x: p.xStart, z: p.z }, { x: p.xEnd, z: p.z }]);
+      // Mělčí průchody, které už jely (dřív v pořadí) a leží do dvou kroků.
+      for (let j = 0; j < i; j++) {
+        const q = face[j], d = dir * (q.z - p.z);
+        if (d < -0.02 || d > 2 * step + 0.02) continue;
+        cov = polyUnion(cov, toolSweep(foot, [{ x: q.xStart, z: q.z }, { x: q.xEnd, z: q.z }]));
+        if (q.contourLeadOut && q.contourLeadOut.length) cov = polyUnion(cov, toolSweep(foot, leadPts(q.contourLeadOut)));
+      }
+      // Nová plocha každého úseku (v pořadí jízdy, obálka roste).
+      const gain = [];
+      for (const s of lo) {
+        const len = Math.hypot(s.x2 - s.x1, s.z2 - s.z1);
+        if (len < 1e-9) { gain.push({ len, a: 0 }); continue; }
+        const sw = toolSweep(foot, segPts(s));
+        gain.push({ len, a: Math.abs(polyArea(polyDifference(sw, cov))) });
+        cov = polyUnion(cov, sw);
+      }
+      let keep = lo.length;
+      while (keep > 0 && gain[keep - 1].a < LEAD_IDLE_AREA_PER_MM * Math.max(gain[keep - 1].len, 1e-9)) keep--;
+      // Krátký přesah za rohem (0,4 mm, roughFace.js „NEUTÍNAT PŘESNĚ V ROHU“)
+      // je rezerva pro model polotovaru — zůstává, dokud zůstává úsek před ním.
+      while (keep > 0 && keep < lo.length && gain[keep].len < 0.5) keep++;
+      if (keep === lo.length) continue;
+      if (keep > 0) p.contourLeadOut = lo.slice(0, keep); else delete p.contourLeadOut;
+      changed++;
+    } catch { /* geometrie selhala → dojezd beze změny */ }
+  }
+  return changed;
+}
