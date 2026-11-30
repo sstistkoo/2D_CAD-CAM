@@ -7,7 +7,7 @@
 // spouští jen, když je konfigurace obsahuje (`drawChecks`) — CAM Editor je
 // nemá, takže jeho kontrola se nezměnila.
 
-import { safeEvalMath } from '../utils.js';
+import { safeEvalMathStrict as safeEvalMath } from '../utils.js';   // G-kód: bez domyšleného ×
 
 /** Položky ⚙ nastavení kontroly; drawChecks = navíc kontroly pro kreslení (CNC Editor). */
 export function defaultParserConfig({ drawChecks = false } = {}) {

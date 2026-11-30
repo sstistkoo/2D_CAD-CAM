@@ -9,7 +9,7 @@
 // R-parametry: `params` je Map 'R1' → číslo (z parseru editoru). Funkce si ho
 // během průchodu doplňují o přiřazení R1=… z kódu, proto dostávají kopii.
 
-import { safeEvalMath } from '../utils.js';
+import { safeEvalMathStrict as safeEvalMath } from '../utils.js';   // G-kód: bez domyšleného ×
 
 /** Hodnota adresy: číslo nebo výraz s R-parametry (R1*2+5). NaN = nejde. */
 export function evalParam(expr, params) {

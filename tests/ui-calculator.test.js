@@ -165,8 +165,27 @@ describe('kalkulačka', () => {
     d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     expect(display()).toBe('13');
     d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    expect(display()).toBe('0');
+    expect(display()).toBe('');   // prázdné pole s placeholderem „0"
     expect(overlay()).toBeTruthy();
+    // psaní po vymazání nezačíná skrytou nulou („0(2+3)" = 0)
+    d.value += '(2+3)*2';
+    d.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(exprLine()).toBe('= 10');
+  });
+
+  it('záporný výsledek pod mocninou do závorky; 2^-1; „(*" se ignoruje; opakované = bez duplikátu', async () => {
+    await openCalc();
+    press('C', '3', '-', '6', '=');
+    expect(display()).toBe('-3');
+    press('pow', '=');
+    expect(display()).toBe('9');
+    press('C', '2', '^', '-', '1', '=');
+    expect(display()).toBe('0.5');
+    press('C', '(', '*', '4', ')');
+    expect(display()).toBe('(4)');
+    const n = history().length;
+    press('=', '=');
+    expect(history().length).toBe(n + 1);
   });
 });
 
@@ -201,6 +220,17 @@ describe('schránka kalkulačky a vložení do posledního pole', () => {
     expect(onInput).toHaveBeenCalledTimes(1);
     expect(toast()).toBe('Vloženo: 9');
     expect(overlay()).toBeNull();
+  });
+
+  it('⤓ do pole type="number" nahradí hodnotu; nespočítaný výraz vloží jako výsledek', async () => {
+    const inp = makeInput('');
+    inp.type = 'number';
+    inp.value = '12';
+    inp.focus();
+    await openCalc();
+    press('C', '2', '+', '3', 'paste');
+    expect(inp.value).toBe('5');
+    expect(toast()).toBe('Vloženo: 5');
   });
 
   it('⤓ bez platného cíle jen zkopíruje do schránky', async () => {

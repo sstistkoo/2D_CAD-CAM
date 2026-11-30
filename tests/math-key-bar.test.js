@@ -18,6 +18,7 @@ describe('výrazy v číselných polích (lišta + × ÷)', () => {
     expect(mod.isMathField(field('<input type="text" inputmode="decimal">'))).toBe(true);
     expect(mod.isMathField(field('<input type="number">'))).toBe(true);
     expect(mod.isMathField(field('<input type="text">'))).toBe(false);
+    expect(mod.isMathField(field('<input type="text" inputmode="numeric">'))).toBe(true);   // počet kopií
     expect(mod.isMathField(field('<input type="text" inputmode="decimal" data-no-math>'))).toBe(false);
   });
 
@@ -81,5 +82,35 @@ describe('výrazy v číselných polích (lišta + × ÷)', () => {
     expect(el.type).toBe('number');
     expect(el.getAttribute('inputmode')).toBe('numeric');
     expect(el.value).toBe('40');
+  });
+  it('počítač: znaménko v type="number" přepne pole na text, po opuštění výsledek', () => {
+    const mm = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+    try {
+      const key = (el, k) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      const el = field('<input type="number" value="50"><button>ok</button>');
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      el.focus();
+      expect(el.type).toBe('number');                       // do znaménka zůstává číselné (šipky, spin)
+      key(el, '/');
+      expect(el.type).toBe('text');
+      expect(el.value).toBe('50/');
+      el.setRangeText('2', 3, 3, 'end');
+      el.blur();
+      expect(el.type).toBe('number');
+      expect(el.value).toBe('25');
+      // nedopsaný výraz pole nesmaže (obsluha by přečetla 0) – vrátí se původní číslo
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      el.focus();
+      key(el, '*');
+      expect(el.value).toBe('25*');
+      el.blur();
+      expect(el.value).toBe('25');
+      // Tabem (číslo označené): „−" nechá prohlížeči – zadává se záporné číslo
+      el.focus();
+      key(el, '-');
+      expect(el.type).toBe('number');
+      el.blur();
+    } finally { window.matchMedia = mm; }
   });
 });

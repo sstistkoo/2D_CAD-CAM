@@ -10,7 +10,7 @@
 // SIN/COS/TAN/ASIN/ACOS/ATAN ve stupních, SQRT, ABS, LN, LOG, PI, …) a R-parametry
 // se dosadí z dřívějších řádků `R1=10`. Nevyhodnotitelný výraz se ohlásí.
 
-import { safeEvalMath } from '../utils.js';
+import { safeEvalMathStrict as safeEvalMath } from '../utils.js';   // G-kód: bez domyšleného ×
 
 /** Hodnota za písmenem adresy: `=výraz`, `[výraz]`, nebo číslo (případně s operátory). */
 const VALUE_SRC = '(?:\\s*=\\s*([^\\s;]+)|\\s*\\[([^\\]]*)\\]|\\s*([-+]?[\\d.(][-+*/().\\d]*))';

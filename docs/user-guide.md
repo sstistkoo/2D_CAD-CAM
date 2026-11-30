@@ -60,6 +60,7 @@ Fotka se ukládá k výkresu (po otevření jiného výkresu se ukáže jeho fot
 ## Orientace v UI
 
 > **Výrazy v číselných polích (mobil):** nad číselnou klávesnicí je lišta **+ − × ÷ ( ) =** – do každého číselného pole jde napsat třeba `50/2` nebo `120-2*3`; po potvrzení (nebo **=**) se spočítá.
+> **Na počítači** stačí výraz napsat; číselné pole se při prvním znaménku přepne na text a po opuštění (Tab, Enter, klik jinam) ukáže výsledek. Všude platí i `×` `÷` `−` `π` a domyšlené násobení: `2(3+4)`, `2π`, `2sqrt(9)`. Úhly ve stupních, `sin(180)` = 0 přesně.
 
 ### Toolbar (horní lišta)
 Herní nástroje seskupené do sekcí:

@@ -12,6 +12,7 @@ import {
   getObjectSnapPoints,
   getNearestPointOnObject,
   safeEvalMath,
+  safeEvalMathStrict,
 } from '../js/utils.js';
 import { state } from '../js/state.js';
 
@@ -369,6 +370,21 @@ describe('getNearestPointOnObject', () => {
 // ── safeEvalMath ──
 // ════════════════════════════════════════
 describe('safeEvalMath', () => {
+  it('znaky × ÷ − π a domyšlené násobení (jako kalkulačka), vědecký zápis zůstává', () => {
+    expect(safeEvalMath('2(3+4)')).toBe(14);
+    expect(safeEvalMath('(1+1)(2)')).toBe(4);
+    expect(safeEvalMath('2π')).toBeCloseTo(2 * Math.PI, 12);
+    expect(safeEvalMath('2sqrt(9)')).toBe(6);
+    expect(safeEvalMath('10×3÷2−1')).toBe(14);
+    expect(safeEvalMath('1.5e-3')).toBe(0.0015);
+    expect(safeEvalMath('R5')).toBeNaN();
+    expect(safeEvalMath('5R')).toBeNaN();
+    // G-kód: přísná varianta – „X=2(3)" je chyba syntaxe, ne 6
+    expect(safeEvalMathStrict('2(3)')).toBeNaN();
+    expect(safeEvalMathStrict('(1)(2)')).toBeNaN();
+    expect(safeEvalMathStrict('10*2+1')).toBe(21);
+  });
+
   it('jednoduché číslo', () => {
     expect(safeEvalMath('42')).toBe(42);
   });

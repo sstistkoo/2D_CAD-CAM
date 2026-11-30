@@ -18,10 +18,12 @@ export function _parseMathExpr(src) {
   let pos = 0;
   const deg = Math.PI / 180;
 
+  // Násobky 90° přesně: sin(180) = 0 (ne 1,2e-16), tan(90) nedefinováno (ne 1,6e16).
+  const quad = v => { const q = v / 90; return Number.isInteger(q) ? ((q % 4) + 4) % 4 : -1; };
   const FUNCS = {
-    sin:   v => Math.sin(v * deg),
-    cos:   v => Math.cos(v * deg),
-    tan:   v => Math.tan(v * deg),
+    sin:   v => { const k = quad(v); return k < 0 ? Math.sin(v * deg) : [0, 1, 0, -1][k]; },
+    cos:   v => { const k = quad(v); return k < 0 ? Math.cos(v * deg) : [1, 0, -1, 0][k]; },
+    tan:   v => { const k = quad(v); return k < 0 ? Math.tan(v * deg) : (k % 2 ? NaN : 0); },
     asin:  v => Math.asin(v) / deg,
     acos:  v => Math.acos(v) / deg,
     atan:  v => Math.atan(v) / deg,
@@ -132,8 +134,27 @@ export function _parseMathExpr(src) {
 }
 
 // ── Bezpečné vyhodnocení matematického výrazu z inputu ──
-/** @param {string} str - text z inputu, např. "123+56", "200/3", "(10+5)*2" */
+/**
+ * Výraz z pole, kam píše člověk. Navíc proti safeEvalMathStrict bere znaky
+ * z mobilní klávesnice a kalkulačky (× ÷ − π) a domyšlené násobení jako
+ * kalkulačka: 2(3+4), (1+1)(2), 2pi, 2sqrt(9), (2)3. Vědecký zápis 1e5 zůstává.
+ * @param {string} str - text z inputu, např. "123+56", "200/3", "(10+5)*2"
+ */
 export function safeEvalMath(str) {
+  if (typeof str !== 'string') str = String(str ?? '');
+  str = str.replace(/π/g, 'pi').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-')
+    .replace(/,/g, '.')
+    .replace(/([\d.]|\))\s*(?=\(|(?![eE][+\-\d])[a-zA-Z])/g, '$1*')
+    .replace(/\)\s*(?=[\d.])/g, ')*');
+  return safeEvalMathStrict(str);
+}
+
+/**
+ * Výraz bez domyšleného násobení a zvláštních znaků – pro G-kód, kde je
+ * „X=2R1" chyba syntaxe a editor ji má označit, ne spočítat.
+ * @param {string} str
+ */
+export function safeEvalMathStrict(str) {
   if (typeof str !== 'string') str = String(str ?? '');
   str = str.trim().replace(/,/g, '.');
   if (str === '') return NaN;

@@ -196,11 +196,14 @@ export function openCalculator() {
   getMeta('calcHistory').then(h => {
     // Okno se mohlo mezitím zavřít — do zavřeného už nic nevykreslovat.
     if (!overlay.isConnected) return;
-    if (Array.isArray(h)) { history = h; renderHistory(); }
+    // Výpočty udělané před načtením historie nezahodit – připojit za uloženou
+    if (Array.isArray(h)) { history = [...h, ...history].slice(-50); renderHistory(); }
   });
 
   function updateDisplay(text) {
-    display.value = text || "0";
+    // Prázdné pole (s placeholderem „0"), ne text „0" – jinak by psaní
+    // z klávesnice za ním dalo „0(2+3)" = 0.
+    display.value = text || "";
     display.classList.remove("calc-display-error");
     fitDisplayFont();
     // Kurzor/pohled na konec – u dlouhých výrazů je vidět to, co se právě píše
@@ -322,10 +325,13 @@ export function openCalculator() {
 
   // Funkce se vkládá do výrazu (sin( … ), ne na celý výsledek – jako v Boně.
   // Po „=" začne nový příklad; x² připíše ^2 (na prázdném displeji k ANS).
+  // Záporné číslo jako základ mocniny do závorky: -3 → x² má dát 9, ne -(3²).
+  function asBase(v) { return /^-[\d.e+-]+$/.test(v) ? "(" + v + ")" : v; }
+
   function handleFn(fn) {
     if (fn === "pow") {
-      if (justEvaluated) justEvaluated = false;
-      if (!expr) expr = String(lastAnswer);
+      if (justEvaluated) { justEvaluated = false; expr = asBase(expr); }
+      if (!expr) expr = asBase(String(lastAnswer));
       if (!endsWithValue(expr)) return;
       expr += "^2";
       updateDisplay(expr);
@@ -334,8 +340,15 @@ export function openCalculator() {
     appendValue(fn + "(");
   }
 
+  // Hodnota k vložení: výsledek rozepsaného výrazu („2+3" → 5), jinak text displeje
+  function resultValue() {
+    if (justEvaluated || /^\s*-?[\d.]*\s*$/.test(expr)) return display.value;
+    const r = safeEval(expr);
+    return r === null ? display.value : String(roundResult(r));
+  }
+
   function doEval() {
-    if (!expr.trim()) return;
+    if (!expr.trim() || justEvaluated) return;   // opakované „=" nepřidává do historie duplikát
     const open = (expr.match(/\(/g) || []).length - (expr.match(/\)/g) || []).length;
     const displayExpr = formatExpr(expr + ")".repeat(Math.max(0, open)));   // doplněné závorky i v historii
     const r = safeEval(expr);
@@ -355,30 +368,24 @@ export function openCalculator() {
       e.stopPropagation();
       const val = btn.dataset.val;
       switch (val) {
-        case "C":    expr = ""; justEvaluated = false; updateDisplay("0"); updateExprDisplay(""); break;
+        case "C":    expr = ""; justEvaluated = false; updateDisplay(""); updateExprDisplay(""); break;
         case "CE":   expr = expr.slice(0, -1); justEvaluated = false; updateDisplay(expr); break;
         case "=":    doEval(); break;
         case "copy": {
           const v = display.value;
+          if (!v) { showToast("Není co kopírovat"); break; }
           writeClipboard(v).then(() => showToast("Zkopírováno: " + v)).catch(() => showToast('Kopírování se nepovedlo'));
           setCalcClipboardValue(v);
           break;
         }
         case "paste": {
-          const v = display.value;
+          const v = resultValue();
           if (v === null || v === undefined || v === "") { showToast("Není co vložit"); break; }
           const target = _lastFocusedInput;
           if (target && document.body.contains(target) && !target.disabled && !target.readOnly
               && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')
               && !overlay.contains(target)) {
-            const start = target.selectionStart || 0;
-            const end = target.selectionEnd || 0;
-            const before = target.value.substring(0, start);
-            const after = target.value.substring(end);
-            target.value = before + v + after;
-            target.selectionStart = target.selectionEnd = start + String(v).length;
-            target.dispatchEvent(new Event("input", { bubbles: true }));
-            target.focus();
+            insertIntoField(target, v);
             showToast("Vloženo: " + v);
             overlay.remove();
           } else {
@@ -400,14 +407,19 @@ export function openCalculator() {
           if (endsWithValue(expr) && !expr.endsWith("%")) { expr += "%"; justEvaluated = false; updateDisplay(expr); }
           break;
         case "+": case "-": case "*": case "/": case "^": {
-          justEvaluated = false; // operátor pokračuje s výsledkem
+          // operátor pokračuje s výsledkem; záporný výsledek pod mocninou do závorky
+          if (justEvaluated && val === "^") expr = asBase(expr);
+          justEvaluated = false;
           const last = expr.slice(-1);
           if ("+-*/^".includes(last) && last !== "") {
-            // Dva operátory za sebou → nahradit; výjimka „*-" / „/-" (záporné číslo)
-            if (val === "-" && (last === "*" || last === "/")) expr += val;
+            // Dva operátory za sebou → nahradit; výjimka „*-" / „/-" / „^-" (záporné číslo)
+            if (val === "-" && (last === "*" || last === "/" || last === "^")) expr += val;
             else expr = expr.replace(/[+\-*/^]+$/, "") + val;
+          } else if (last === "(" && val !== "-") {
+            break;                                // „(*" nedává smysl
           } else if (expr === "" && val !== "-") {
-            expr = String(lastAnswer) + val; // operátor na prázdném displeji → navázat na ANS
+            // operátor na prázdném displeji → navázat na ANS
+            expr = (val === "^" ? asBase(String(lastAnswer)) : String(lastAnswer)) + val;
           } else {
             expr += val;
           }
@@ -447,7 +459,7 @@ export function openCalculator() {
   });
   display.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); doEval(); }
-    if (e.key === "Escape") { expr = ""; justEvaluated = false; updateDisplay("0"); updateExprDisplay(""); }
+    if (e.key === "Escape") { expr = ""; justEvaluated = false; updateDisplay(""); updateExprDisplay(""); }
     e.stopPropagation();
   });
 }
@@ -457,6 +469,27 @@ export function getCalcLastResult() { return _calcLastResult; }
 
 // Track last focused input so clipboard/calc paste can target it
 let _lastFocusedInput = null;
+
+/**
+ * Vloží hodnotu do pole na pozici kurzoru. Pole type="number" (a další bez
+ * výběru textu) selectionStart nemají a jeho nastavení hází výjimku – tam
+ * se hodnota nahradí celá (dřív vzniklo „5"+„12" = „512" a input se neodpálil).
+ * @param {HTMLInputElement|HTMLTextAreaElement} target
+ * @param {string|number} v
+ */
+function insertIntoField(target, v) {
+  const s = String(v);
+  let start = null, end = null;
+  try { start = target.selectionStart; end = target.selectionEnd; } catch { /* bez výběru */ }
+  if (start == null || end == null) {
+    target.value = s;
+  } else {
+    target.value = target.value.substring(0, start) + s + target.value.substring(end);
+    try { target.selectionStart = target.selectionEnd = start + s.length; } catch { /* bez výběru */ }
+  }
+  target.dispatchEvent(new Event("input", { bubbles: true }));
+  target.focus();
+}
 
 /** Tlačítka kalkulačky a schránky na plátně + sledování posledního pole (při načtení). */
 export function initCalcButtons() {
@@ -512,14 +545,7 @@ export function initCalcButtons() {
     const target = _lastFocusedInput;
     if (target && document.body.contains(target) && !target.disabled && !target.readOnly
         && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-      const start = target.selectionStart || 0;
-      const end = target.selectionEnd || 0;
-      const before = target.value.substring(0, start);
-      const after = target.value.substring(end);
-      target.value = before + v + after;
-      target.selectionStart = target.selectionEnd = start + String(v).length;
-      target.dispatchEvent(new Event("input", { bubbles: true }));
-      target.focus();
+      insertIntoField(target, v);
       showToast("Vloženo: " + v);
     } else {
       writeClipboard(String(v)).then(() => showToast("Zkopírováno do schránky: " + v)).catch(() => showToast('Kopírování se nepovedlo'));

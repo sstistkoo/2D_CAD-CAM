@@ -32,7 +32,9 @@ export function isMathField(el) {
   if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
   if (el.dataset?.noMath != null) return false;
   if (el.type === 'number') return true;
-  return el.type === 'text' && el.getAttribute('inputmode') === 'decimal';
+  // „numeric" = celé číslo (počet kopií) – výraz 2*3 tam patří taky
+  const im = el.getAttribute('inputmode');
+  return el.type === 'text' && (im === 'decimal' || im === 'numeric');
 }
 
 /**
@@ -53,9 +55,10 @@ export function evalMathField(el) {
 }
 
 // ── type="number" ↔ text po dobu psaní (jen dotyk) ──
-function numberToText(el) {
-  if (el.type !== 'number' || !isTouch()) return;
+function numberToText(el, force = false) {
+  if (el.type !== 'number' || (!force && !isTouch())) return;
   el.dataset.mkbNum = el.getAttribute('inputmode') ?? '';
+  el.dataset.mkbOrig = el.value;
   el.type = 'text';
   el.setAttribute('inputmode', 'decimal');
 }
@@ -65,6 +68,14 @@ function textToNumber(el) {
   // Číselné pole čárku nebere (hodnota by se smazala) – desetinná čárka → tečka
   if (/^\s*[-+]?\d*,\d+\s*$/.test(el.value)) {
     el.value = el.value.trim().replace(',', '.');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  // Nedopsaný / chybný výraz („50/") by číselné pole tiše smazalo a obsluha
+  // by přečetla 0 – vrátit hodnotu, která tam byla před psaním.
+  const orig = el.dataset.mkbOrig ?? '';
+  delete el.dataset.mkbOrig;
+  if (el.value.trim() !== '' && !/^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i.test(el.value)) {
+    el.value = orig;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
   const im = el.dataset.mkbNum;
@@ -178,8 +189,39 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     if (el.dataset.mkbNum != null) textToNumber(el); else evalMathField(el);
   }, true);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && isMathField(e.target)) evalMathField(e.target);
+    const el = e.target;
+    if (e.key === 'Enter' && isMathField(el)) evalMathField(el);
+    if (desktopOperator(e)) {
+      e.preventDefault();
+      numberToText(el, true);
+      if (e.key === '(' && selectedAll.has(el)) el.value = '';   // „(" začíná nový výraz
+      const len = el.value.length;
+      el.setSelectionRange(len, len);
+      typeInto(el, e.key);
+    }
   }, true);
+  // Počítač: pole type="number" znaky / * ( ) vůbec nevezme a z „50+2" udělá
+  // prázdnou hodnotu (obsluha pak přečte 0). Při prvním znaménku se proto pole
+  // přepne na text (do té doby fungují šipky a spin tlačítka), po opuštění se
+  // výraz spočítá a pole je zase číselné. „+"/„−" po příchodu Tabem (číslo je
+  // celé označené) nechává prohlížeči – přepíše ho (záporná hodnota).
+  const selectedAll = new WeakSet();
+  let pointerTarget = null;
+  document.addEventListener('pointerdown', (e) => { pointerTarget = e.target; }, true);
+  document.addEventListener('focusin', (e) => {
+    if (e.target === pointerTarget) selectedAll.delete(e.target); else selectedAll.add(e.target);
+    pointerTarget = null;
+  });
+  document.addEventListener('input', (e) => { selectedAll.delete(e.target); }, true);
+  /** @param {KeyboardEvent} e */
+  function desktopOperator(e) {
+    const el = /** @type {HTMLInputElement} */ (e.target);
+    if (el?.tagName !== 'INPUT' || el.type !== 'number' || !isMathField(el)) return false;
+    if (e.ctrlKey || e.metaKey || e.altKey || !'+-*/()^'.includes(e.key) || e.key.length !== 1) return false;
+    if (el.validity?.badInput) return false;              // rozepsané „1e" by se ztratilo
+    if ((e.key === '+' || e.key === '-') && (selectedAll.has(el) || el.value === '')) return false;
+    return true;
+  }
 
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   const replace = () => { place(); if (bar && !bar.hidden) setViewportBottomReserve(reserved); };

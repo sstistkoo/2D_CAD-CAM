@@ -38,7 +38,7 @@ function procenta(x) {
 export function prepCalcExpr(v) {
   let x = String(v).replace(/π/g, 'pi').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/')
     .replace(/,/g, '.').replace(/\s+/g, '');
-  x = x.replace(/(\d+(?:\.\d*)?)e([+-]?\d+)/gi, '($1*10^($2))');
+  x = x.replace(/(\d+(?:\.\d*)?|\.\d+)e([+-]?\d+)/gi, '($1*10^($2))');   // i .5e3
   x = x.replace(reKrat1, '$1*').replace(reKrat2, '$1*');
   x = procenta(x);                                                       // 200+10% = 220
   x = x.replace(/(\d+(?:\.\d*)?|\.\d+)%/g, '($1/100)').replace(/%/g, '/100'); // 200÷10% = 2000

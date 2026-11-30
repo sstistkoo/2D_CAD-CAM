@@ -22,5 +22,16 @@ describe('výraz kalkulačky (jako v Boně)', () => {
     expect(evalCalcExpr('')).toBe(null);
     expect(evalCalcExpr('2+')).toBe(null);
     expect(prepCalcExpr('2asin(1')).toBe('2*asin(1)');
+    expect(evalCalcExpr('.5e3')).toBe(500);
+  });
+
+  it('goniometrie na násobcích 90° přesně, tan(90) = chyba', () => {
+    expect(evalCalcExpr('sin(180)')).toBe(0);
+    expect(evalCalcExpr('cos(90)')).toBe(0);
+    expect(evalCalcExpr('cos(-180)')).toBe(-1);
+    expect(evalCalcExpr('sin(270)')).toBe(-1);
+    expect(evalCalcExpr('tan(180)')).toBe(0);
+    expect(evalCalcExpr('tan(90)')).toBe(null);
+    expect(evalCalcExpr('tan(45)')).toBeCloseTo(1, 12);
   });
 });
