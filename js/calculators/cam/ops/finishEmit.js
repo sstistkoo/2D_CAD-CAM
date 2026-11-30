@@ -18,6 +18,7 @@
 // nevrací: za dokončováním už ho nikdo nečte.
 
 import { StockModel, polyArea, polyDifference, polyOffset, toolSweep } from '../../../geom/geomCore.js';
+import { makeFinCap22 } from './finishCap22.js';
 import { segEndPoint, segStartPoint, stockClearances } from '../camMath.js';
 import { getInsert } from '../inserts/index.js';
 import { holderWorldLoop } from '../collisionValidator.js';
@@ -206,7 +207,16 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
   // MÁ (proto vzniká), ale nejvýš o jednu hloubku třísky — nad ní už to
   // není dokončování, ale hrubování do neobrobené oblasti, a ta patří
   // druhému upnutí/nástroji.
-  const finMaxCut = Math.abs(parseFloat(prms.depthOfCut) || 0) || 1;
+  const finApCut = Math.abs(parseFloat(prms.depthOfCut) || 0) || 1;
+  // PRAVIDLO 22 (uživatel 30. 11. 2026, přepínač `finishCapAllowance`):
+  // dokončování ubere v průměru nejvýš 2× přídavek (aspoň 0,5 mm; +0,2 jako
+  // v kontrole P22). Měří se PLOCHOU (ops/finishCap22.js), ne sloupcem —
+  // sloupec hlídá místní maximum a se stropem 0,7 mm vynechával úseky, které
+  // pravidlo splňují (+19 zbytků na dílech cik cak). Sloupcový strop zůstává ap.
+  const finAllow = Math.max(parseFloat(prms.allowanceX) || 0, parseFloat(prms.allowanceZ) || 0)
+    + (parseFloat(prms.finishAllowance) || 0);
+  const finCap22 = prms.finishCapAllowance ? Math.min(finApCut, Math.max(2 * finAllow, 0.5) + 0.2) : null;
+  const finMaxCut = finApCut;
   // Strop záběru NÁJEZDOVÉ RAMPY je jiný: ta má do plochy jen jemně
   // dosednout, takže smí ukrojit pouze přídavkovou slupku, kterou
   // dokončování stejně sundává. Kdyby platil strop rovného průměru,
@@ -472,7 +482,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
   // takového konce pak musí ven skrz materiál posuvem.
   // Úsek se proto uřízne tam, kde materiál překročí hloubku třísky (ap):
   // dokončí se to, co je připravené, zbytek patří další operaci.
-  const finDeepCut = (s) => {
+  const finSegSamples = (s) => {
     const pts = [], N = s.type === 'line'
       ? Math.max(2, Math.ceil(Math.hypot(s.p2.x - s.p1.x, s.p2.z - s.p1.z) / 0.5))
       : 24;
@@ -487,6 +497,10 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
         pts.push({ t, x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r });
       }
     }
+    return pts;
+  };
+  const finDeepCut = (s) => {
+    const pts = finSegSamples(s);
     for (const p of pts) {
       const top = residualTopXAtZ(p.z);
       if (top !== null && top > p.x - finTipR + finMaxCut) return p;
@@ -496,14 +510,31 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
   if (rapidStock) {
     const kept = [];
     let breakNext = false, finDeepTrimmed = 0;
+    const finDeepZones = [];
+    // Pravidlo 22: průměrná tloušťka úseku plochou (materiál před nosem), viz ops/finishCap22.js.
+    const cap22 = finCap22 !== null
+      ? makeFinCap22({ rapidStock, rapidFoot, partLoop: offsetSilhouetteLoop(calc.contourSegments), cap: finCap22 })
+      : null;
     for (const seg of finPath) {
       if (seg.isDegenerate) continue;
-      const hit = finDeepCut(seg);
+      let hit = finDeepCut(seg);
+      let zone22 = null;
+      if (!hit && cap22) {
+        const pts = finSegSamples(seg);
+        // Roh čela u osy (výjimka) se plochou neměří.
+        if (pts.every(p => p.x > 1) && cap22.over(pts)) {
+          hit = { ...pts[Math.floor(pts.length / 2)], t: 0 };
+          // Zóna = celý vynechaný úsek (vynechá se celý, t = 0).
+          const zs = pts.map(p => p.z), xs = pts.map(p => p.x);
+          zone22 = { zLo: Math.min(...zs), zHi: Math.max(...zs), x: Math.min(...xs) - finTipR };
+        } else cap22.take(pts);
+      }
       const out = { ...seg };
       if (breakNext) { out.chainBreak = true; breakNext = false; }
       if (!hit) { kept.push(out); continue; }
       finDeepTrimmed++;
       breakNext = true;
+      finDeepZones.push(zone22 || { zLo: hit.z - 1, zHi: hit.z + 1, x: hit.x - finTipR });
       // Oblouk se nepůlí (pravidlo „celý, nebo vůbec"), přímka se zkrátí
       // na poslední místo, kde je tříska ještě v mezích.
       if (seg.type !== 'line' || hit.t < 1e-6) continue;
@@ -516,7 +547,9 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     if (finDeepTrimmed > 0) {
       dropStubChains(kept, offsetSilhouetteLoop(calc.contourSegments), prms);
       finPath = kept;
-      S.genNotes.push({ type: 'warning', msg: `Dokončování: ${finDeepTrimmed} úsek(ů) zkráceno/vynecháno — hrubování tam nechalo víc materiálu než hloubku třísky (ap ${finMaxCut} mm), dokončovací nůž by ho bral naráz. Dohrubujte to (jiné upnutí/nástroj) a pusťte dokončování znovu.` });
+      S.genNotes.push(finCap22 !== null
+        ? { type: 'warning', zones: finDeepZones, msg: `Dokončování (pravidlo 22): ${finDeepTrimmed} úsek(ů) zkráceno/vynecháno — hrubování tam nechalo víc než 2× přídavek (strop ${finCap22.toFixed(2)} mm). Dohrubujte to (jiné upnutí/nástroj) a pusťte dokončování znovu.` }
+        : { type: 'warning', msg: `Dokončování: ${finDeepTrimmed} úsek(ů) zkráceno/vynecháno — hrubování tam nechalo víc materiálu než hloubku třísky (ap ${finMaxCut} mm), dokončovací nůž by ho bral naráz. Dohrubujte to (jiné upnutí/nástroj) a pusťte dokončování znovu.` });
     }
   }
   // ── ŘETĚZ NEZAČÍNÁ VE ZBYTKU (30. 9. 2026) ─────────────────────────────
@@ -556,10 +589,23 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       }
       return false;
     };
+    // Pravidlo 22: nájezd na začátek řetězu bere i BOKEM nosu — zbytek, který
+    // stojí hned vedle (vynechaný úsek), sloupec pod středem nevidí. Měří se
+    // plochou svislý nájezd z přibližovacího bodu (finishApproachDx, ops/finishCap22.js).
+    const cap22Start = finCap22 !== null
+      ? makeFinCap22({ rapidStock, rapidFoot, partLoop: offsetSilhouetteLoop(calc.contourSegments), cap: finCap22 })
+      : null;
+    const approachL = finishApproachDx;
+    const zones22 = [];
     const deepAt = (x, z) => {
       if (noseInPart(x, z)) return true;
       const top = residualTopXAtZ(z);
-      return top !== null && top > x - finTipR + startCut;
+      if (top !== null && top > x - finTipR + startCut) return true;
+      if (cap22Start && x > 1 && cap22Start.over([{ x: x + approachL, z }, { x, z }])) {
+        zones22.push({ zLo: z - 1, zHi: z + 1, x: x - finTipR });
+        return true;
+      }
+      return false;
     };
     const kept = [];
     let atStart = true, finStartTrimmed = 0;
@@ -591,6 +637,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       dropStubChains(kept, offsetSilhouetteLoop(calc.contourSegments), prms);
       finPath = kept;
       S.genNotes.push({ type: 'warning', msg: `Dokončování: ${finStartTrimmed} řetěz(ů) začíná dál — na původním začátku stojí po hrubování víc než přídavek (klín, kam se nevejde držák) a nájezd by se do něj zanořil kolmo.` });
+      if (zones22.length) S.genNotes.push({ type: 'warning', zones: zones22, msg: `Dokončování (pravidlo 22): nájezd na začátek řetězu by vzal víc než 2× přídavek (strop ${finCap22.toFixed(2)} mm) — začátek posunut, zbytek vynechán. Dohrubujte ho a pusťte dokončování znovu.` });
     }
   }
   const finSegs = finPath.filter(s => !s.isDegenerate);

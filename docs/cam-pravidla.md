@@ -714,6 +714,36 @@ smykadla. Všechna pravidla platí v prohozeném světě (x' = z, z' = x).**
   `scripts/cam_rules_check.mjs` měří karusel po X v prohozených osách
   (od 11. 11. 2026; „Z…" v jeho hlášení = poloměr).
 
+## Pravidlo 22 — Dokončování ubírá nejvýš 2× přídavek ✅ schváleno
+
+**Dokončovací pohyb ubere nejvýš dvojnásobek přídavku (Přídavek X/Z + Přídavek
+na hotovo, nejméně 0,5 mm). Kde hrubování nechalo víc, dobere se zbytek před
+dokončováním hrubovacím nožem po vrstvách do ap. Co hrubovací nůž nedosáhne
+(držák, úhel zanoření), dokončování vynechá a aplikace to nahlásí se zónou.**
+
+- Schválil uživatel 30. 11. 2026. Dřív dokončování projelo zbytek až do
+  tloušťky ap (`finDeepCut` v `cam/ops/finishEmit.js`, měří jen sloupec pod
+  středem nosu). Změřeno 30. 11. na 43 dílech s dokončováním: pravidlo dnes
+  porušují 2 nájezdy na karuselu cik cak (carousel-zigzag-center-range `N5580`
+  1,58 mm, carousel-zigzag-center-wedge `N4430` 0,78 mm při stropu 0,7).
+- **Výjimka — roh čela u osy:** dokončení čela do X0 bere roh, který
+  hrubování u osy nechalo (part-1 `N2320`, part-4 `N2780`); kontrola ho vede
+  zvlášť jako „roh čela u osy".
+- Ověřitelná podmínka: průměrná tloušťka dokončovacího pohybu ≤ 2× přídavek
+  (nejméně 0,5 mm) + 0,2. Průměrná tloušťka = úběr ÷ (délka pohybu + šířka
+  stopy nástroje napříč pohybem). Šířka stopy je ve jmenovateli kvůli krátkým
+  pohybům: nájezd kulaté R10 dlouhý 2,8 mm sebere přídavek celou šířkou nosu
+  a „úběr ÷ délka" by z 0,5 mm udělal 5 mm. Měří `chipThickness`
+  (`cam/ops/finishCap22.js`), totéž čte kontrola P22 v
+  `scripts/cam_rules_check.mjs`.
+- Generátor: přepínač „Dokončení jen do 2× přídavku" (`finishCapAllowance`,
+  výchozí vypnuto) — úsek nebo začátek řetězu, který by vzal víc, dokončování
+  vynechá a nahlásí se zónou (carousel-zigzag-center-wedge: P22 1 → 0, zbytek
+  4,7 mm ohlášený). Měří se plochou jako v kontrole; sloupcový strop zůstává ap
+  (se stropem 0,7 mm ve sloupci se vynechávaly i úseky, které pravidlo splňují).
+  Dlouhý nájezd z bezpečné polohy (karusel `N5580 G1 Z196`) zatím hlídaný není.
+- **Zatím není:** dobrání zbytku hrubovacím nožem před dokončováním (další krok).
+
 ---
 
 ## Baseline porušení (brána v testech)

@@ -224,6 +224,9 @@ export function _defaultCamParams() {
     noStepRoughing: false,
     // Stejné chování i pro čelní (X) hrubování.
     noStepRoughingFace: false,
+    // Pravidlo 22 (30. 11. 2026): dokončování ubere nejvýš 2× přídavek; silnější
+    // zbytek vynechá a nahlásí se zónou (ops/finishEmit.js `finDeepCut`).
+    finishCapAllowance: false,
     wallPlunge: false,   // kulatá: kolmo u strmé stěny (camMath.js wallPlungeOn), přepínač v panelu
     // Hlídání držáku podle POŘADÍ obrábění (docs/cam-order-aware-holder.md).
     // Vjezd kapsového zákroku se posuzuje proti ZBYTKU, který v tu chvíli

@@ -27,6 +27,7 @@
 //   P8  úsek hlouběji než vrch nehotového úseku vpravo       (scripts/lib/camRuleOrder.mjs)
 //   P4  vrstva končí uprostřed materiálu — hned za koncem průchodu
 //                              stojí materiál téže vrstvy a nebrání tomu díl
+//   P22 dokončení bere víc než 2× přídavek — úběr ÷ (délka + šířka stopy) dokončovacího pohybu
 // P1 (úseky) se z G-kódu ověřit nedá — hlídá ho test `cam-region-guide-split`.
 //
 // Parametry se berou jako v aplikaci (bez klíčů, které vlastní kód — Bp X500
@@ -61,6 +62,7 @@ const { stripCodeOwnedParams } = await imp('js/calculators/cam/camDefaults.js');
 const { makePassHelpers } = await imp('js/calculators/cam/passHelpers.js');
 const { polyOffset, pointInLoop, polyUnion, polyArea, polyIntersect } = await imp('js/geom/geomCore.js');
 const { makeOrderChecks } = await imp('scripts/lib/camRuleOrder.mjs');
+const { chipThickness } = await imp('js/calculators/cam/ops/finishCap22.js');
 const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
 
 // ── Tolerance (jedna místo, ať je vidět, s čím se měří) ──────────────
@@ -355,7 +357,7 @@ async function check(file) {
       cutsFullWidth: partingOk, offsetXAt, dir, topAt, topXOnLoop, pointInLoop, finalLoops, sp,
       zigzag: P.roughingStrategy === 'zigzag', noseR: parseFloat(P.toolRadius) || 0 });
   let afterRapid = true;
-  const found = { chip: [], air: [], plunge: [], endMid: [], thin: [] };
+  const found = { chip: [], air: [], plunge: [], endMid: [], thin: [], fin22: [] };
   const thinCand = [];
   const pendingEnd = [];
   const layerEnds = [];   // konce vrstev (P4 schod podle úhlu zanoření)
@@ -600,6 +602,17 @@ async function check(file) {
       // dráhy (holder-* díly, audit 23. 11. 2026).
       const finishNoAllow = finishLine && allow < 0.05;
       if (len > AIR_MIN_LEN && Math.max(cut, cutPlan) < AIR_CUT_PER_MM * len && !finishNoAllow) found.air.push({ i, v: len });
+      // P22 — dokončování ubere nejvýš 2× přídavek (nejméně 0,5 mm) + 0,2
+      // (uživatel 30. 11. 2026). Průměrná tloušťka = úběr ÷ (délka + šířka stopy
+      // nástroje napříč pohybem) — `chipThickness` sdílený s generátorem
+      // (cam/ops/finishCap22.js). Výjimka: roh čela u osy — pohyb, který jde k ose (X ≤ 1 mm
+      // ve skutečných osách), dobírá roh, který hrubování u osy nechalo.
+      if (finishLine && len > 1 && cut > 0.05) {
+        const lim22 = Math.max(2 * allow, 0.5) + 0.2;
+        const toAxis = Math.min(spR[i - 1].x, spR[i].x) <= 1;
+        const th22 = chipThickness(cut, [spR[i - 1], spR[i]], airFp);
+        if (th22 > lim22 && !toAxis) found.fin22.push({ i, v: th22, lim: lim22 });
+      }
       // P5 — ÚVODNÍ POSUV VZDUCHEM (audit 27. 11. 2026): posuv hned po
       // rychloposuvu, který jede víc než 3 mm, než se stopa nástroje dotkne
       // materiálu (skutečného ani plánovacího). Průměr úběru na celý pohyb ho
@@ -1070,7 +1083,8 @@ async function check(file) {
   // zóna proto nese rozsah X (`xLo/xHi`) — páruje se podle něj (sjednocení
   // zón, jejichž pás Z zasahuje do výšky zbytku), pás Z jen ověří polohu.
   const warnZones = [];
-  for (const e of r.errors || []) {
+  // + hlášení z EMISE (dokončování, pravidlo 22) — leží v `S.genNotes`, ne v `errors`.
+  for (const e of [...(r.errors || []), ...((r.S && r.S.genNotes) || [])]) {
     if (!e || typeof e !== 'object' || !Array.isArray(e.zones)) continue;
     const tag = /držák/i.test(e.msg) ? 'držák' : /^Hlídání (destičky|upichováku)/.test(e.msg) ? 'destička'
       : /rampa|vjezd|zanoř/i.test(e.msg) ? 'bez vjezdu' : 'vynecháno';
@@ -1160,7 +1174,8 @@ function report(c) {
   row('P7 vrstva přes hrb vcelku až na konec', F.humpBreak, (q) => `${c.N(q.i)}: vrstva X${q.x.toFixed(3)} se na hrbu Z${Math.min(q.h0, q.h1).toFixed(1)}…${Math.max(q.h0, q.h1).toFixed(1)} (vrchol X${q.top.toFixed(2)}) přerušila   | ${c.txt(q.i)}`);
   row('P8 pořadí úseků', c.order.found.order, (q) => `${c.N(q.i)}: úsek Z${q.A.zLo.toFixed(1)}…${q.A.zHi.toFixed(1)} jde pod vrch úseku Z${q.B.zLo.toFixed(1)}…${q.B.zHi.toFixed(1)} (${q.B.top.toFixed(1)}), ten ještě není hotový   | ${c.txt(q.i)}`);
   row('P4 vrstva končí uprostřed materiálu', F.endMid, (q) => `${c.N(q.i)}: za koncem ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
-  const sum = c.coll.length + F.chip.length + F.thin.length + c.floors.length + F.air.length + F.plunge.length + F.endMid.length + c.order.found.hump.length + c.order.found.order.length + F.humpBreak.length;
+  row('P22 dokončení bere víc než 2× přídavek', F.fin22, (q) => `${c.N(q.i)}: ⌀ ${q.v.toFixed(2)} mm (smí ${q.lim.toFixed(2)})   | ${c.txt(q.i)}`);
+  const sum = c.coll.length + F.chip.length + F.thin.length + c.floors.length + F.air.length + F.plunge.length + F.endMid.length + c.order.found.hump.length + c.order.found.order.length + F.humpBreak.length + F.fin22.length;
   return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: c.floors.filter(q => q.maxPL <= TOL_FLOOR).length,
     warned: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.warn).length,
     faceStair: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && q.faceStair).length,

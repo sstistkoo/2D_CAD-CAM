@@ -27,6 +27,11 @@ export function attachParamsEventsMachining({ tabBody, S, renderTab, applyChange
     S.params.doFinishing = finCb.checked;
     applyChange();
   });
+  const finCapCb = tabBody.querySelector('#cam-sim-fincap');
+  if (finCapCb) finCapCb.addEventListener('change', () => {
+    S.params.finishCapAllowance = finCapCb.checked;
+    applyChange();
+  });
   const finOnlyCb = tabBody.querySelector('#cam-sim-finonly');
   if (finOnlyCb) finOnlyCb.addEventListener('change', () => {
     S.params.finishOnly = finOnlyCb.checked;
