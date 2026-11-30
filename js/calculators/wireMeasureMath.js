@@ -70,6 +70,18 @@ export function threadWireM(d2, P, angleDeg, dw) {
   return d2 + dw * (1 + 1 / Math.sin(h)) - (P / 2) / Math.tan(h);
 }
 
+/**
+ * Korekce míry M na úhel stoupání λ (Buckingham, zjednodušeně – Machinery's
+ * Handbook): ΔM = ½·d_w·tan²λ·cos(α/2)·cot(α/2), tan λ = zdvih / (π·d₂).
+ * Metrické závity ~1–2 µm, Tr 20×4 ~19 µm, vícechodé víc. Přičítá se k M.
+ * @param {number} lead - zdvih (u jednochodého = P)
+ */
+export function leadCorrection(d2, lead, angleDeg, dw) {
+  if (!(d2 > 0) || !(lead > 0) || !(dw > 0) || !(angleDeg > 0 && angleDeg < 180)) return 0;
+  const h = rad(angleDeg / 2), t = lead / (Math.PI * d2);
+  return 0.5 * dw * t * t * Math.cos(h) / Math.tan(h);
+}
+
 /** Střední průměr z naměřené míry M (obrácený výpočet). */
 export function threadD2FromM(M, P, angleDeg, dw) {
   if (!(M > 0) || !(P > 0) || !(dw > 0) || !(angleDeg > 0 && angleDeg < 180)) return NaN;

@@ -7,7 +7,7 @@
 import { showToast } from '../state.js';
 import { makeOverlay } from '../dialogFactory.js';
 import {
-  THREAD_TYPES, bestWire, nearestWire, wireRange, pickWire, threadWireM, threadD2FromM,
+  THREAD_TYPES, bestWire, nearestWire, wireRange, pickWire, threadWireM, threadD2FromM, leadCorrection,
   taperFromRollers, rollersForTaper, dovetailM, dovetailWidth,
 } from './wireMeasureMath.js';
 import {
@@ -76,7 +76,7 @@ export function openWireMeasureCalc() {
 
   const NOTES = {
     thread: 'Dva drátky do sousedních drážek na jedné straně, jeden na druhé; M přes vnější strany drátků. ' +
-      'Optimální drátek se dotýká boků na středním průměru. Korekce na úhel stoupání je zanedbaná. ' +
+      'Optimální drátek se dotýká boků na středním průměru. Korekce na úhel stoupání (Buckingham) je v M započtená pro jednochodý závit. ' +
       'UN: d i P v mm (d = palce × 25,4, P = 25,4 / TPI – jde zadat i výrazem).',
     taper: 'Kužel stojí na rovinné desce; dva válečky na desce → M1, pak na stejných měrkách výšky h → M2. ' +
       'Kužel může stát na menším i větším průměru (pozná se z M2 > M1 / M2 < M1).',
@@ -121,14 +121,16 @@ export function openWireMeasureCalc() {
     const pick = range ? pickWire(P, angle, crestDepth) : { dw: nearestWire(bestWire(P, angle)), fromSet: true, opt: bestWire(P, angle) };
     const opt = pick.opt;
     const dw = dwIn ?? pick.dw;
-    const M = threadWireM(d2, P, angle, dw);
+    const corr = leadCorrection(d2, P, angle, dw);             // jednochodý: zdvih = P
+    const M = threadWireM(d2, P, angle, dw) + corr;
     f.tW.placeholder = pick.fromSet ? 'sada ' + fmt(pick.dw) + ' (opt. ' + fmt(opt) + ')' : 'opt. ' + fmt(opt);
     drawThread(P, angle, dw);
     const how = dwIn !== null ? '' : pick.fromSet ? ' (ze sady)' : ' (optimum – sada nemá vhodný)';
     let html = outMain('M = ' + fmt(M) + ' mm', 'míra přes drátky d_w ' + fmt(dw) + how) +
       outRow('Střední průměr d₂' + (d2in === null ? ' (jmenovitý)' : ''), fmt(d2) + ' mm') +
       outRow('Optimální drátek', fmt(opt) + ' mm') +
-      (range ? outRow('Použitelné drátky', fmt(range.min) + ' – ' + fmt(range.max) + ' mm') : '');
+      (range ? outRow('Použitelné drátky', fmt(range.min) + ' – ' + fmt(range.max) + ' mm') : '') +
+      (corr >= 0.0005 ? outRow('Korekce na úhel stoupání (v M)', '+' + fmt(corr * 1000, 1) + ' µm (jednochodý; vícechodý víc)') : '');
     if (range && (dw < range.min - 1e-9 || dw > range.max + 1e-9)) {
       html += outWarn('Drátek ' + fmt(dw) + ' je mimo použitelný rozsah – ' + (dw < range.min
         ? 'nevyčnívá nad vrcholy, mikrometr dosedne na závit.' : 'dotkne se hran vrcholů, ne boků.') + ' Míra M neplatí.');
@@ -137,12 +139,12 @@ export function openWireMeasureCalc() {
     if (Min !== null) {
       if (!(Min > 0)) html += outWarn('Neplatná naměřená míra M.');
       else {
-        const d2m = threadD2FromM(Min, P, angle, dw);
+        const d2m = threadD2FromM(Min - corr, P, angle, dw);
         html += outRow('d₂ skutečný (z naměřeného M)', fmt(d2m) + ' mm') +
           outRow('Odchylka d₂', (d2m - d2 >= 0 ? '+' : '') + fmt((d2m - d2) * 1000, 0) + ' µm');
       }
     }
-    html += outFormula('M = d₂ + d_w·(1 + 1/sin(α/2)) − (P/2)·cot(α/2), α = ' + fmt(angle, 2) + '°');
+    html += outFormula('M = d₂ + d_w·(1 + 1/sin(α/2)) − (P/2)·cot(α/2) + ΔM, ΔM = ½·d_w·tan²λ·cos(α/2)·cot(α/2), α = ' + fmt(angle, 2) + '°');
     resultEl.innerHTML = html;
     copyLine = 'Závit ' + (type ? type.id : 'α' + fmt(angle, 2) + '°') + (d ? ' d' + fmt(d) : '') + ' P' + fmt(P) +
       ': d2=' + fmt(d2) + ' dw=' + fmt(dw) + ' M=' + fmt(M);

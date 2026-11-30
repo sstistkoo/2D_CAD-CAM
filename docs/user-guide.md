@@ -2460,7 +2460,9 @@ Přístup: **☰ Nastavení** → **Kalkulačky** nebo přímo z toolbaru.
 - **Drátky/válečky** (Další kalkulačky, ikona profilu závitu s drátky) – měření
   přes drátky a válečky:
   - *Závit – 3 drátky*: metrický ISO, UNC/UNF, Whitworth, Tr nebo vlastní úhel;
-    z d a P (nebo přímo d₂) míra M = d₂ + d_w·(1 + 1/sin(α/2)) − (P/2)·cot(α/2),
+    z d a P (nebo přímo d₂) míra M = d₂ + d_w·(1 + 1/sin(α/2)) − (P/2)·cot(α/2)
+    + korekce na úhel stoupání ½·d_w·tan²λ·cos(α/2)·cot(α/2) (jednochodý; metrický
+    ~2 µm, Tr 20×4 ~19 µm – okno ji ukáže na zvláštním řádku),
     optimální drátek P / (2·cos(α/2)) a použitelný rozsah drátků (drátek musí
     vyčnívat nad vrcholy a dotýkat se boků; metrický 0,505·P až 1,01·P).
     Prázdné pole = nejbližší drátek z běžné sady, ale jen z použitelného

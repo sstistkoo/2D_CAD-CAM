@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  THREAD_TYPES, bestWire, nearestWire, wireRange, pickWire, threadWireM, threadD2FromM,
+  THREAD_TYPES, bestWire, nearestWire, wireRange, pickWire, threadWireM, threadD2FromM, leadCorrection,
   taperFromRollers, rollersForTaper, dovetailM, dovetailWidth,
 } from '../js/calculators/wireMeasureMath.js';
 
@@ -78,5 +78,11 @@ describe('rybina přes válečky', () => {
     for (const internal of [false, true]) {
       expect(dovetailWidth(dovetailM(64, 55, 8, internal), 55, 8, internal)).toBeCloseTo(64, 10);
     }
+  });
+  it('korekce na úhel stoupání (Buckingham): M10×1,5 ~1,8 µm, Tr20×4 ~19 µm', () => {
+    expect(leadCorrection(9.026, 1.5, 60, 0.866) * 1000).toBeCloseTo(1.8, 1);
+    expect(leadCorrection(18, 4, 30, 2.07) * 1000).toBeCloseTo(18.8, 0);
+    expect(leadCorrection(18, 8, 30, 2.07)).toBeCloseTo(4 * leadCorrection(18, 4, 30, 2.07), 12);   // dvouchodý ×4
+    expect(leadCorrection(0, 4, 30, 2)).toBe(0);
   });
 });
