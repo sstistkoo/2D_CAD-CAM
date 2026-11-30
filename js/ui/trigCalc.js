@@ -194,6 +194,7 @@ export function openTrigCalc() {
     if (act && [inpA, inpB, inpC, inpAlpha, inpBeta].includes(act)) { act.blur(); act.focus(); }
   });
 
+  const num = (v) => String(parseFloat(v.toFixed(4)));
   const trigHistoryEl = overlay.querySelector("#trigHistory");
   const trigHistory = [];
 
@@ -201,7 +202,7 @@ export function openTrigCalc() {
     const a = val(inpA), b = val(inpB), c = val(inpC);
     const alpha = val(inpAlpha), beta = val(inpBeta);
     if (!a || !b || !c || !alpha || !beta) return;
-    const entry = `a=${inpA.value}  b=${inpB.value}  c=${inpC.value}  α=${inpAlpha.value}°  β=${inpBeta.value}°  γ=90°`;
+    const entry = `a=${num(a)}  b=${num(b)}  c=${num(c)}  α=${num(alpha)}°  β=${num(beta)}°  γ=90°`;
     if (trigHistory[0] === entry) return; // Kopírovat + Vymazat → jen jeden záznam
     trigHistory.unshift(entry);
     if (trigHistory.length > 10) trigHistory.pop();
@@ -226,12 +227,14 @@ export function openTrigCalc() {
   });
 
   overlay.querySelector(".trig-btn-copy").addEventListener("click", () => {
+    // Hodnoty, ne text polí – výraz „sqrt(2)*50" (klávesnice abc) se zkopíruje jako číslo
     const parts = [];
-    if (val(inpA)) parts.push("a=" + inpA.value);
-    if (val(inpB)) parts.push("b=" + inpB.value);
-    if (val(inpC)) parts.push("c=" + inpC.value);
-    if (val(inpAlpha)) parts.push("α=" + inpAlpha.value + "°");
-    if (val(inpBeta)) parts.push("β=" + inpBeta.value + "°");
+    if (val(inpA)) parts.push("a=" + num(val(inpA)));
+    if (val(inpB)) parts.push("b=" + num(val(inpB)));
+    if (val(inpC)) parts.push("c=" + num(val(inpC)));
+    if (val(inpAlpha)) parts.push("α=" + num(val(inpAlpha)) + "°");
+    if (val(inpBeta)) parts.push("β=" + num(val(inpBeta)) + "°");
+    if (!parts.length) { showToast("Zadejte trojúhelník"); return; }
     parts.push("γ=90°");
     const text = parts.join("  ");
     writeClipboard(text).then(() => showToast("Zkopírováno"), () => showToast("Kopírování se nepovedlo"));

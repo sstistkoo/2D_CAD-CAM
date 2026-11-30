@@ -93,6 +93,17 @@ describe('trigonometrie', () => {
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('a=3  b=4  c=5  α=36.8699°  β=53.1301°  γ=90°');
   });
 
+  it('Kopírovat: výraz v poli se kopíruje jako číslo; prázdný trojúhelník nekopíruje', async () => {
+    await openTrig();
+    q('.trig-btn-copy').click();
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    setField('trigA', 'sqrt(9)');
+    setField('trigB', '2*2');
+    enter('trigA');
+    q('.trig-btn-copy').click();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('a=3  b=4  c=5  α=36.8699°  β=53.1301°  γ=90°');
+  });
+
   it('⤓ Vložit výsledek: bez výsledku hláška; schránka → první prázdné pole; výsledek kalkulačky → vybrané pole', async () => {
     await openTrig();
     q('.trig-btn-paste').click();

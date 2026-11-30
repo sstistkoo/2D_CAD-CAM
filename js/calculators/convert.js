@@ -47,16 +47,16 @@ export function openConvertCalc() {
       '</div>' +
     '</div>' +
     '<div class="conv-section">' +
-      '<div class="conv-label">Drsnost <small>(soustružení ~×6, broušení ~×4)</small></div>' +
+      '<div class="conv-label">Drsnost <small>(soustružení ~×4, frézování ~×5, broušení ~×6)</small></div>' +
       '<div class="conv-row">' +
         '<label class="conv-inp"><input type="number" data-conv="ra" step="any" placeholder="0"><small>Ra</small></label>' +
         '<span class="conv-arrow">\u2194</span>' +
         '<label class="conv-inp"><input type="number" data-conv="rz" step="any" placeholder="0"><small>Rz</small></label>' +
       '</div>' +
       '<div class="conv-row" style="margin-top:4px;gap:6px">' +
-        '<button class="conv-ratio-btn tol-g-btn tol-g-active" data-ratio="4">×4 brus</button>' +
-        '<button class="conv-ratio-btn tol-g-btn" data-ratio="6">×6 soustř.</button>' +
+        '<button class="conv-ratio-btn tol-g-btn tol-g-active" data-ratio="4">×4 soustř.</button>' +
         '<button class="conv-ratio-btn tol-g-btn" data-ratio="5">×5 fréz.</button>' +
+        '<button class="conv-ratio-btn tol-g-btn" data-ratio="6">×6 brus</button>' +
       '</div>' +
     '</div>' +
     '<div class="conv-section">' +
