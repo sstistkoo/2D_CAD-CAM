@@ -18,7 +18,9 @@ export function openWeightCalc() {
         '<select data-id="wMat">' +
           '<option value="7850">Ocel (11 523) \u2013 7850</option>' +
           '<option value="7900">Nerez (17 240) \u2013 7900</option>' +
+          '<option value="7200">Litina \u0161ed\u00E1 \u2013 7200</option>' +
           '<option value="2700">Hlin\u00EDk \u2013 2700</option>' +
+          '<option value="4500">Titan \u2013 4500</option>' +
           '<option value="8500">Mosaz \u2013 8500</option>' +
           '<option value="8960">M\u011B\u010F \u2013 8960</option>' +
           '<option value="8800">Bronz \u2013 8800</option>' +

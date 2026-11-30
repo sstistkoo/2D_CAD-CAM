@@ -112,10 +112,15 @@ export function openThermalCalc() {
     const r = shrinkFit({ d, interference: ov, clearance: cl, alpha: a, T0: t0 });
     if (!r) return bad('Ø spoje musí být kladný, přesah a vůle nesmí být záporné.');
     let html = outMain('ohřev na ' + fmt(r.heated, 0) + ' °C', 'ΔT = ' + fmt(r.dT, 0) + ' K, průměr naroste o ' + fmt(r.dD, 3) + ' mm') +
-      outRow('Nebo chlazení na', fmt(r.cooled, 0) + ' °C');
+      outRow('Nebo chlazení (součást z téhož materiálu) na', fmt(r.cooled, 0) + ' °C');
     if (r.heated > 200) html += outWarn('Nad ~200 °C hrozí popuštění kalené oceli a změna struktury; u hliníku a plastů hlídej mez teploty materiálu.');
     if (r.cooled < -196) html += outWarn('Chlazení nelze: potřebná teplota je pod bodem varu dusíku (−196 °C). Použij ohřev.');
-    else if (r.cooled < -78) html += outHint('Pod −78 °C (suchý led) je třeba kapalný dusík (−196 °C).');
+    else if (r.cooled < -78) {
+      html += outHint('Pod −78 °C (suchý led) je třeba kapalný dusík (−196 °C).');
+      // α za mrazu klesá (ocel 20 → −196 °C průměrně ~9·10⁻⁶/K místo 11,5) – lineární
+      // model chlazení přeceňuje, skutečně potřebná teplota je nižší
+      if (r.cooled < -100) html += outWarn('Za hlubokého mrazu je α menší (ocel v průměru ~20 % pod hodnotou pro 20–100 °C) – součást se smrští méně, než ukazuje výpočet. Počítej s rezervou nebo kombinuj s ohřevem.');
+    }
     else if (r.cooled < -20) html += outHint('Chlazení dosáhne suchý led (−78 °C) nebo kapalný dusík.');
     html += outHint('Ohřívá se součást s otvorem, chladí se hřídel (nebo obojí).') +
       outFormula('ΔT = (přesah + vůle) / (α·d)');
