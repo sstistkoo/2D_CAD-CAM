@@ -24,6 +24,13 @@
 const DZ = 0.25;
 const HUMP_MIN = 1;
 const TOL = 0.1;
+/**
+ * Vrstva leží POD vrcholem hrbu (hrb ji přeruší), když je níž o víc než tohle.
+ * Mělčí vrstva hrb přejede skoro naplocho. JEDINÁ hodnota pro generátor
+ * i kontrolu pravidla 7 (`scripts/lib/camRuleHump.mjs`) — dřív generátor 0,01,
+ * kontrola 0,05 (sjednoceno 30. 11. 2026, otisk 32 dílů i brána 76 dílů beze změny).
+ */
+export const HUMP_TOP_TOL = 0.05;
 
 /** Hrby dráhy v rozsahu [zLo, zHi]: `{ zBack, top }` (zBack = levý kraj vrcholu). */
 export function findHumps(offsetXAt, zLo, zHi) {
@@ -120,12 +127,12 @@ export function orderByHumps(list, offsetXAt, opts = {}) {
   const keyOf = (p) => {
     if (p.type !== 'long' || !Number.isFinite(p.x) || !Number.isFinite(p.zStart)) return 0;
     let k = 0;
-    // Pod vrcholem = hrb vrstvu přeruší; stačí setiny (offset > x).
+    // Pod vrcholem = hrb vrstvu přeruší (o víc než HUMP_TOP_TOL).
     // Klíč = POŘADÍ nejvzdálenějšího takového hrbu, ne jejich počet: kus za
     // VYŠŠÍM druhým hrbem, který leží nad vrcholem prvního, by počtem dostal
     // klíč 1 jako údolí mezi hrby a jel by dřív, než je údolí hotové (part-13,
     // kužel za osazením Ø202 před údolím za přírubou — pravidlo 7, bod 4).
-    humps.forEach((h, n) => { if (p.zStart < h.zBack - TOL && p.x < h.top - 0.01) k = n + 1; });
+    humps.forEach((h, n) => { if (p.zStart < h.zBack - TOL && p.x < h.top - HUMP_TOP_TOL) k = n + 1; });
     return k;
   };
   const keyed = list.map((p, i) => ({ p, i, k: keyOf(p) }));

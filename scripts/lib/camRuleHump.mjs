@@ -18,6 +18,8 @@
 // jela vybráním, přes hrb a dojezdem po oblouku až na X 34,095 (`N960`), pak
 // odjela; za hrbem ji dojel jiný průchod (`N1300 Z106.017`).
 
+import { HUMP_TOP_TOL } from '../../js/calculators/cam/ops/long/humpOrder.js';
+
 const HUG_BELOW = 0.05;   // mm pod vrstvou, co se ještě bere jako „na vrstvě"
 const HUG_ABOVE = 0.15;   // mm nad čarou kopírování (numerika oblouků)
 
@@ -54,7 +56,7 @@ export function checkHumpContinuity(sp, offsetXAt, { zigzag = false } = {}) {
     let run = null, seenBelow = false;
     for (let z = zMin; z <= zMax + 1e-9; z += H) {
       const o = offsetXAt(z);
-      const above = o !== null && o > x + 0.05;
+      const above = o !== null && o > x + HUMP_TOP_TOL;
       if (above) {
         if (!run && seenBelow) run = { h0: z, h1: z, top: o };
         else if (run) { run.h1 = z; run.top = Math.max(run.top, o); }
