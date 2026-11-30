@@ -909,6 +909,16 @@ describe('exportDXF – vrstvy a barvy', () => {
     expect(dxf).toContain('Pomocná');
   });
 
+  it('záložní export: název vrstvy bez mezer, popisky souřadnic a poznámky dráhy se nevyváží', () => {
+    const dxf = exportDXF([
+      { type: 'point', x: 0, y: 0, layer: 0 },
+      { type: 'text', x: 1, y: 1, text: 'X50', isCoordLabel: true },
+      { type: 'text', x: 2, y: 2, text: 'N10', isCamPathNote: true },
+    ], [{ id: 0, name: 'Moje vrstva; 2' }]);
+    expect(dxf).toContain(['', '8', 'Moje_vrstva__2', ''].join('\n'));   // stejně jako export přes Maker.js
+    expect(dxf).not.toContain('TEXT');
+  });
+
   it('exportuje ACI barvu', () => {
     const dxf = exportDXF([{ type: 'point', x: 0, y: 0, color: '#ff0000' }]);
     // Minimální formát nemá ACI barvy (žádný kód 62)

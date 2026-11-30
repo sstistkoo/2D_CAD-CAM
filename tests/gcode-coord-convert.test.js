@@ -60,3 +60,12 @@ describe('R-parametry a výrazy', () => {
     expect(evalParam('(2+3)*R4', new Map([['R4', 2]]))).toBe(10);
   });
 });
+
+describe('zápis bez mezer (Fanuc)', () => {
+  it('G1X40Z0 a X45.Z-25. se převedou (dřív zůstaly absolutní pod G91); R oblouku zůstane', () => {
+    const abs = ['G90', 'G0 X50 Z2', 'G1X40Z0', 'G2X45.Z-25.R5'].join('\n');
+    const inc = codeToIncremental(abs);
+    expect(inc.split('\n').slice(2)).toEqual(['G91 G1X-10Z-2', 'G91 G2X5Z-25R5']);
+    expect(codeToAbsolute(inc).split('\n').slice(2)).toEqual(['G90 G1X40Z0', 'G90 G2X45Z-25R5']);
+  });
+});

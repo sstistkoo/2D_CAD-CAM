@@ -143,6 +143,10 @@ export class CNCParser {
       const ci = line.indexOf(';');
       let clean = ci !== -1 ? line.substring(0, ci).trim().toUpperCase() : line.trim().toUpperCase();
       if (!clean) continue;
+      // Zápis bez mezer (Fanuc: `G1X40.Z-2.`) → `G1 X40. Z-2.`, jinak `\bG1\b` ani
+      // `(?:^|\s)X` blok nepoznají a kontroly ho přeskočí (kontrola 30. 11. 2026).
+      // Jen pro rozbor – text programu se nemění.
+      clean = clean.replace(/(?<=[\d.])(?=[A-Z])/g, ' ');
 
       const isMv = /\bG0?[0-3]\b/.test(clean);
       const hasCo = /[XZ]/.test(clean);

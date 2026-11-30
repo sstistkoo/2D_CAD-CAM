@@ -37,11 +37,19 @@ function assignParams(clean, params) {
  * Dřív se přepočítávalo i v komentáři – `; index 2` posunulo X o 2 a
  * `; max 5` se přepsalo na `maX-15` (kontrola kódu 18. 11. 2026).
  */
-const AXIS_RE = /(?<![A-Za-z_])([XZ])\s*(=?)\s*([^\s;]+)/gi;
+// Hodnota bez „=" končí u další adresy: zápis bez mezer `G1X40Z0` / `X45.Z-25.`
+// (běžný u Fanucu) se dřív četl jako jedna hodnota „40Z0", nešel spočítat a
+// řádek zůstal nepřevedený – v G91 programu s absolutními čísly (kontrola 30. 11. 2026).
+// Výraz se zapisuje s „=" (X=R1*2) a bere se až po mezeru jako dřív.
+// Člen výrazu bez „=": R-parametr, číslo nebo závorka; členy jen přes operátory
+// (`Z(R1-15)`, `X10/2`), takže `G2X40Z-5R5` dá Z-5 a R5 zůstane poloměrem.
+const TERM = String.raw`(?:R\d+|\d+\.?\d*|\.\d+|\([^)]*\))`;
+const AXIS_RE = new RegExp(String.raw`(?<![A-Za-z_])([XZ])\s*(?:(=)\s*([^\s;]+)|([-+]?${TERM}(?:[-+*/]${TERM})*))`, 'gi');
 function replaceAxes(line, fn) {
   const ci = line.indexOf(';');
   const body = ci !== -1 ? line.substring(0, ci) : line;
-  return body.replace(AXIS_RE, fn) + (ci !== -1 ? line.substring(ci) : '');
+  return body.replace(AXIS_RE, (m, ax, eq, vEq, vPlain) => fn(m, ax, eq || '', vEq ?? vPlain))
+    + (ci !== -1 ? line.substring(ci) : '');
 }
 
 /** Kód bloku bez poznámky za středníkem, velkými písmeny. */

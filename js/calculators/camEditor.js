@@ -433,14 +433,17 @@ export function openCamEditor(initialCode, jumpLine) {
     let pending = files.length;
     files.forEach((f, i) => {
       const reader = new FileReader();
-      reader.onload = () => {
-        results[i] = { name: f.name, code: extractGCodeFromFile(f.name, reader.result) };
+      // Nepřečtený soubor (onerror) se vynechá – dřív zůstalo `pending` > 0
+      // a fronta se tiše nenaplnila vůbec.
+      const done = () => {
         if (--pending === 0) {
-          mergeQueue.push(...results);
+          mergeQueue.push(...results.filter(Boolean));
           renderMergeList();
           persistMerge();
         }
       };
+      reader.onload = () => { results[i] = { name: f.name, code: extractGCodeFromFile(f.name, reader.result) }; done(); };
+      reader.onerror = () => { showToast('Soubor ' + f.name + ' se nepodařilo načíst'); done(); };
       reader.readAsText(f);
     });
     mergeFileInput.value = '';
@@ -1007,8 +1010,8 @@ export function openCamEditor(initialCode, jumpLine) {
         case 'renum':     closeMenu(); $('renumModal').style.display = 'flex'; break;
         case 'renumCancel': $('renumModal').style.display = 'none'; break;
         case 'renumOk': {
-          const s = parseInt($('renumStart').value) || 10;
-          const st = parseInt($('renumStep').value) || 10;
+          const s = Math.max(0, parseInt($('renumStart').value) || 10);   // záporné N nedává smysl
+          const st = Math.max(1, parseInt($('renumStep').value) || 10);
           performRenumbering(s, st);
           $('renumModal').style.display = 'none';
           const ub = $('undoRenumBtn');
@@ -1016,7 +1019,7 @@ export function openCamEditor(initialCode, jumpLine) {
           break;
         }
         case 'undoRenum':
-          if (codeBeforeRenum) { editor.value = codeBeforeRenum; codeBeforeRenum = ''; onInput(); }
+          if (codeBeforeRenum) { captureUndoSnapshot(); editor.value = codeBeforeRenum; codeBeforeRenum = ''; onInput(); }
           $('renumModal').style.display = 'none';
           break;
         case 'convMode':  toggleCoordMode(); closeMenu(); break;
@@ -1046,7 +1049,8 @@ export function openCamEditor(initialCode, jumpLine) {
           // Přenes upravenou dráhu zpět do CAM simulátoru (odkud se kód bral).
           // Simulátor čte souřadnice absolutně, takže přírůstkový režim (G91)
           // před odesláním přepočítáme zpět na G90.
-          if (coordMode === 'inc') { editor.value = codeToAbsolute(editor.value); coordMode = 'abs'; onInput(); }
+          // Simulátor G91 nečte – převést i G91 napsané ručně (tlačítko mohlo zůstat na G90).
+          if (coordMode === 'inc' || /(?<![A-Z_])G91(?!\d)/i.test(editor.value)) { editor.value = codeToAbsolute(editor.value); coordMode = 'abs'; onInput(); updateModeBtn(); }
           // Nepřevedené sražení/zaoblení (CHF=/RND=…) by simulátor nerozpoznal –
           // automaticky ho převedeme na skutečnou dráhu (G1/G2/G3).
           const conv = convertCornersToPaths(editor.value);

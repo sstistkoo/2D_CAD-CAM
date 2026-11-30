@@ -15,9 +15,24 @@ import { getObjectBounds } from '../render/bounds.js';
 
 // ── Pomocné funkce ──
 
-function getObjectsBoundingBox() {
+export function getObjectsBoundingBox() {   // export kvůli testu
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   let hasObjects = false;
+  // Rozsah oblouku: konce + kvadranty, které leží na oblouku.
+  const addArc = (o) => {
+    const sx = o.cx + o.r * Math.cos(o.startAngle), sy = o.cy + o.r * Math.sin(o.startAngle);
+    const ex = o.cx + o.r * Math.cos(o.endAngle), ey = o.cy + o.r * Math.sin(o.endAngle);
+    minX = Math.min(minX, sx, ex); maxX = Math.max(maxX, sx, ex);
+    minY = Math.min(minY, sy, ey); maxY = Math.max(maxY, sy, ey);
+    // oblouk po směru hodin = CCW od konce k začátku
+    const [a0, a1] = o.ccw === false ? [o.endAngle, o.startAngle] : [o.startAngle, o.endAngle];
+    for (const a of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+      if (!isAngleBetweenExport(a0, a1, a)) continue;
+      const px = o.cx + o.r * Math.cos(a), py = o.cy + o.r * Math.sin(a);
+      minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+      minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+    }
+  };
 
   for (const obj of state.objects) {
     if (obj.isCamPathNote) continue;
@@ -38,39 +53,29 @@ function getObjectsBoundingBox() {
         minX = Math.min(minX, obj.cx - obj.r); maxX = Math.max(maxX, obj.cx + obj.r);
         minY = Math.min(minY, obj.cy - obj.r); maxY = Math.max(maxY, obj.cy + obj.r);
         break;
-      case 'arc': {
-        // Start/end points
-        const sx = obj.cx + obj.r * Math.cos(obj.startAngle);
-        const sy = obj.cy + obj.r * Math.sin(obj.startAngle);
-        const ex = obj.cx + obj.r * Math.cos(obj.endAngle);
-        const ey = obj.cy + obj.r * Math.sin(obj.endAngle);
-        minX = Math.min(minX, sx, ex); maxX = Math.max(maxX, sx, ex);
-        minY = Math.min(minY, sy, ey); maxY = Math.max(maxY, sy, ey);
-        // Check cardinal angles (oblouk po směru hodin = CCW od konce k začátku)
-        const [a0, a1] = obj.ccw === false ? [obj.endAngle, obj.startAngle] : [obj.startAngle, obj.endAngle];
-        const cardinals = [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
-        for (const a of cardinals) {
-          if (isAngleBetweenExport(a0, a1, a)) {
-            const px = obj.cx + obj.r * Math.cos(a);
-            const py = obj.cy + obj.r * Math.sin(a);
-            minX = Math.min(minX, px); maxX = Math.max(maxX, px);
-            minY = Math.min(minY, py); maxY = Math.max(maxY, py);
-          }
-        }
+      case 'arc':
+        addArc(obj);
         break;
-      }
       case 'rect':
         for (const c of getRectCorners(obj)) {
           minX = Math.min(minX, c.x); maxX = Math.max(maxX, c.x);
           minY = Math.min(minY, c.y); maxY = Math.max(maxY, c.y);
         }
         break;
-      case 'polyline':
+      case 'polyline': {
         for (const v of obj.vertices) {
           minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
           minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
         }
+        // Oblouky v polyline (bulge) se vyboulí za vrcholy – dřív je PNG uřízl.
+        const n = obj.vertices.length, segs = obj.closed ? n : n - 1;
+        for (let i = 0; i < segs; i++) {
+          const b = obj.bulges && obj.bulges[i];
+          const arc = b ? bulgeToArc(obj.vertices[i], obj.vertices[(i + 1) % n], b) : null;
+          if (arc) addArc(arc);
+        }
         break;
+      }
       case 'fill':
         for (const loop of obj.loops || []) for (const v of loop) {
           minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);

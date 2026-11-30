@@ -1517,8 +1517,8 @@ export function openCncEditor(initialCode, { drawOnClose = false, baseline = nul
         case 'renum':     closeMenu(); $('renumModal').style.display = 'flex'; break;
         case 'renumCancel': $('renumModal').style.display = 'none'; break;
         case 'renumOk': {
-          const s = parseInt($('renumStart').value) || 10;
-          const st = parseInt($('renumStep').value) || 10;
+          const s = Math.max(0, parseInt($('renumStart').value) || 10);   // záporné N nedává smysl
+          const st = Math.max(1, parseInt($('renumStep').value) || 10);
           performRenumbering(s, st);
           $('renumModal').style.display = 'none';
           const ub = $('undoRenumBtn');

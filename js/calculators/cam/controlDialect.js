@@ -187,20 +187,40 @@ export function controlArcFormatter(ctrl) {
 }
 
 // Přečísluje N-bloky (stejná konvence jako "Přečíslovat N-bloky" v CAM
-// Editoru) — řádkům bez N doplní, komentáře nechá beze změny.
-export function renumberGCodeLines(lines, start, step) {
+// Editoru) — řádkům bez N doplní, komentáře nechá beze změny. Jediná
+// implementace: renumberLines (gcodeMerge.js) ji jen volá.
+// Kontrola 30. 11. 2026: číslo programu Fanuc (O1000) a řádky Heidenhain
+// Klartext (začínají číslem řádku „0 BEGIN PGM") N nedostanou a skoky na čísla
+// bloků (Fanuc GOTO 7 / M99 P5, Sinumerik GOTOB N20) se přepíšou na nová čísla
+// – dřív po přečíslování mířily na neexistující blok.
+export function renumberGCodeLines(lines, start = 10, step = 10) {
   let n = start;
-  return lines.map(line => {
+  const renamed = new Map();                       // staré číslo bloku → nové
+  const out = lines.map(line => {
     const t = line.trim();
     if (!t || t.startsWith(';') || t.startsWith('(')) return line;
-    if (/^\s*N\d+/i.test(line)) {
+    const old = line.match(/^\s*N(\d+)/i);
+    if (old) {
+      const k = parseInt(old[1], 10);
+      if (!renamed.has(k)) renamed.set(k, n);
       line = line.replace(/^\s*N\d+/i, 'N' + n);
       n += step;
-    } else if (/^[A-Z0-9]/i.test(t) && !t.toUpperCase().startsWith('MSG')) {
+    } else if (/^[A-Z]/i.test(t) && !/^O\d/i.test(t) && !t.toUpperCase().startsWith('MSG')) {
       line = 'N' + n + ' ' + line;
       n += step;
     }
     return line;
+  });
+  if (!renamed.size) return out;
+  const to = (num, pre) => (renamed.has(parseInt(num, 10)) ? pre + renamed.get(parseInt(num, 10)) : null);
+  return out.map(line => {
+    const ci = line.indexOf(';');
+    const code = ci === -1 ? line : line.slice(0, ci);
+    const fixed = code
+      .replace(/\b(GOTO[FBC]?\s+)N(\d+)\b/gi, (m, g, num) => to(num, g + 'N') ?? m)     // Sinumerik
+      .replace(/\b(GOTO\s*)(\d+)\b/gi, (m, g, num) => to(num, g) ?? m)                  // Fanuc makro B
+      .replace(/\b(M99\s*P)(\d+)\b/gi, (m, g, num) => to(num, g) ?? m);                 // Fanuc návrat na blok
+    return ci === -1 ? fixed : fixed + line.slice(ci);
   });
 }
 

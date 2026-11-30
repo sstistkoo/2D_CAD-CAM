@@ -955,15 +955,17 @@ export function exportDXF(objects, layers) {
   const layerMap = {};
   if (layers && layers.length > 0) {
     for (const l of layers) {
-      layerMap[l.id] = l.name || `Vrstva_${l.id}`;
+      // Stejné čištění jako v exportu přes Maker.js – mezera / `;` v názvu
+      // vrstvy DXF čtečky odmítnou (kontrola 30. 11. 2026).
+      layerMap[l.id] = dxfLayerName(l.name || `Vrstva_${l.id}`);
     }
   }
 
-  // Přiřaď layerName ke každému objektu
-  const enriched = objects.map(obj => ({
-    ...obj,
-    layerName: layerMap[obj.layer] || '0',
-  }));
+  // Přiřaď layerName ke každému objektu; popisky souřadnic a poznámky CAM
+  // dráhy se nevyváží (jako v buildMakerModel).
+  const enriched = objects
+    .filter(obj => obj && !obj.isCoordLabel && !obj.isCamPathNote)
+    .map(obj => ({ ...obj, layerName: layerMap[obj.layer] || '0' }));
 
   // ── HEADER (AC1009 – minimální) ──
   out.push(gc(0, 'SECTION'), gc(2, 'HEADER'));

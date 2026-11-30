@@ -6,7 +6,7 @@
 // cam/opParts.js). Dřív žilo jen v camEditor.js; vytaženo sem, aby obě
 // místa spojovala PŘESNĚ stejně a nevznikl cyklický import.
 
-import { fanucLine } from './controlDialect.js';
+import { fanucLine, renumberGCodeLines } from './controlDialect.js';
 
 // Komentář k M-kódu vřetena při znovuzapnutí mezi částmi.
 const SPINDLE_CMT = { 3: 'Vřeteno CW', 4: 'Vřeteno CCW' };
@@ -112,20 +112,10 @@ export function classifyHeaderLine(line) {
 // Přečísluje N-bloky řádků (stejná logika jako menu akce "Přečíslovat
 // N-bloky" v editoru) – řádkům bez N-bloku ho přidá, komentáře a prázdné
 // řádky nechá beze změny.
+// Jediná implementace je renumberGCodeLines (controlDialect.js) – číslo
+// programu O…, Heidenhain Klartext a skoky na čísla bloků viz tam.
 export function renumberLines(lines, start = 10, step = 10) {
-  let n = start;
-  return lines.map(line => {
-    const t = line.trim();
-    if (!t || t.startsWith(';') || t.startsWith('(')) return line;
-    if (/^\s*N\d+/i.test(line)) {
-      line = line.replace(/^\s*N\d+/i, 'N' + n);
-      n += step;
-    } else if (/^[A-Z0-9]/i.test(t) && !t.toUpperCase().startsWith('MSG')) {
-      line = 'N' + n + ' ' + line;
-      n += step;
-    }
-    return line;
-  });
+  return renumberGCodeLines(lines, start, step);
 }
 
 // Spojí pole {name, code} do jednoho programu: u druhého a dalších se

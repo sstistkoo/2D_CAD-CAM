@@ -7,6 +7,9 @@ import { findLiveBlock } from './live/liveMarkers.js';
 const TWO_PI = 2 * Math.PI;
 
 // ── G-code parser (manual code → sim path) ─────────────────────
+/** Mezera mezi číslem a další adresou (`G1X40.Z-2.` → `G1 X40. Z-2.`) – jen pro rozbor. */
+const spaceWords = (s) => s.replace(/(?<=[\d.])(?=[A-Z])/g, ' ');
+
 export function parseManualGCodeToPath(code, prms, unflipArc) {
   const lines = code.split('\n');
   const path = [];
@@ -64,6 +67,9 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
     // se v simulaci plazilo 5 mm/min (nález uživatele 9. 10. 2026: „64× se mi
     // nezdá zrychlené") — stejně tak X/Z/F/R v názvu.
     clean = clean.replace(/"[^"]*"/g, '""');
+    // Zápis bez mezer (Fanuc `G1X40Z0F.2`) → mezera před adresou: jinak `\bG1\b`
+    // pohyb nepozná a celý program se simuloval rychloposuvem (kontrola 30. 11. 2026).
+    clean = spaceWords(clean);
     const gMatch = clean.match(/\bG0?([0-3])\b/);
     // Řezání závitu (G33 Sinumerik/Heidenhain, G32 Fanuc) — pro simulaci
     // přímý řezný pohyb jako G1 (K/F na řádku je stoupání, ne oblouk).
@@ -343,6 +349,7 @@ export function _parseGCodeRange(lines, startLine, endLine, idBase, mode = 'DIAM
     const parenIdx = clean.indexOf('(');
     if (parenIdx >= 0) clean = clean.substring(0, parenIdx).trim();
     if (!clean) continue;
+    clean = spaceWords(clean);                          // `G2X50Z-15R5` jako výše
     if (/\bDIAMON\b/.test(clean)) xDiv = 2;
     else if (/\bDIAMOF\b/.test(clean)) xDiv = 1;
     const gMatch = clean.match(/\bG0?([0-3])\b/);

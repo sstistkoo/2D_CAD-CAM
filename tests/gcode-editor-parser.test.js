@@ -44,3 +44,12 @@ describe('CNCParser – kontroly pro kreslení jen s drawChecks', () => {
     expect(msgs).not.toMatch(/platí G0|bez poloměru|dvakrát/);
   });
 });
+
+describe('zápis bez mezer (Fanuc: G1X40.Z-2.)', () => {
+  it('blok bez mezer je pohyb – zbytečný pohyb i chybějící G1 se hlásí stejně jako s mezerami', () => {
+    const spaced = check(['G90 G95', 'G0 X50 Z2', 'G1 X40 Z0 F0.2', 'G1 X40 Z0'].join('\n'), defaultParserConfig());
+    const compact = check(['G90G95', 'G0X50Z2', 'G1X40Z0F0.2', 'G1X40Z0'].join('\n'), defaultParserConfig());
+    expect(spaced.some(m => m.startsWith('Zbytečný pohyb'))).toBe(true);
+    expect(compact).toEqual(spaced);
+  });
+});
