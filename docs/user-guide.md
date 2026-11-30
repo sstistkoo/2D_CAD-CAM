@@ -1057,7 +1057,9 @@ tak rychle, jak by to jelo na stroji: rychloposuvem tam, kde je `G0`, a
 shora omezeno **Max. otáčky (LIMS)**) — v malém průměru u osy je tedy
 posuv v mm/min menší, přesně jako na stroji. Nad plátnem se během
 přehrávání ukazuje **ubíhající čas programu** (stopky) a k němu **aktuální
-otáčky a posuv**, pod tím pak celkový **odhad času programu ⏱**. Rychlost rychloposuvu se nastavuje v
+otáčky a posuv**, pod tím pak celkový **odhad času programu ⏱**. Čas se u G96 počítá
+přesně po celé délce úseku (rychlost se mění s průměrem, i přes mezní průměr
+LIMS) – čelení Ø100 do osy vyjde stejně jako v kalkulačce G96. Rychlost rychloposuvu se nastavuje v
 **Parametry → Rychloposuv (G0)** (výchozí 6000 mm/min; do G-kódu se
 nezapisuje, `G0` rychlost neuvádí — slouží pro odhad času a simulaci).
 Tlačítky **−/+** u rychlosti se dá přehrávání zrychlit až 64× (dlouhý

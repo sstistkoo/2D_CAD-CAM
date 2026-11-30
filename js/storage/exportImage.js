@@ -12,6 +12,7 @@ import { drawTextOn, drawDimensionOn, drawAutoDimensionOn } from '../render.js';
 import { SvgCanvasContext } from './svgCanvasContext.js';
 import { drawHatch } from '../render/hatch.js';
 import { getObjectBounds } from '../render/bounds.js';
+import { buildSvgFills } from './svgFills.js';
 
 // ── Pomocné funkce ──
 
@@ -196,7 +197,7 @@ function buildSvgDimensions(doc, k, background) {
  * neořízly. Mapování Maker.js: svg = (x·s + Ox, −y·s + Oy), kde s a origin
  * vrací toSVG zpět do předaných `opts`.
  */
-function addDimensionsToMakerSvg(svgStr, mk, model, opts, background) {
+function addDimensionsToMakerSvg(svgStr, mk, model, opts, background, fillObjs = []) {
   const ext = mk.measure.modelExtents(model);
   if (!ext) return svgStr;
   const s = opts.scale || 1;
@@ -205,10 +206,21 @@ function addDimensionsToMakerSvg(svgStr, mk, model, opts, background) {
   const root = doc.documentElement;
   if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.getElementsByTagName('parsererror').length) return svgStr;
   const k = dimPixPerMm(Math.max(ext.width, ext.height));
-  const { grp, bounds } = buildSvgDimensions(doc, k, background);
-  if (!bounds) return svgStr;
-  grp.setAttribute('transform', `matrix(${s / k} 0 0 ${s / k} ${Ox} ${Oy})`);
-  root.appendChild(grp);
+  // Výplně a šrafy (Maker.js je nezná) pod geometrii – svgFills.js
+  const fills = buildSvgFills(doc, fillObjs);
+  const dims = buildSvgDimensions(doc, k, background);
+  if (!dims.bounds && !fills.bounds) return svgStr;
+  if (fills.bounds) {
+    fills.grp.setAttribute('transform', `matrix(${s} 0 0 ${s} ${Ox} ${Oy})`);
+    root.insertBefore(fills.grp, root.firstChild);
+  }
+  if (dims.bounds) {
+    dims.grp.setAttribute('transform', `matrix(${s / k} 0 0 ${s / k} ${Ox} ${Oy})`);
+    root.appendChild(dims.grp);
+  }
+  const bounds = [dims.bounds, fills.bounds].filter(Boolean).reduce((a, b) => ({
+    minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY),
+  }));
   const pad = 12 / k; // okraj 12 px kolem popisků
   const minX = Math.min(ext.low[0], bounds.minX) - pad, maxX = Math.max(ext.high[0], bounds.maxX) + pad;
   const minY = Math.min(ext.low[1], bounds.minY) - pad, maxY = Math.max(ext.high[1], bounds.maxY) + pad;
@@ -271,7 +283,8 @@ async function exportSVG(background) {
     strokeWidth: '0.5mm',
     fill: 'none',
   };
-  const svgStr = addDimensionsToMakerSvg(mk.exporter.toSVG(model, svgOpts), mk, model, svgOpts, background);
+  const svgStr = addDimensionsToMakerSvg(mk.exporter.toSVG(model, svgOpts), mk, model, svgOpts, background,
+    objs.filter(o => o && o.type === 'fill' && isExportVisible(o)));
 
   const blob = new Blob([svgStr], { type: 'image/svg+xml' });
   const a = document.createElement('a');
@@ -312,6 +325,8 @@ function exportSVGLegacy(background) {
     bgRect.setAttribute('fill', background === 'dark' ? COLORS.bgDark : '#ffffff');
     svg.appendChild(bgRect);
   }
+  // Výplně a šrafy pod ostatní objekty – svgFills.js kreslí ve stejném (x, −y) mm
+  svg.appendChild(buildSvgFills(document, state.objects.filter(o => o.type === 'fill' && isExportVisible(o))).grp);
 
   // Objects (kóty se kreslí zvlášť níž – stejným kódem jako na plátně)
   for (const obj of state.objects) {

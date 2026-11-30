@@ -147,3 +147,27 @@ describe('parser G-kódu: jméno nástroje v uvozovkách není adresa', () => {
     expect(last.spindleVal).toBe(200);
   });
 });
+
+describe('přesný čas G96 přes mezní průměr (kontrola 30. 11. 2026)', () => {
+  const prms = { feed: 0.2, speed: 200, machineType: 'LIMS=3000', rapidFeed: 6000 };
+  const pt = (x, z, type = 'G1', extra = {}) => ({ x, z, type, feed: 0.2, feedMode: 'G95', spindleMode: 'G96', spindleVal: 200, lims: 3000, ...extra });
+  const face = [pt(50, 0, 'G0'), pt(0, 0)];
+
+  it('čelení Ø100 → osa s LIMS 3000 = 0,2052 min (jako kalkulačka G96, dřív o 4 % méně)', () => {
+    expect(pathTimeSeconds(face, prms).seconds / 60).toBeCloseTo(0.2052, 4);
+  });
+
+  it('bez limitu = π·(D₁² − D₂²)/(4000·vc·f); válec beze změny', () => {
+    const noLim = [pt(50, 0, 'G0'), pt(0, 0, 'G1', { lims: 1e9 })];
+    expect(pathTimeSeconds(noLim, { ...prms, rapidFeed: 1e12 }).seconds / 60).toBeCloseTo(Math.PI * 1e4 / (4000 * 200 * 0.2), 6);
+    expect(pathTimeSeconds([pt(25, 0, 'G0'), pt(25, -100)], prms).seconds / 60).toBeCloseTo(100 / (0.2 * 200000 / (Math.PI * 50)), 6);
+  });
+
+  it('přehrávání a stopky souhlasí s celkovým časem', () => {
+    const t = pathTimeSeconds(face, prms).seconds;
+    const prof = buildTimeProfile(face, prms);
+    const p = advanceAlongPath(face, 0, t / 3, prms);
+    expect(elapsedAtProgress(prof, p, face, prms)).toBeCloseTo(t / 3, 6);
+    expect(advanceAlongPath(face, 0, t + 1e-6, prms)).toBe(1);
+  });
+});

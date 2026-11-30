@@ -76,10 +76,41 @@ export function pathTimeSeconds(path, prms) {
     const d = Math.hypot(p2.x - p1.x, p2.z - p1.z);
     length += d;
     if (d <= 0) continue;
-    const rate = segmentRateMmMin(p1, p2, prms);
-    if (rate > 0) seconds += (d / rate) * 60;
+    seconds += segmentTimeMin(p1, p2, prms) * 60;
   }
   return { seconds, length };
+}
+
+/**
+ * Čas [min] na úseku p1→p2 mezi podíly fa..fb (0..1) jeho délky – PŘESNĚ.
+ *
+ * G96 + posuv na otáčku: rychlost = f·n(r) = f·K/|r| (K = vc·1000/2π), shora
+ * omezená limitem otáček i rychloposuvem → rychlost = f·K / max(|r|, r_c).
+ * Poloměr se po úseku mění lineárně, takže čas = ∫ max(|r|, r_c) ds / (f·K)
+ * má uzavřený tvar. Dřív se brala rychlost ve středu úseku – čelení do osy
+ * přes mezní průměr vycházelo kratší (Ø100 → 0, LIMS 3000: −4 %; kontrola
+ * 30. 11. 2026). Ostatní pohyby (G0, G94, G97) mají rychlost stálou.
+ */
+export function segmentTimeMin(p1, p2, prms, fa = 0, fb = 1) {
+  const L = Math.hypot(p2.x - p1.x, p2.z - p1.z) * Math.abs(fb - fa);
+  if (!(L > 0)) return 0;
+  const pt = p2;
+  if (pt && pt.type !== 'G0' && pt.feedMode !== 'G94' && pt.spindleMode !== 'G97') {
+    const f = (Number.isFinite(pt.feed) && pt.feed > 0) ? pt.feed : (parseFloat(prms?.feed) || 0.1);
+    const lims = (pt.lims > 0) ? pt.lims : machineLimitRpm(prms);
+    const sVal = (Number.isFinite(pt.spindleVal) && pt.spindleVal > 0) ? pt.spindleVal : null;
+    const vc = sVal ?? (parseFloat(prms?.speed) || 0);
+    if (vc > 0) {
+      const K = vc * 1000 / (2 * Math.PI);                            // n = K / r
+      const rc = Math.max(K / lims, f * K / rapidFeedMmMin(prms), 5e-4); // 5e-4 = Ø 1e-3 jako spindleRpmAt
+      const ra = p1.x + (p2.x - p1.x) * fa, rb = p1.x + (p2.x - p1.x) * fb;
+      // F(r) = ∫₀^r max(|t|, r_c) dt
+      const F = (r) => (Math.abs(r) <= rc ? rc * r : Math.sign(r) * (r * r + rc * rc) / 2);
+      const avg = Math.abs(rb - ra) > 1e-9 ? (F(rb) - F(ra)) / (rb - ra) : Math.max(Math.abs(ra), rc);
+      return L * avg / (f * K);
+    }
+  }
+  return L / segmentRateMmMin(p1, p2, prms);
 }
 
 /**
@@ -99,18 +130,25 @@ export function advanceAlongPath(path, progress, dtSec, prms) {
     const p1 = path[i], p2 = path[i + 1];
     const segLen = Math.hypot(p2.x - p1.x, p2.z - p1.z);
     if (segLen <= 1e-9) { pos = i + 1; continue; }   // nulový segment: rovnou dál
-    const rate = segmentRateMmMin(p1, p2, prms);
-    const restMin = (segLen * (1 - frac)) / rate;
-    if (restMin > budgetMin) { pos = i + frac + (budgetMin * rate) / segLen; budgetMin = 0; }
-    else { budgetMin -= restMin; pos = i + 1; }
+    // Stejný přesný čas jako pathTimeSeconds – jinak by přehrávání a celkový
+    // čas nesouhlasily. Uvnitř úseku se poloha hledá půlením (rychlost se mění).
+    const restMin = segmentTimeMin(p1, p2, prms, frac, 1);
+    if (restMin > budgetMin) {
+      let lo = frac, hi = 1;
+      for (let k = 0; k < 40; k++) {
+        const mid = (lo + hi) / 2;
+        if (segmentTimeMin(p1, p2, prms, frac, mid) < budgetMin) lo = mid; else hi = mid;
+      }
+      pos = i + (lo + hi) / 2; budgetMin = 0;
+    } else { budgetMin -= restMin; pos = i + 1; }
   }
   return Math.min(1, pos / total);
 }
 
 /**
  * Kumulativní čas [s] od začátku dráhy do každého jejího bodu.
- * Počítá se jednou na dráhu (ne každý snímek) — z profilu se pak ubíhající
- * čas dopočítá lineárně, protože rychlost je uvnitř segmentu konstantní.
+ * Počítá se jednou na dráhu (ne každý snímek); uvnitř úseku dopočítá čas
+ * elapsedAtProgress (s dráhou přesně, rychlost se u G96 mění s poloměrem).
  */
 export function buildTimeProfile(path, prms) {
   const n = path?.length || 0;
@@ -118,18 +156,20 @@ export function buildTimeProfile(path, prms) {
   for (let i = 0; i < n - 1; i++) {
     const p1 = path[i], p2 = path[i + 1];
     const d = Math.hypot(p2.x - p1.x, p2.z - p1.z);
-    const rate = d > 0 ? segmentRateMmMin(p1, p2, prms) : 1;
-    prof[i + 1] = prof[i] + (d > 0 ? (d / rate) * 60 : 0);
+    prof[i + 1] = prof[i] + (d > 0 ? segmentTimeMin(p1, p2, prms) * 60 : 0);
   }
   return prof;
 }
 
 /** Ubíhající čas [s] v daném podílu dráhy (0..1 v indexech bodů). */
-export function elapsedAtProgress(profile, progress) {
+export function elapsedAtProgress(profile, progress, path = null, prms = null) {
   const total = profile.length - 1;
   if (total <= 0) return 0;
   const pos = Math.max(0, Math.min(total, (progress || 0) * total));
   const i = Math.min(Math.floor(pos), total - 1);
+  // S dráhou přesně (rychlost se u G96 uvnitř úseku mění – segmentTimeMin),
+  // bez ní lineárně jako dřív.
+  if (path && path[i] && path[i + 1]) return profile[i] + segmentTimeMin(path[i], path[i + 1], prms, 0, pos - i) * 60;
   return profile[i] + (pos - i) * (profile[i + 1] - profile[i]);
 }
 

@@ -200,7 +200,7 @@ export function drawToolpathLayer(f) {
       const curX = pCurrent.x + (pNext.x - pCurrent.x) * t;
       const curZ = pCurrent.z + (pNext.z - pCurrent.z) * t;
       // Ubíhající čas + živé otáčky a posuv v aktuálním místě dráhy.
-      showMotionInfo(pNext, curX, elapsedAtProgress(simTimeProfile(calc.simPath), S.simProgress));
+      showMotionInfo(pNext, curX, elapsedAtProgress(simTimeProfile(calc.simPath), S.simProgress, calc.simPath, S.params));
       const pt = toScreen(curX, curZ);
       const tRad = parseFloat(tp.toolRadius) || 0.8;
       // −0.75px = polovina šířky konturové čáry (lineWidth 1.5), aby okraj
