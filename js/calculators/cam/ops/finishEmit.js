@@ -591,7 +591,10 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     };
     // Pravidlo 22: nájezd na začátek řetězu bere i BOKEM nosu — zbytek, který
     // stojí hned vedle (vynechaný úsek), sloupec pod středem nevidí. Měří se
-    // plochou svislý nájezd z přibližovacího bodu (finishApproachDx, ops/finishCap22.js).
+    // plochou svislý nájezd (ops/finishCap22.js) — od vršku zbytku nad tím
+    // místem, nejméně z přibližovacího bodu (finishApproachDx). Nad sloupcem
+    // zbytku sjíždí dokončení posuvem celou jeho výšku (karusel cik cak
+    // `N5580 G1 Z196`: 52 mm, v průměru 1,58 mm při stropu 0,7).
     const cap22Start = finCap22 !== null
       ? makeFinCap22({ rapidStock, rapidFoot, partLoop: offsetSilhouetteLoop(calc.contourSegments), cap: finCap22 })
       : null;
@@ -601,7 +604,12 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       if (noseInPart(x, z)) return true;
       const top = residualTopXAtZ(z);
       if (top !== null && top > x - finTipR + startCut) return true;
-      if (cap22Start && x > 1 && cap22Start.over([{ x: x + approachL, z }, { x, z }])) {
+      // Nájezd jede svisle nad přibližovacím bodem (o finishApproachDx proti
+      // směru jízdy) a pak rampou do cíle — měří se ta dráha.
+      const zA = z - finDirZ * approachL;
+      const topR = cap22Start ? residualTopXAtZ(zA) : null;
+      const xFrom = Math.max(x + approachL, topR !== null ? topR + finTipR + 1 : -Infinity);
+      if (cap22Start && x > 1 && cap22Start.over([{ x: xFrom, z: zA }, { x: x + approachL, z: zA }, { x, z }])) {
         zones22.push({ zLo: z - 1, zHi: z + 1, x: x - finTipR });
         return true;
       }

@@ -741,8 +741,18 @@ dokončováním hrubovacím nožem po vrstvách do ap. Co hrubovací nůž nedos
   vynechá a nahlásí se zónou (carousel-zigzag-center-wedge: P22 1 → 0, zbytek
   4,7 mm ohlášený). Měří se plochou jako v kontrole; sloupcový strop zůstává ap
   (se stropem 0,7 mm ve sloupci se vynechávaly i úseky, které pravidlo splňují).
-  Dlouhý nájezd z bezpečné polohy (karusel `N5580 G1 Z196`) zatím hlídaný není.
-- **Zatím není:** dobrání zbytku hrubovacím nožem před dokončováním (další krok).
+  Nájezd na začátek řetězu se měří po skutečné dráze — svisle od vršku zbytku
+  nad přibližovacím bodem a rampou do cíle (karusel `N5580 G1 Z196`: sjezd
+  52 mm sloupcem zbytku, v průměru 1,58 mm). Se zapnutým přepínačem P22 = 0 na
+  všech 43 dílech s dokončováním, přibyl jeden ohlášený zbytek (wedge).
+- **Dobrání hrubovacím nožem — zkoušeno a vráceno (30. 11. 2026).** Vnořené
+  hrubování týmž nožem s polotovarem = zbytek po hrubování (vzor ops/bore.js)
+  ubralo ze zbytku nad stropem jen jednotky procent (part-16 1472 → 1389 mm²,
+  lathe-face-casting-axial 41 665 → 41 091 mm²) — zbytek stojí hlavně tam,
+  kam hrubovací nůž nedosáhne (držák, zanoření), nebo kam dokončování nejede.
+  Přidalo 64 porušení (hlavně posuv vzduchem) a P22 nesnížilo nikde. Zbytek
+  nad 2× přídavek proto dokončování vynechá a nahlásí; dobrat ho jde jiným
+  upnutím/nástrojem.
 
 ---
 
