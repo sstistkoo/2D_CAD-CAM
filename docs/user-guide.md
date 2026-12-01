@@ -1705,6 +1705,9 @@ náhledem destičky a držáku. Pod náhledem je jeden přepínač
   Polygon: ↔ Čelně nasadí **podélný** nůž PSBNR (natočení +), ↕ Podélně čelní PSKNR —
   nůž patří k algoritmu, který se opravdu počítá (11. 11. 2026); přepnutí ⟲ nůž vymění také.
   Hlavička programu uvádí řídicí systém i stroj (… 840D - KARUSEL / - SOUSTRUH).
+  **Heidenhain ⚠** píše syntaxi DIN PLUS (CNC PILOT 640 / MANUALplus 620: `G26 S`, `G96 S`)
+  a na stroji není ověřený – pro TNC 640 neplatí (ten soustruží přes `FUNCTION TURNDATA SPIN … SMAX`).
+  Hlavička programu to říká komentářem.
   Rozsah 📐 X = pás poloměrů, rozsah Z = výška nad stolem (nad Z max se neobrábí
   ani se pod materiál nepodjíždí). ✂ Po úsecích dělí díl po X. Strana: ← Od obvodu
   (standard) / → Od středu. Čelisti a koník jsou výšky (otočené o 90°): čelisti dole

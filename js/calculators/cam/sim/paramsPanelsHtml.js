@@ -35,7 +35,7 @@ export function paramsPanelsHtml({ S, escHTML, escAttr }) {
     <div class="cam-sim-toggle-row">
       <button data-ctrl="sinumerik" class="${prms.controlSystem === 'sinumerik' ? 'cam-sim-active' : ''}">Sinumerik</button>
       <button data-ctrl="fanuc" class="${prms.controlSystem === 'fanuc' ? 'cam-sim-active' : ''}">Fanuc</button>
-      <button data-ctrl="heidenhain" class="${prms.controlSystem === 'heidenhain' ? 'cam-sim-active' : ''}">Heidenhain</button>
+      <button data-ctrl="heidenhain" class="${prms.controlSystem === 'heidenhain' ? 'cam-sim-active' : ''}" title="Syntaxe DIN PLUS (CNC PILOT 640 / MANUALplus 620) – na stroji neověřeno, pro TNC 640 neplatí">Heidenhain ⚠</button>
     </div>
     <div class="cam-sim-row">
       <div class="cam-sim-field"><label>Osa X</label><button data-act="flipx-param" class="cam-sim-btn ${S.flipX ? 'cam-sim-btn-blue' : 'cam-sim-btn-gray'}" style="padding:4px 2px;font-size:11px">${S.flipX ? '⇅ X+ ↓' : '⇅ X+ ↑'}</button></div>

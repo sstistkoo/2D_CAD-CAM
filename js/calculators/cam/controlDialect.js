@@ -143,6 +143,10 @@ export function buildControlHeaderLines(ctrl, prms, flipX, flipZ, tool) {
   if (flipX) lines.push(cmt('Obrábění zespodu (X+ dolů) – G2/G3 prohozeny'));
   if (flipZ) lines.push(cmt('Otočená osa Z (Z+ vlevo) – G2/G3 prohozeny'));
   lines.push(cmt(NOSE_CENTER_NOTE));
+  // Uživatel 1. 12. 2026: pracuje jen na Sinumeriku, Heidenhain výstup nikdo
+  // na stroji neověřil. Je to syntaxe DIN PLUS (CNC PILOT 640 / MANUALplus 620:
+  // G26 S, G96 S); TNC 640 soustruží přes FUNCTION TURNDATA SPIN … SMAX.
+  if (ctrl === 'heidenhain') lines.push(cmt('POZOR: syntaxe DIN PLUS (CNC PILOT / MANUALplus), na stroji neověřeno – pro TNC 640 neplatí'));
 
   if (ctrl === 'fanuc') {
     lines.push(`G21${note('Metrický vstup')}`, `G40${note('Zrušení kompenzace')}`);
