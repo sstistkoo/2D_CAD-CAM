@@ -72,6 +72,9 @@ describe('NC výstup', () => {
     expect(L).toContain('G0 X60 ; díra 1: úhel 0°');
     expect(L.filter(l => l.startsWith('CYCLE83(')).length).toBe(3);
     expect(L[L.length - 1]).toContain('<<< POHANENE NASTROJE');
+    // STOPRE těsně před výměnou nástroje (1. 12. 2026)
+    const t = L.findIndex(l => l.startsWith('T="'));
+    expect(L[t - 1]).toBe('STOPRE');
   });
   it('Sinumerik TRANSMIT: kartézsky X/Y, DIAMOF … TRAFOOF, DIAMON', () => {
     const L = buildLiveBlock(prms({ live: { mode: 'transmit' } }));

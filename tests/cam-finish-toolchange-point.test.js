@@ -19,10 +19,12 @@ async function beforeFinishCall(ctrl, call) {
 }
 
 describe('výměna dokončovacího nože v bodě výměny', () => {
-  it('Sinumerik: G75 X a G75 Z těsně před T="DOKONCOVAK"', async () => {
+  it('Sinumerik: G75 X, G75 Z a STOPRE těsně před T="DOKONCOVAK"', async () => {
     const w = await beforeFinishCall('sinumerik', (l) => /^T="DOKONCOVAK"/.test(l));
     const i = w.findIndex((l) => /^T="DOKONCOVAK"/.test(l));
-    expect(w.slice(i - 2, i).map((l) => l.split(' ')[0] + ' ' + l.split(' ')[1][0])).toEqual(['G75 X', 'G75 Z']);
+    expect(w.slice(i - 3, i - 1).map((l) => l.split(' ')[0] + ' ' + l.split(' ')[1][0])).toEqual(['G75 X', 'G75 Z']);
+    // STOPRE: předzpracování nepředběhne výměnu (jako spojování částí, 1. 12. 2026)
+    expect(w[i - 1]).toBe('STOPRE');
     // Vřeteno a chlazení stojí při výměně (jako při spojování částí).
     expect(w.slice(0, i).join('|')).toMatch(/M5\|M9\|G0 /);
     expect(w.slice(i + 1, i + 4)).toEqual([expect.stringMatching(/^G96 S/), 'M3', 'M8']);

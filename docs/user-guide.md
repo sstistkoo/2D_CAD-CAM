@@ -2072,6 +2072,9 @@ zůstanou u týchž nožů — v živém nastavení i ve všech částech progra
 Program na pořadí závisí jen přes dokončovací nůž (jeho T v `M6`): když se
 posunem nezměnil, dráhy zůstanou aktuální; když ano, „🔄 Dráhy ●" ukáže, že
 je potřeba je přegenerovat. Totéž platí pro 🗑 Smazat a 🔄 Seřadit.
+Výměna dokončovacího nože v programu (Sinumerik): M5, M9, výjezd, `G75 X`, `G75 Z`,
+`STOPRE`, `T="…" D1 M6`, `G96 S… LIMS`, M3, M8 – STOPRE zastaví předzpracování,
+aby řízení nepředběhlo fyzickou výměnu (stejně i u poháněných nástrojů a spojených částí).
 
 Každý slot drží celý nůž: destičku, držák (i vlastní obrys) a řezné
 podmínky. Hned za číslem T je **malý obrázek nože** (destička + hlava
