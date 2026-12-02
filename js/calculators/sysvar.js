@@ -5,9 +5,9 @@ import { writeClipboard } from '../clipboard.js';
 // ── Data: Systémové proměnné Sinumerik 840D ─────────────────
 const variableGroups = {
   'Geometrické Osy': [
-    { name: '$P_AXN1', desc: 'Aktuální adresa geometrické osy – souřadnice' },
-    { name: '$P_AXN2', desc: 'Aktuální adresa geometrické osy – pořadnice' },
-    { name: '$P_AXN3', desc: 'Aktuální adresa geometrické osy – použití' }
+    { name: '$P_AXN1', desc: 'Aktuální adresa 1. geometrické osy (abscisa)' },
+    { name: '$P_AXN2', desc: 'Aktuální adresa 2. geometrické osy (ordináta)' },
+    { name: '$P_AXN3', desc: 'Aktuální adresa 3. geometrické osy (aplikáta)' }
   ],
   'Frame Proměnné': [
     { name: '$P_IFRAME',   desc: 'Aktuální nastavitelný Frame' },
@@ -23,7 +23,7 @@ const variableGroups = {
       detail: 'Hodnota závisí na G94/G95 režimu (mm/min resp. mm/ot).',
       code: 'R10=$P_F           ; Uložení aktivního posuvu do R10\nIF $P_F < 0.1       ; Kontrola minimálního posuvu\n    MSG("Příliš malý posuv!")\nENDIF'
     },
-    { name: '$P_DRYRUN', desc: '0 → Zkušební chod ZAP; 1 → Zkušební chod VYP' },
+    { name: '$P_DRYRUN', desc: '1 → Zkušební chod (DRY RUN) ZAP; 0 → VYP' },
     { name: '$P_SEARCH', desc: '1 → Vyhledání věty (s výpočtem nebo bez) je aktivní' }
   ],
   'Nástrojové Proměnné': [
@@ -35,13 +35,13 @@ const variableGroups = {
     { name: '$AA_S',     desc: 'Skutečný počet otáček vřetena (znaménko = směr otáčení)' }
   ],
   'Měrový Systém': [
-    { name: '$MN_SCALING_SYSTEM_IS_METRIC', desc: '1 → Metrický, 2 → Palcový' },
+    { name: '$MN_SCALING_SYSTEM_IS_METRIC', desc: '1 → Metrický, 0 → Palcový (strojní data MD10240)' },
     { name: '$MN_SCALING_VALUE_INCH',       desc: 'Konverzní faktor z metr. na palcový systém (25,4)' }
   ],
   'PLC Komunikace': [
-    { name: '$A_IN[]',  desc: 'Digitální signály PLC – čtení (1-16)' },
-    { name: '$A_OUT[]', desc: 'Digitální signály PLC – psaní' },
-    { name: '$A_INA[]', desc: 'Reálná hodnota PLC – čtení (1-4)' },
+    { name: '$A_IN[]',  desc: 'Digitální vstupy NC – čtení (číslo vstupu podle konfigurace)' },
+    { name: '$A_OUT[]', desc: 'Digitální výstupy NC – zápis/čtení' },
+    { name: '$A_INA[]', desc: 'Analogové vstupy NC – čtení' },
     {
       name: '$AA_IW[X]',
       desc: 'Skutečná pozice osy v souřadném systému obrobku',

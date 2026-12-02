@@ -29,12 +29,15 @@ M30`,
     title: 'Základní vnější soustružení',
     code: `G54
 G90 G95
-G96 S200 LIMS=2000
+LIMS=2000
+G96 S200
 T1 D1
+M3                  ; vřeteno – bez něj by se neřezalo
 G0 X100 Z2
 G1 Z0 F0.2
 X-0.4
-G0 X100 Z2`
+G0 X100 Z2
+M30`
   },
   {
     title: 'GOTO – Nepodmíněný skok',

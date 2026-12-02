@@ -3,50 +3,25 @@ import { escapeHtml as esc } from '../htmlEscape.js';
 import { writeClipboard } from '../clipboard.js';
 
 // ── M-kód data (Sinumerik 840D – soustruh) ─────────────────
+// Kontrola 1. 12. 2026: standard Sinumeriku je jen M0–M6, M17, M19, M30,
+// M40–M45, M70 (+ M<n>= pro další vřetena). Ostatní M definuje výrobce stroje
+// v PLC – skupiny „⚠ … (podle stroje)" a upozornění v okně. Fanuc M96–M99 pryč.
 // Konsolidované kategorie – bez překryvů, bez mrtvých odkazů
 const commandGroups = {
-  '⭐ Nejčastější': [
-    'M0', 'M1', 'M3', 'M4', 'M5', 'M8', 'M9', 'M30'
-  ],
-  'Řízení programu': [
-    'M0', 'M1', 'M2', 'M17', 'M30', 'M32', 'M96', 'M97', 'M98', 'M99'
-  ],
-  'Vřeteno': [
-    'M3', 'M4', 'M5', 'M2=3', 'M2=4', 'M2=5', 'M70', 'M10', 'M11', 'M19',
-    'M39', 'M40', 'M41', 'M42', 'M43', 'M48', 'M49', 'M57', 'M58',
-    'M79', 'M85', 'M86', 'M87', 'M89'
-  ],
-  'Upínání': [
-    'M25', 'M26', 'M50', 'M51', 'M52', 'M53'
-  ],
-  'Koník a lunety': [
-    'M54', 'M55', 'M280', 'M281', 'M282', 'M283'
-  ],
-  'Chlazení a ofuk': [
-    'M7', 'M8', 'M9', 'M13', 'M14', 'M60', 'M61', 'M65', 'M66', 'M71', 'M72'
-  ],
-  'Nástroje': [
-    'M6', 'M80', 'M81', 'M230', 'M240', 'M245', 'M250'
-  ],
-  'Materiál a podavač': [
-    'M20', 'M21', 'M23', 'M24', 'M67', 'M68', 'M69'
-  ],
-  'Synchronizace vřeten': [
-    'M100', 'M101', 'M130', 'M160', 'M200'
-  ],
-  'Měření': [
-    'M110', 'M111', 'M140', 'M893', 'M894'
-  ],
-  'Hydraulika': [
-    'M90', 'M91'
-  ],
-  'Monitoring a bezpečnost': [
-    'M94', 'M95', 'M150', 'M151', 'M170', 'M190', 'M195',
-    'M840', 'M850', 'M860', 'M870', 'M880'
-  ],
-  'HSC a adaptivní': [
-    'M210', 'M890', 'M891', 'M892', 'M898', 'M899'
-  ]
+  '⭐ Nejčastější': ['M0', 'M1', 'M3', 'M4', 'M5', 'M8', 'M9', 'M30'],
+  'Standard Sinumerik': ['M0', 'M1', 'M2', 'M17', 'M30', 'M3', 'M4', 'M5', 'M6', 'M19', 'M40', 'M41', 'M42', 'M43', 'M44', 'M45', 'M70', 'M2=3', 'M2=4', 'M2=5'],
+  '⚠ Vřeteno (podle stroje)': ['M10', 'M11', 'M39', 'M48', 'M49', 'M57', 'M58', 'M79', 'M85', 'M86', 'M87', 'M89'],
+  '⚠ Upínání (podle stroje)': ['M25', 'M26', 'M50', 'M51', 'M52', 'M53'],
+  '⚠ Koník a lunety (podle stroje)': ['M54', 'M55', 'M280', 'M281', 'M282', 'M283'],
+  '⚠ Chlazení a ofuk (podle stroje)': ['M7', 'M8', 'M9', 'M13', 'M14', 'M60', 'M61', 'M65', 'M66', 'M71', 'M72'],
+  '⚠ Nástroje (podle stroje)': ['M80', 'M81', 'M230', 'M240', 'M245', 'M250'],
+  '⚠ Materiál a podavač (podle stroje)': ['M20', 'M21', 'M23', 'M24', 'M67', 'M68', 'M69'],
+  '⚠ Synchronizace vřeten (podle stroje)': ['M100', 'M101', 'M130', 'M160', 'M200'],
+  '⚠ Měření (podle stroje)': ['M110', 'M111', 'M140', 'M893', 'M894'],
+  '⚠ Hydraulika (podle stroje)': ['M90', 'M91'],
+  '⚠ Monitoring a bezpečnost (podle stroje)': ['M94', 'M95', 'M150', 'M151', 'M170', 'M190', 'M195', 'M840', 'M850', 'M860', 'M870', 'M880'],
+  '⚠ HSC a adaptivní (podle stroje)': ['M210', 'M890', 'M891', 'M892', 'M898', 'M899'],
+  '⚠ Řízení programu (podle stroje)': ['M32'],
 };
 
 const commandsList = [
@@ -109,8 +84,8 @@ const commandsList = [
   {name:'M17',syntax:'M17',description:'Konec podprogramu.',examples:[
     {title:'Ukončení podprogramu:',code:'PROC DRAZKA       ; Definice podprogramu\nG1 X50 F0.2\nZ-20\nM17               ; Návrat do hlavního programu',description:'Standardní ukončení podprogramu'}
   ]},
-  {name:'M19',syntax:'M19 [S..] [R..]',description:'Orientované zastavení vřetene. S určuje úhel, R určuje směr otáčení.',examples:[
-    {title:'Polohování vřetene:',code:'M19 S45          ; Natočení vřetene na 45°\nG0 X100           ; Pohyb v polohovaném stavu',description:'Přesné polohování vřetene pro speciální operace'}
+  {name:'M19',syntax:'M19',description:'Polohování vřetena na úhel z nastavovacího dat SD43240 (M19_SPOS). Na libovolný úhel se vřeteno polohuje přes SPOS=… (M19 S.. na 840D úhel nebere).',examples:[
+    {title:'Libovolný úhel:',code:'M5\nSPOS=45            ; vřeteno na 45°',description:'SPOS je standardní způsob polohování vřetena na Sinumeriku'}
   ]},
   {name:'M20',syntax:'M20',description:'Pinola zpět.',examples:[
     {title:'Stažení pinoly:',code:'M20               ; Stažení pinoly\nG4 F1              ; Prodleva pro pohyb\nM26               ; Upnutí obrobku',description:'Příprava pro upnutí nového obrobku'}
@@ -150,6 +125,12 @@ const commandsList = [
   ]},
   {name:'M43',syntax:'M43',description:'Třetí převodový stupeň.',examples:[
     {title:'Vysoké otáčky:',code:'M43              ; Třetí stupeň\nS2000            ; Vysoké otáčky\nM3               ; Start vřetene',description:'Pro vysokorychlostní obrábění'}
+  ]},
+  {name:'M44',syntax:'M44',description:'Čtvrtý převodový stupeň.',examples:[
+    {title:'Použití:',code:'M44\nS2500',description:'Převodové stupně M41–M45 podle stroje'}
+  ]},
+  {name:'M45',syntax:'M45',description:'Pátý převodový stupeň.',examples:[
+    {title:'Použití:',code:'M45\nS3000',description:'Převodové stupně M41–M45 podle stroje'}
   ]},
   {name:'M48',syntax:'M48',description:'Zapnutí override pro posuv a otáčky.',examples:[
     {title:'Povolení override:',code:'M48              ; Povolení override\nG1 F0.2          ; Posuv lze upravovat potenciometrem',description:'Aktivace možnosti ruční úpravy hodnot'}
@@ -241,18 +222,6 @@ const commandsList = [
   ]},
   {name:'M95',syntax:'M95',description:'Kontrola procesu VYP.',examples:[
     {title:'Ukončení monitoringu:',code:'M95               ; Vypnutí kontroly\nG0 X100 Z100      ; Rychlý odjezd',description:'Ukončení kontroly procesu'}
-  ]},
-  {name:'M96',syntax:'M96 P.. Q..',description:'Podmíněný skok na návěští při signálu.',examples:[
-    {title:'Kontrola signálu:',code:'M96 P1000 Q1     ; Skok na N1000 při signálu 1\nG1 X100 F0.2\nN1000             ; Cílové návěští',description:'Větvení programu podle externího signálu'}
-  ]},
-  {name:'M97',syntax:'M97 P..',description:'Lokální volání podprogramu.',examples:[
-    {title:'Lokální podprogram:',code:'M97 P1000        ; Skok na N1000\nN1000\nG1 X50 F0.2\nM99              ; Návrat',description:'Volání části programu jako podprogramu'}
-  ]},
-  {name:'M98',syntax:'M98 P.. L..',description:'Volání podprogramu. P = číslo, L = opakování.',examples:[
-    {title:'Volání podprogramu:',code:'M98 P1000 L3     ; Volání podprogramu 1000 třikrát\nM30              ; Konec hlavního programu',description:'Opakované volání podprogramu'}
-  ]},
-  {name:'M99',syntax:'M99',description:'Návrat z podprogramu nebo opakování hlavního programu.',examples:[
-    {title:'Konec podprogramu:',code:'O1000            ; Začátek podprogramu\nG1 X100 F0.2\nM99              ; Návrat do hlavního programu',description:'Standardní ukončení podprogramu'}
   ]},
   {name:'M100',syntax:'M100',description:'Synchronní start vřeten.',examples:[
     {title:'Synchronní obrábění:',code:'M100              ; Synchronní start vřeten\nS2000            ; Otáčky pro obě vřetena\nG1 X100 F0.2     ; Obrábění se synchronizací',description:'Synchronizované obrábění na obou vřetenech'}
@@ -377,6 +346,7 @@ export function openMcodeReference() {
     <div class="gc-search-wrap">
       <input type="search" class="gc-search mc-search" id="mcSearch" placeholder="Hledat M kód…" autocomplete="off">
     </div>
+    <div class="calc-note">⚠ Standard Sinumeriku: M0, M1, M2, M3/M4/M5, M6, M17, M19, M30, M40–M45, M70 (a M&lt;n&gt;=… pro další vřetena). Ostatní M kódy (chlazení, upínání, koník, podavač…) definuje <b>výrobce stroje</b> v PLC – čísla i význam se liší, ověř je v dokumentaci svého stroje.</div>
     <div class="gc-chips" id="mcChips">
       <button class="gc-chip gc-chip-active" data-cat="__all__">Vše <span class="mc-chip-count">${commandsList.length}</span></button>
       ${categoryChips}
