@@ -15,7 +15,7 @@ async function beforeFinishCall(ctrl, call) {
   const lines = (await runCamProg(prog)).gcode.split('\n').map(code).filter(Boolean);
   const i = lines.findIndex(call);
   expect(i, `${ctrl}: výměna na dokončovací nůž chybí`).toBeGreaterThan(0);
-  return lines.slice(Math.max(0, i - 6), i + 4);
+  return lines.slice(Math.max(0, i - 8), i + 4);   // výjezd po osách = 2 řádky G0 (3. 12. 2026)
 }
 
 describe('výměna dokončovacího nože v bodě výměny', () => {

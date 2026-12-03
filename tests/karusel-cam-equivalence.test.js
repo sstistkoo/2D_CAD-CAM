@@ -107,7 +107,13 @@ describe('Karusel v CAM — stejná kontura i stejné dráhy jako soustruh', () 
     expect(a.gcode).toBe(ref.gcode);
     expect(ref.gcode.split('\n').length).toBeGreaterThan(20);
     const b = await runCamProg(prog('carousel'));
-    expect(b.gcode.replace(' - KARUSEL', ' - SOUSTRUH')).toBe(ref.gcode);   // hlavička uvádí stroj
+    // Hlavička uvádí stroj a výjezd na bod výměny jde na karuselu Z → X,
+    // na soustruhu X → Z (uživatel 3. 12. 2026) — jinak stejný program.
+    const noG75 = (g) => g.split('\n').filter((l) => !/\bG75\b/.test(l)).join('\n');
+    const g75 = (g) => g.split('\n').filter((l) => /\bG75\b/.test(l)).map((l) => l.match(/G75 ([XZ])/)[1]);
+    expect(noG75(b.gcode.replace(' - KARUSEL', ' - SOUSTRUH'))).toBe(noG75(ref.gcode));
+    expect(g75(ref.gcode)).toEqual(['X', 'Z']);
+    expect(g75(b.gcode)).toEqual(['Z', 'X']);
   }, 120000);
 });
 
@@ -151,7 +157,13 @@ describe('Karusel v CAM — díra (vyvrtávání)', () => {
     const ref = await runCamProg(prog('lathe', lathe));
     expect(ref.gcode).toMatch(/VYVRT/i);
     const b = await runCamProg(prog('carousel'));
-    expect(b.gcode.replace(' - KARUSEL', ' - SOUSTRUH')).toBe(ref.gcode);   // hlavička uvádí stroj
+    // Hlavička uvádí stroj a výjezd na bod výměny jde na karuselu Z → X,
+    // na soustruhu X → Z (uživatel 3. 12. 2026) — jinak stejný program.
+    const noG75 = (g) => g.split('\n').filter((l) => !/\bG75\b/.test(l)).join('\n');
+    const g75 = (g) => g.split('\n').filter((l) => /\bG75\b/.test(l)).map((l) => l.match(/G75 ([XZ])/)[1]);
+    expect(noG75(b.gcode.replace(' - KARUSEL', ' - SOUSTRUH'))).toBe(noG75(ref.gcode));
+    expect(g75(ref.gcode)).toEqual(['X', 'Z']);
+    expect(g75(b.gcode)).toEqual(['Z', 'X']);
   }, 120000);
 });
 

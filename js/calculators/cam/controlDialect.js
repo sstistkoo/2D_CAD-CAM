@@ -126,6 +126,18 @@ const NOSE_CENTER_NOTE = 'Dráhy = STŘED rádiusu destičky, bez G41/G42 - kore
  * @param {{name?:string, num?:number}} [tool] nástroj programu; Fanuc/Heidenhain
  *   volají číslem (slot zásobníku), Sinumerik jménem. Bez něj = prms.toolName / T1.
  */
+/**
+ * Pořadí os při výjezdu na bod výměny (uživatel 3. 12. 2026): KARUSEL nejdřív
+ * Z (smykadlo nahoru z obrobku), pak X — jako cykly stroje `GO_HOME_Z1`,
+ * `GO_HOME_X1`; SOUSTRUH nejdřív X (od obrobku), pak Z.
+ * Karusel „po X“ (xzSwap.js) generuje v prohozeném světě jako soustruh
+ * a osy v textu prohodí až na konci — tím vyjde Z, X sám.
+ * @returns {['X','Z']|['Z','X']}
+ */
+export function retractAxes(prms) {
+  return prms && prms.machineStructure === 'carousel' ? ['Z', 'X'] : ['X', 'Z'];
+}
+
 export function buildControlHeaderLines(ctrl, prms, flipX, flipZ, tool) {
   const cmt = ctrlCmt(ctrl);
   const lims = headerLimitRpm(prms);
@@ -167,7 +179,9 @@ export function buildControlHeaderLines(ctrl, prms, flipX, flipZ, tool) {
   } else {
     lines.push(`G18${note('Rovina ZX')}`, `G90${note('Absolutní programování')}`);
     lines.push(`G54${note('Posunutí počátku')}`, `G95${note('Posuv na otáčku')}`);
-    lines.push(`G75 X${prms.safeX}${note('Najetí na pevný bod stroje')}`, `G75 Z${prms.safeZ}`);
+    const [a1, a2] = retractAxes(prms);
+    const safe = { X: prms.safeX, Z: prms.safeZ };
+    lines.push(`G75 ${a1}${safe[a1]}${note('Najetí na pevný bod stroje')}`, `G75 ${a2}${safe[a2]}`);
     lines.push(`LIMS=${lims}${note('Limit otáček')}`);
     lines.push(`G96 S${prms.speed} ${prms.machineType}${note('Konst. řezná rychlost')}`);
     lines.push(`${prms.mode === 'DIAMON' ? 'DIAMON' : 'DIAMOF'}${note(prms.mode === 'DIAMON' ? 'Programování průměru' : 'Programování poloměru')}`);

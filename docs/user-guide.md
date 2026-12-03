@@ -2072,9 +2072,12 @@ zůstanou u týchž nožů — v živém nastavení i ve všech částech progra
 Program na pořadí závisí jen přes dokončovací nůž (jeho T v `M6`): když se
 posunem nezměnil, dráhy zůstanou aktuální; když ano, „🔄 Dráhy ●" ukáže, že
 je potřeba je přegenerovat. Totéž platí pro 🗑 Smazat a 🔄 Seřadit.
-Výměna dokončovacího nože v programu (Sinumerik): M5, M9, výjezd, `G75 X`, `G75 Z`,
+Výměna dokončovacího nože v programu (Sinumerik): M5, M9, výjezd po osách, `G75` v obou osách,
 `STOPRE`, `T="…" D1 M6`, `G96 S… LIMS`, M3, M8 – STOPRE zastaví předzpracování,
 aby řízení nepředběhlo fyzickou výměnu (stejně i u poháněných nástrojů a spojených částí).
+**Pořadí os při výjezdu na výměnu:** karusel nejdřív Z (smykadlo nahoru z obrobku), pak X;
+soustruh nejdřív X, pak Z. Platí pro `G75` v hlavičce i pro výjezd před výměnou
+dokončovacího nože (ten jede po osách, ne šikmo).
 **Výměna nástroje cyklem stroje** (Parametry → Stroj → Výměna nástroje, jen Sinumerik):
 `L6("…")` místo `T="…" D1 M6` – pro stroje, kde výměnu dělá podprogram výrobce
 (sám zajede do polohy výměny a nastaví korekci). Najetí `G75` a `STOPRE` zůstávají,

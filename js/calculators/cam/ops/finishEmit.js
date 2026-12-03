@@ -30,6 +30,7 @@ import { makeArcFeedWriter, arcFeedFactor, ARC_FEED_MAX_FACTOR } from '../arcFee
 import { finishFeedFromRa, finishBaseFeed, cornerFeedFactor, innerCornerFlags, splitLineAtCorners } from '../finishFeed.js';
 import { arcSignedR } from '../arcSign.js';
 import { toolCallWord } from '../toolCall.js';
+import { retractAxes } from '../controlDialect.js';
 
 /**
  * @param E  sdílené emisní prostředí z `generateAutoGCode()`
@@ -183,13 +184,18 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     addN(`M5${note('', 'Vřeteno STOP')}`);
     addN(`M9${note('', 'Chlazení VYP')}`);
     // Bezpečná poloha před výměnou
-    addN(`G0 X${prms.safeX} Z${prms.safeZ}${note('', 'Výjezd do bezpečné polohy')}`);
+    // Po osách, ne šikmo: karusel nejdřív Z (nahoru z obrobku), soustruh
+    // nejdřív X (retractAxes, controlDialect.js; uživatel 3. 12. 2026).
+    const [ra1, ra2] = retractAxes(prms);
+    const safe = { X: prms.safeX, Z: prms.safeZ };
+    addN(`G0 ${ra1}${safe[ra1]}${note('', 'Výjezd do bezpečné polohy')}`);
+    addN(`G0 ${ra2}${safe[ra2]}`);
     // Výměna ve stejném místě jako na začátku programu (hlavička, controlDialect.js):
     // revolver se nesmí otáčet jen na bezpečné poloze blízko dílu (audit 21. 11. 2026).
     // Heidenhain hlavička bod výměny nemá — zůstává bezpečná poloha.
     if (ctrl === 'sinumerik') {
-      addN(`G75 X${prms.safeX}${note('', 'Najetí na pevný bod stroje')}`);
-      addN(`G75 Z${prms.safeZ}`);
+      addN(`G75 ${ra1}${safe[ra1]}${note('', 'Najetí na pevný bod stroje')}`);
+      addN(`G75 ${ra2}${safe[ra2]}`);
     } else if (ctrl === 'fanuc') addN(`G28 U0 W0${note('', 'Referenční bod')}`);
     // Sinumerik: STOPRE před výměnou – předzpracování nesmí předběhnout fyzickou
     // výměnu (stejně jako spojování částí, gcodeMerge.js; kontrola 1. 12. 2026).
