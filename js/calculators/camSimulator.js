@@ -74,7 +74,7 @@ import { initLiveTools } from './cam/live/livePanel.js';
 import { simStockArgs } from './cam/sim/grooveSim.js';
 import { radialFlip } from './cam/toolRadialFlip.js';
 import { nextBlockTarget } from './cam/sim/singleBlock.js'; import { sectionFinishBegin, sectionFinishEnd, baseFinishOnly } from './cam/sim/sectionFinishAtEnd.js';
-import { newPointId } from './cam/sim/pointIds.js';
+import { newPointId, dedupePointIds } from './cam/sim/pointIds.js';
 import { escapeHtml as escHTML } from '../htmlEscape.js';
 import { writeClipboard } from '../clipboard.js';
 // Verze logiky generování drah. ZVYŠ při každé změně, která mění vygenerovaný
@@ -495,6 +495,10 @@ export function openCamSimulator(initialContour, initialGCode) {
       if (p.contourPoints && p.contourPoints.length > 0) S.contourPoints = p.contourPoints;
       if (p.stockPoints && p.stockPoints.length > 0) S.stockPoints = p.stockPoints;
       if (Array.isArray(p.borePoints)) S.borePoints = p.borePoints;
+      // Výkresy uložené dřív můžou mít stejná id bodů (Date.now(), pointIds.js) —
+      // editor bodů by pak upravil/smazal jiný bod.
+      dedupePointIds(S.contourPoints, S.stockPoints, S.borePoints);
+      for (const part of Array.isArray(p.opParts) ? p.opParts : []) dedupePointIds(part && part.stockPoints);
       // Uložené dráhy použij jen když odpovídají AKTUÁLNÍ verzi logiky
       // generování (jinak jsou zastaralé) — prázdný manualGCode se níž
       // (řádek ~3270) automaticky přegeneruje z kontury/parametrů.
@@ -2784,6 +2788,7 @@ export function openCamSimulator(initialContour, initialGCode) {
         if (data.contourPoints) S.contourPoints = data.contourPoints;
         if (data.stockPoints) S.stockPoints = data.stockPoints;
         S.borePoints = Array.isArray(data.borePoints) ? data.borePoints : [];
+        dedupePointIds(S.contourPoints, S.stockPoints, S.borePoints);   // starší soubory (pointIds.js)
         // Části programu (operace) — jen s odpovídající verzí logiky drah,
         // jinak by se skládaly zastaralé dráhy (stejné pravidlo jako u
         // manualGCode níž). Projekt bez opParts = klasický jednooperační.

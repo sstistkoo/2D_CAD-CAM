@@ -185,12 +185,14 @@ export function drawStockLayer(f) {
     ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 3; ctx.beginPath();
     ctx.moveTo(sStart.x, sStart.y); ctx.lineTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.lineTo(s3.x, s3.y); ctx.closePath();
     ctx.stroke();
-    // label with stock dimensions
-    const labelPt = toScreen(sRad, sFace);
+    // Rozměr polotovaru doprostřed vnější hrany — v rohu (sRad, sFace) se
+    // přepisoval s popiskem úchopu „⌀/Čelo“ (drawOverlays.js; kontrola na
+    // mobilu 3. 12. 2026: „øČ100 × 100“).
+    const labelPt = toScreen(sRad, (sFace - sLen) / 2);
     const stockDiaLabel = `∅${parseFloat(prms.stockDiameter)} × ${sLen}`;
-    ctx.fillStyle = '#fab387'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-    if (prms.machineStructure === 'carousel') ctx.fillText(stockDiaLabel, labelPt.x + 4, labelPt.y - 4);
-    else ctx.fillText(stockDiaLabel, labelPt.x + 4, labelPt.y - 4);
+    ctx.fillStyle = '#fab387'; ctx.font = 'bold 11px sans-serif'; ctx.textBaseline = 'bottom';
+    if (prms.machineStructure === 'carousel') { ctx.textAlign = 'left'; ctx.fillText(stockDiaLabel, labelPt.x + 4, labelPt.y - 4); }
+    else { ctx.textAlign = 'center'; ctx.fillText(stockDiaLabel, labelPt.x, labelPt.y - 4); }
   } else if (calc.stockPathSegments.length > 0) {
     // Ořez čáry polotovaru o konturu materiálu se dělá JEN PO potvrzení
     // trasování profilu (S._traceConfirmedOnce) — dokud trasa neexistuje

@@ -97,7 +97,24 @@ export function drawOverlayLayer(f) {
         }
       });
       ctx.fillStyle = contourActive ? '#f9e2af' : C.contour;
-      for (const L of contourLabels.values()) ctx.fillText(L.texts.join('/'), L.x + 8, L.y - 8);
+      // Blízké body: číslo, které by přepsalo už nakreslené, zkusí jinou stranu
+      // bodu (kontrola na mobilu 3. 12. 2026 — „8“ a „7“ přes sebe). Když se
+      // nikam nevejde, zůstane vpravo nahoře jako dřív.
+      const placed = [];
+      const OFFS = [[8, -8], [8, 10], [-8, -8], [-8, 10], [0, -16], [0, 18]];
+      for (const L of contourLabels.values()) {
+        const t = L.texts.join('/');
+        const tw = ctx.measureText(t).width, th = 11;
+        let pos = null;
+        for (const [dx, dy] of OFFS) {
+          const r = { x0: L.x + dx - tw / 2, x1: L.x + dx + tw / 2, y0: L.y + dy - th / 2, y1: L.y + dy + th / 2 };
+          const G = 4;   // mezera, ať se „8“ a „7“ nečtou jako „87“
+          if (!placed.some((q) => r.x0 < q.x1 + G && r.x1 > q.x0 - G && r.y0 < q.y1 + G && r.y1 > q.y0 - G)) { pos = r; break; }
+        }
+        if (!pos) pos = { x0: L.x + 8 - tw / 2, x1: L.x + 8 + tw / 2, y0: L.y - 8 - th / 2, y1: L.y - 8 + th / 2 };
+        placed.push(pos);
+        ctx.fillText(t, (pos.x0 + pos.x1) / 2, (pos.y0 + pos.y1) / 2);
+      }
     }
     // Body polotovaru — VŽDY zobrazené s čísly (S1, S2...), jen pro
     // casting (ne pro cylinder — ten má své vlastní handle nahoře).

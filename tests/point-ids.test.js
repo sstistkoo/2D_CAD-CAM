@@ -25,3 +25,23 @@ describe('newPointId', () => {
     expect(id).toBeGreaterThanOrEqual(t);
   });
 });
+
+import { dedupePointIds } from '../js/calculators/cam/sim/pointIds.js';
+
+describe('dedupePointIds (starší uložené výkresy)', () => {
+  it('první výskyt id zůstává, další dostanou nové jedinečné id', () => {
+    const contour = [{ id: 5 }, { id: 7 }, { id: 5 }];
+    const stock = [{ id: 7 }, { id: 9 }];
+    expect(dedupePointIds(contour, stock)).toBe(2);
+    expect(contour[0].id).toBe(5);
+    expect(contour[1].id).toBe(7);
+    expect(stock[1].id).toBe(9);
+    const all = [...contour, ...stock].map((p) => p.id);
+    expect(new Set(all).size).toBe(all.length);
+  });
+  it('bez duplicit nic nemění', () => {
+    const a = [{ id: 1 }, { id: 2 }];
+    expect(dedupePointIds(a, [], undefined)).toBe(0);
+    expect(a.map((p) => p.id)).toEqual([1, 2]);
+  });
+});

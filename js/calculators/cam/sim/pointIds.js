@@ -21,3 +21,25 @@ export function newPointId(...lists) {
   }
   return Math.max(Date.now(), max + 1);
 }
+
+/**
+ * Opraví stejná id v uložených bodech (výkresy z doby před `newPointId`,
+ * kontrola 3. 12. 2026). První výskyt id zůstává, další dostanou nové.
+ * Jedinečnost platí přes všechny předané seznamy dohromady (jako u
+ * `newPointId`). Mění body na místě.
+ * @param {...Array<{id?:number}>|undefined} lists
+ * @returns {number} kolik id se změnilo
+ */
+export function dedupePointIds(...lists) {
+  const seen = new Set();
+  const dup = [];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const p of list) {
+      if (!p || p.id === undefined || p.id === null) continue;
+      if (seen.has(p.id)) dup.push(p); else seen.add(p.id);
+    }
+  }
+  for (const p of dup) { p.id = newPointId(...lists); }
+  return dup.length;
+}
