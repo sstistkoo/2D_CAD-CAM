@@ -73,6 +73,7 @@ import { initLiveTools } from './cam/live/livePanel.js';
 import { simStockArgs } from './cam/sim/grooveSim.js';
 import { radialFlip } from './cam/toolRadialFlip.js';
 import { nextBlockTarget } from './cam/sim/singleBlock.js'; import { sectionFinishBegin, sectionFinishEnd, baseFinishOnly } from './cam/sim/sectionFinishAtEnd.js';
+import { newPointId } from './cam/sim/pointIds.js';
 import { escapeHtml as escHTML } from '../htmlEscape.js';
 import { writeClipboard } from '../clipboard.js';
 // Verze logiky generování drah. ZVYŠ při každé změně, která mění vygenerovaný
@@ -2522,7 +2523,7 @@ export function openCamSimulator(initialContour, initialGCode) {
         const idx = list.findIndex(p => p.id === id);
         if (idx >= 0) {
           const prev = list[idx];
-          list.splice(idx + 1, 0, { ...prev, id: Date.now(), z: parseFloat(prev.z) - 5 });
+          list.splice(idx + 1, 0, { ...prev, id: newPointId(S.contourPoints, S.stockPoints, S.borePoints), z: parseFloat(prev.z) - 5 });
           ensureStockModeCasting();
           fullUpdate();
         }
@@ -2546,7 +2547,7 @@ export function openCamSimulator(initialContour, initialGCode) {
       pushHistory();
       const list = S.editMode === 'contour' ? S.contourPoints : S.stockPoints;
       const last = list.length > 0 ? list[list.length - 1] : { x: 100, z: 0 };
-      list.push({ id: Date.now(), type: 'G1', x: last.x, z: parseFloat(last.z) - 10, r: 0, mode: 'ABS' });
+      list.push({ id: newPointId(S.contourPoints, S.stockPoints, S.borePoints), type: 'G1', x: last.x, z: parseFloat(last.z) - 10, r: 0, mode: 'ABS' });
       ensureStockModeCasting();
       fullUpdate();
     });
@@ -4039,7 +4040,7 @@ export function openCamSimulator(initialContour, initialGCode) {
     inserts.forEach(({ afterIndex, x }) => {
       const rawX = prms.mode === 'DIAMON' ? x * 2 : x;
       S.stockPoints.splice(afterIndex + 1, 0, {
-        id: Date.now() + Math.floor(Math.random() * 1000),
+        id: newPointId(S.contourPoints, S.stockPoints, S.borePoints),
         type: 'G1', mode: 'ABS',
         x: Math.round(rawX * 1000) / 1000,
         z: Math.round(chuckLim * 1000) / 1000,
@@ -4061,9 +4062,9 @@ export function openCamSimulator(initialContour, initialGCode) {
       const targetList = tgt === 'stock' ? S.stockPoints : S.contourPoints;
       // vložit za index jen pokud jde o stejný list, jinak na konec
       if (targetList === list) {
-        list.splice(index + 1, 0, { ...newPt, id: Date.now() });
+        list.splice(index + 1, 0, { ...newPt, id: newPointId(S.contourPoints, S.stockPoints, S.borePoints) });
       } else {
-        targetList.push({ ...newPt, id: Date.now() });
+        targetList.push({ ...newPt, id: newPointId(S.contourPoints, S.stockPoints, S.borePoints) });
       }
       fullUpdate();
     }, stock ? 'stock' : 'contour', fromAbs);

@@ -6,6 +6,7 @@ import { showToast } from '../../../state.js';
 import { getArcParams } from '../camMath.js';
 import { resolvePointsToAbsolute } from '../contourBuild.js';
 import { camRayIntersection } from '../interferenceGuides.js';
+import { newPointId } from './pointIds.js';
 
 /**
  * Klik na oblouk v "+" módu: oblouk se ukončí (ořízne/prodlouží po své
@@ -145,7 +146,7 @@ export function openTangentLineModal({ S, saveState, draw, pushHistory, fullUpda
     tgt.z = Math.round(T.z * 1000) / 1000;
     tgt.mode = 'ABS';
     list.splice(found.idx + 1, 0, {
-      id: Date.now(), type: 'G1', mode: 'ABS',
+      id: newPointId(S.contourPoints, S.stockPoints, S.borePoints), type: 'G1', mode: 'ABS',
       x: Math.round((isDia ? E.x * 2 : E.x) * 1000) / 1000,
       z: Math.round(E.z * 1000) / 1000,
       r: 0

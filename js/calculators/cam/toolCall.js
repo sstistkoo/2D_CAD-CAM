@@ -63,7 +63,7 @@ export function sinumerikToolName(name) {
  * Sinumerik `T="jméno" D1 M6` · Fanuc `T0505` (nástroj + korekce) · Heidenhain `T5 M6`.
  * Sinumerik s `opts.l6` (parametr `toolChangeL6`): `L6("jméno")` – výměnu dělá
  * cyklus výrobce stroje (karusel uživatele, 3. 12. 2026: sám zajede do polohy
- * výměny a nastaví korekci; v jeho programech za L6 žádné D ani M6 není).
+ * výměny a nastaví korekci – bez D1 ověřeno na stroji uživatelem 3. 12. 2026).
  * @param {string} ctrl
  * @param {{name?:string, num?:number}} tool
  * @param {{l6?:boolean}} [opts]

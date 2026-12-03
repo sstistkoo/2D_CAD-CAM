@@ -7,6 +7,7 @@
 import { showToast } from '../../../state.js';
 import { getNormal, intersectLineCircle, isAngleBetween, getArcParams } from '../camMath.js';
 import { guidePolyPoints } from '../interferenceGuides.js';
+import { newPointId } from './pointIds.js';
 
 /**
  * @param ctx — { S, pushHistory, writeGLine, saveState, renderTab, updateUndoRedoBtns,
@@ -373,7 +374,7 @@ export function createGuideLines({ S, pushHistory, writeGLine, saveState, render
           if (Math.hypot(p1.xReal + t * dx - wx, p1.zReal + t * dz - wz) > tol) continue;
           pushHistory();
           raw.splice(i, 0, {
-            id: Date.now(), type: 'G1', mode: 'ABS',
+            id: newPointId(S.contourPoints, S.stockPoints, S.borePoints), type: 'G1', mode: 'ABS',
             x: roundC(isDia ? wx * 2 : wx), z: roundC(wz), r: 0
           });
           // Původní koncový bod nesmí změnit polohu — INC by se po vložení
@@ -406,7 +407,7 @@ export function createGuideLines({ S, pushHistory, writeGLine, saveState, render
           const r2 = sweep(aP, eA) > Math.PI ? -rMag : rMag;
           pushHistory();
           raw.splice(i, 0, {
-            id: Date.now(), type: p2.type, mode: 'ABS',
+            id: newPointId(S.contourPoints, S.stockPoints, S.borePoints), type: p2.type, mode: 'ABS',
             x: roundC(isDia ? wx * 2 : wx), z: roundC(wz), r: r1
           });
           const endRaw = raw[i + 1];
