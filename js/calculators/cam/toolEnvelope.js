@@ -20,7 +20,7 @@
 
 import { minkowskiSolidSum, polyIntersect, polyOffset, polyUnion } from '../../geom/geomCore.js';
 import { holderWorldLoop } from './collisionValidator.js';
-import { buildStockLoopRaw, insertWorldLoop } from './materialRemoval.js';
+import { buildStockLoopRaw, insertWorldLoop, toolFootprintVisual } from './materialRemoval.js';
 import { buildInsertProfileSegments } from './insertPreview.js';
 import { getInsert } from './inserts/index.js';
 
@@ -340,7 +340,7 @@ export function makeHolderClamp(prms, offsetPath, { backside = false, margin = H
   const hwLeft = -Math.min(...holder.map(p => p.z));
   const hLo = Math.min(...holder.map(p => p.x));
   const hHi = Math.max(...holder.map(p => p.x));
-  let stair = [];   // { xLo, xHi, zEnd } — pásy materiálu od mělčích konců
+  let stair = [];   // { xLo, xHi, zEnd } — PLÁTKY (STAIR_DH) materiálu od mělčích konců
   // PŘESNÝ OBRYS DRŽÁKU U SCHODU (uživatel 24. 11. 2026): o kolik smí špička
   // za konec mělčí vrstvy = nejlevější bod té ČÁSTI obrysu, která leží ve
   // výškách schodu — ne celého držáku (bbox). U vlastního obrysu (PCLNR)
@@ -350,6 +350,20 @@ export function makeHolderClamp(prms, offsetPath, { backside = false, margin = H
     const m = minZInXBand(holder, s.xLo - X, s.xHi - X);
     return m === null ? hwLeft : Math.max(0, -m);
   };
+  // ── KLÍNY SE UBÍRAJÍ (kontrola 3. 12. 2026) ──
+  // Schod si dřív pamatoval celý klín mělčí vrstvy navždy. Natočená destička
+  // ale náběžnou hranou ubírá i materiál NAD svou vrstvou (PCLNR na
+  // long-pclnr-valley: řezná část sahá 3,7 mm před špičku ve výšce 10,6 mm),
+  // takže klíny vyšších vrstev hlubší průchody postupně odvezou — validátor
+  // (postupný model materiálu) tam kolizi nevidí. Podmínka je přesto držela
+  // a konce vrstev u stěny ustupovaly o ~0,4 mm na vrstvu (zbytek 11,6 mm).
+  // Teď je schod rozdělený na plátky výšky STAIR_DH a každý hlavní průchod
+  // plátky nad sebou zkrátí o dosah ŘEZNÉ části destičky (`toolFootprintVisual`,
+  // táž stopa, kterou validátor odebírá materiál). Mez pro DRŽÁK zůstává
+  // přísná — do zbylého materiálu nesmí ani o kousek (to by byla kolize).
+  const foot = toolFootprintVisual(prms);
+  const footLeft = (h) => minZInXBand(foot, h, h);   // levý okraj řezné části ve výšce h nad špičkou
+  const STAIR_DH = 0.25;
   const clamp = (X, zStart, zEnd, opts = {}) => {
     let nz = clampZTowardNegative(forbidden, X, zStart, zEnd, margin);
     const dbg = globalThis.__HOLDER_CLAMP_DEBUG__;
@@ -372,7 +386,21 @@ export function makeHolderClamp(prms, offsetPath, { backside = false, margin = H
     if (dbg && nz > zEnd + 1e-9) console.log(`[clamp] X=${X.toFixed(2)} [${zStart.toFixed(2)}..${zEnd.toFixed(2)}] → ${nz.toFixed(2)} (sil→${nzSil.toFixed(2)}${nz !== nzSil ? ', stair' : ''})`);
     return nz;
   };
-  clamp.noteMainEnd = (xLo, xHi, zEnd) => { stair.push({ xLo, xHi, zEnd }); };
+  // Každý hlavní průchod (zkrácený i nezkrácený): plátky schodů nad ním ubere
+  // řezná část destičky — jela od `zStart` k `zEnd`, levý okraj ve výšce h je
+  // z + footLeft(h). Zkrácený konec (`clamped`) navíc založí nový schod.
+  clamp.noteMainEnd = (xLo, xHi, zEnd, zStart = Infinity, clamped = true) => {
+    for (const s of stair) {
+      if (s.xLo < xHi - 1e-6) continue;
+      const a = footLeft(s.xLo - xLo), b = footLeft(s.xHi - xLo);
+      if (a === null || b === null) continue;
+      const e = Math.max(a, b);                 // konzervativně: plátek celý ubraný jen po méně sahající okraj
+      if (zStart + e < s.zEnd) continue;        // průchod začal až za schodem — nic z něj neubral
+      if (zEnd + e < s.zEnd) s.zEnd = zEnd + e;
+    }
+    if (!clamped) return;
+    for (let lo = xLo; lo < xHi - 1e-9; lo += STAIR_DH) stair.push({ xLo: lo, xHi: Math.min(xHi, lo + STAIR_DH), zEnd });
+  };
   // Bodový test proti „schodům": stojí-li v pásu výšek držáku materiál, který
   // mělčí vrstva kvůli držáku nechala stát (konec `zEnd`, vlevo od něj), smí
   // špička nejvýš na `zEnd + hwLeft + rezerva` — táž mez jako `mainStair`.

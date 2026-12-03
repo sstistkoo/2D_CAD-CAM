@@ -790,8 +790,10 @@ export function emitOpenInterval(D) {
   // vzdálené intervaly (např. pásy u čela). Zkrácený konec ale nechal
   // stát materiál NAD siluetou — hlubší průchody podle něj drží
   // levou hranu držáku před schodem.
-  if (holderClampZEnd && holderClampZEnd.noteMainEnd && iv.holderClamped) {
-    holderClampZEnd.noteMainEnd(currentX, currentX + step, iv.zEnd);
+  // Nezkrácený průchod schod nezakládá (konec na stěně offsetu už je v siluetě),
+  // ale klíny mělčích vrstev nad sebou ubírá (toolEnvelope.js, 3. 12. 2026).
+  if (holderClampZEnd && holderClampZEnd.noteMainEnd) {
+    holderClampZEnd.noteMainEnd(currentX, currentX + step, iv.zEnd, passObj.zStart ?? iv.zStart, !!iv.holderClamped);
   }
   return;
 }

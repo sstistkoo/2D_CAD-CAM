@@ -493,8 +493,8 @@ if (!iv.blocked) {
   if (cutsNothingNew(passOpen)) return;
   attachStepLeadOut(passOpen);
   passes.push(passOpen);
-  if (holderClampZEnd && holderClampZEnd.noteMainEnd && holderClampedOpen) {
-    holderClampZEnd.noteMainEnd(currentX, currentX + step, zEndEff);
+  if (holderClampZEnd && holderClampZEnd.noteMainEnd) {
+    holderClampZEnd.noteMainEnd(currentX, currentX + step, zEndEff, passOpen.zStart ?? iv.zStart, !!holderClampedOpen);
   }
   return;
 }
