@@ -8,10 +8,15 @@ const TWO_PI = 2 * Math.PI;
 
 // ── G-code parser (manual code → sim path) ─────────────────────
 /** Mezera mezi číslem a další adresou (`G1X40.Z-2.` → `G1 X40. Z-2.`) – jen pro rozbor. */
+// Volání bez pohybu os (simulace je přeskočí bez hlášení): výměna nástroje
+// cyklem stroje, předvolba, vřeteno do kanálu, hlavní vřeteno, značky
+// restartu programu, hlášení. Ostatní `JMÉNO(…)` = cyklus, který jede.
+const NO_MOTION_CALLS = /^(L6|L_TOOL_PRECALL|GETD|RELEASE|GET|SETMS|H_CUT_MEM|MSG|SETAL|STOPRE|IF|WHILE|FOR|REPEAT|SPOS)$/;
 const spaceWords = (s) => s.replace(/(?<=[\d.])(?=[A-Z])/g, ' ');
 
 export function parseManualGCodeToPath(code, prms, unflipArc) {
   const lines = code.split('\n');
+  /** @type {Array<any> & { unsimulated?: { line: number, name: string }[] }} */
   const path = [];
   // Startovní poloha = bezpečná poloha, ve STEJNÉ konvenci, v jaké se čtou
   // souřadnice z kódu níž (`DIAMON` → poloměr = X/2, jinak X je rovnou
@@ -52,9 +57,21 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
   // SPÁROVANÝ blok: bez koncové značky (ručně smazané) by jinak zmizel celý
   // zbytek programu.
   const live = findLiveBlock(lines);
+  // Bezpečná poloha v konvenci dráhy (jako start výše) — cíl výjezdů stroje.
+  const safeOf = { X: currentX, Z: currentZ };
+  // Cykly stroje, které hýbou nástrojem a simulovat je neumíme (W_OTVHO1(…),
+  // M_CENTROVANI(…)) — volající je ohlásí (calculatePipeline.js).
+  const unsimulated = [];
   lines.forEach((line, idx) => {
     if (live && idx >= live.start && idx <= live.end) return;
     let clean = line.toUpperCase().trim();
+    // ── PŘÍKAZY STROJE (program ze stroje uživatele, 3. 12. 2026) ──
+    // Volání podprogramu/cyklu `JMÉNO(…)`: bez pohybu (výměna L6, GETD, SETMS,
+    // značky restartu…) se přeskočí, ostatní cykly se ohlásí jako nesimulované.
+    const call = clean.replace(/^N\d+\s*/, '').match(/^([A-Z_][A-Z0-9_]*)\s*\(/);
+    // Jediné slovo adresy před závorkou (`M3 (VRETENO)`, `G0(…)`) je komentář
+    // Fanucu, ne volání cyklu.
+    if (call && !/^[A-Z]\d*$/.test(call[1]) && !NO_MOTION_CALLS.test(call[1])) { unsimulated.push({ line: idx, name: call[1] }); return; }
     if (!clean || clean.startsWith(';') || clean.startsWith('(') || clean.startsWith('%')) return;
     // Strip inline comments
     const semiIdx = clean.indexOf(';');
@@ -67,6 +84,28 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
     // se v simulaci plazilo 5 mm/min (nález uživatele 9. 10. 2026: „64× se mi
     // nezdá zrychlené") — stejně tak X/Z/F/R v názvu.
     clean = clean.replace(/"[^"]*"/g, '""');
+    // Výjezd stroje: `G75` (pevný bod), `G0 SUPA …` (strojní souřadnice),
+    // cykly `GO_HOME_Z1` / `GO_HOME_X1`. Skutečnou polohu (strojní data /
+    // strojní souřadnice) simulace nezná → rychloposuv na BEZPEČNOU polohu
+    // v pojmenovaných osách. Dřív `GO_HOME_X1` = pohyb na X1 (k ose!),
+    // `G75 X1=0` = na X1, SUPA bral strojní souřadnice jako obrobku.
+    const home = new Set();
+    clean = clean.replace(/\bGO_HOME_([XZ])\d*\b/g, (m, ax) => { home.add(ax); return ' '; });
+    if (/\b(G75|SUPA)\b/.test(clean)) {
+      for (const m of clean.matchAll(/\b([XZ])\d*\s*=?\s*[-+]?\d*\.?\d+/g)) home.add(m[1]);
+      clean = '';
+    }
+    if (home.size) {
+      if (home.has('X')) currentX = safeOf.X;
+      if (home.has('Z')) currentZ = safeOf.Z;
+      pushPt({ x: currentX, z: currentZ, type: 'G0', originalLineIdx: idx });
+      return;
+    }
+    // Jména a návěští s podtržítkem (PROCUR_ACT1, CUT_MEM_10:,
+    // NAME_OFF_MEAS_CAP=…) nejsou adresy — „Z1“ v nich není osa.
+    clean = clean.replace(/\b[A-Z][A-Z0-9]*_[A-Z0-9_]*\b:?(\s*=\s*\S*)?/g, ' ');
+    // Rozšířená adresa vřetena: `S1=280` → S280, `M1=3` → M3 (dřív otáčky 1).
+    clean = clean.replace(/\b([SM])\d+\s*=\s*([-+]?\d*\.?\d+)/g, '$1$2');
     // Zápis bez mezer (Fanuc `G1X40Z0F.2`) → mezera před adresou: jinak `\bG1\b`
     // pohyb nepozná a celý program se simuloval rychloposuvem (kontrola 30. 11. 2026).
     clean = spaceWords(clean);
@@ -86,8 +125,9 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
     const sMatch = clean.match(/\bS(\d*\.?\d+)/);
     if (sMatch) {
       const sv = parseFloat(sMatch[1]);
-      // Fanuc „G50 S…" = limit otáček (obdoba LIMS), ne řezná rychlost.
-      if (/\bG50\b/.test(clean)) modalLims = sv;
+      // Fanuc „G50 S…" a Sinumerik/DIN PLUS „G26 S…" = limit otáček (obdoba
+      // LIMS), ne řezná rychlost.
+      if (/\bG(50|26)\b/.test(clean)) modalLims = sv;
       else if (sv > 0) spindleVal = sv;
     }
     // G4 F… je prodleva (čas), ne posuv.
@@ -174,6 +214,7 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
       pushPt({ x: currentX, z: currentZ, type, originalLineIdx: idx });
     }
   });
+  if (unsimulated.length) path.unsimulated = unsimulated;
   return path;
 }
 

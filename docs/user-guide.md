@@ -2938,6 +2938,19 @@ model a poskytovatel zůstanou.
 - Zkontroluj, zda používáš statický server (nelze `file://`)
 - Zkontroluj konzoli prohlížeče na chyby
 
+### Program ze stroje v simulaci
+
+Program nahraný ze stroje (Sinumerik 840D) může obsahovat příkazy a cykly výrobce stroje.
+Simulace je čte takto:
+
+- `G75 …`, `G0 SUPA …`, `GO_HOME_Z1` / `GO_HOME_X1` – rychloposuv na **Bezpečnou polohu**
+  v uvedených osách (skutečný pevný bod / strojní souřadnice simulace nezná).
+- `L6("…")`, `L_TOOL_PRECALL`, `GETD`, `SETMS`, `STOPRE`, `IF … GOTOF`, návěští
+  (`CUT_MEM_10:`), `H_CUT_MEM(…)`, `NAME_…=…` – bez pohybu, přeskočí se.
+- `S1=280`, `M1=3` – otáčky / vřeteno 1; `G26 S1=…` – horní mez otáček (jako `LIMS`).
+- Jiné cykly stroje, které hýbou nástrojem (`W_OTVHO1(…)`, `M_CENTROVANI(…)`…), simulace
+  neumí – ⚠ varování je vypíše a jejich dráha v náhledu chybí.
+
 ### CAM simulátor nefunguje
 - Ujisti se, že máš definovanou **konturu** a **polotovar**
 - Kontura musí být uzavřená

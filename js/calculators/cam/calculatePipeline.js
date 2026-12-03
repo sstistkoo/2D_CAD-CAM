@@ -998,6 +998,12 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
   // řezný posuv F × otáčky v daném průměru) — stejný výpočet pohání
   // přehrávání simulace v reálném čase, viz cam/feedRates.js.
   const { simPath, estimatedTimeSeconds, totalPathLength } = computeSimPath(S, prms);
+  // Cykly stroje v ručně nahraném programu (W_OTVHO1(…)…) simulace neumí —
+  // říct to, ať prázdné místo v dráze nevypadá jako chyba (3. 12. 2026).
+  if (simPath.unsimulated && simPath.unsimulated.length) {
+    const names = [...new Set(simPath.unsimulated.map(u => u.name))];
+    foundErrors.push({ type: 'warning', msg: `Simulace: ${simPath.unsimulated.length} řádek/řádků s cyklem stroje se nesimuluje (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}) — dráha cyklu v náhledu chybí.` });
+  }
 
   // Vrch polotovaru v X (pro bezpečné rapid přejezdy nad materiálem).
   let stockTopX = sRad;
