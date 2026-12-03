@@ -13477,7 +13477,7 @@ exports[`CAM pipeline regrese (G-kód + struktura) > part-22-round-r10.camprog �
 exports[`CAM pipeline regrese (G-kód + struktura) > part-22-round-r10.camprog → stabilní G-kód > warnings 1`] = `
 [
   "POZNÁMKA: V 2 místech nedojde ke kompletnímu obrobení.",
-  "Držák (pravidlo 2): 9 vrstev vjíždí dál od stěny rampou, 14 vrstev vynecháno — u stěny by držák vjel do materiálu. Zbytek obrobte z druhé strany nebo jiným nástrojem.",
+  "Držák (pravidlo 2): 9 vrstev vjíždí dál od stěny rampou, 12 vrstev vynecháno — u stěny by držák vjel do materiálu. Zbytek obrobte z druhé strany nebo jiným nástrojem.",
 ]
 `;
 

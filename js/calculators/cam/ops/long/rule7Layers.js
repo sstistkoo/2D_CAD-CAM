@@ -550,7 +550,33 @@ export function genRule7Layers(D) {
         entry = e2;
       }
     }
-    if (!entry) { holderSkips++; holderZone(zWall, f.zEnd, d); return null; }
+    if (!entry) {
+      // KUS VRSTVY BEZ MATERIÁLU (kontrola 3. 12. 2026): pod koncem otevřeného
+      // obrysu (díl končí na konci polotovaru, např. válec ⌀80 × 100 s výchozím
+      // polotovarem) vzniká v každé hloubce kus vrstvy za koncem polotovaru.
+      // Vjezd k němu se nenajde a počítal se jako „vrstva vynechaná kvůli
+      // držáku“ — planý poplach u téměř každého dílu. Rozhoduje, jestli
+      // v zóně varování (kus + R nosu proti jízdě, jak ji kreslí `holderZone`)
+      // STOJÍ polotovar: skutečný (pravidlo 9), ještě neodebraný dřívějšími
+      // průchody (`floorAt`), nad dílem (offset; za koncem offsetu platí jeho
+      // poslední výška — díl pokračuje do konce obrysu). Když ne, kus se zahodí
+      // tiše jako vrstva, která nic neubere (pravidlo 5). Zbytek za koncem dílu
+      // (part-22: Z−7,8 … −0,5, polotovar za koncem obrysu) varování dál nese.
+      if (rawTab) {
+        let mat = false, lastO = -Infinity;
+        for (let z = zWall + (noseR || 0); z >= f.zEnd - 1e-9; z -= 0.1) {
+          const o = O(z);
+          if (o > -Infinity) lastO = o;
+          const t = rawTopInside(z);
+          if (t === null) continue;
+          const fl = typeof floorAt === 'function' ? floorAt(z) : Infinity;
+          const top = Math.min(t, Number.isFinite(fl) ? fl : Infinity);
+          if (top > Math.max(d, o > -Infinity ? o : lastO) + 0.1) { mat = true; break; }
+        }
+        if (!mat) { idleSkips++; return null; }
+      }
+      holderSkips++; holderZone(zWall, f.zEnd, d); return null;
+    }
     if (entry.ramp && (f.leadIn || !colAir(f.zStart))) {
       holderShifts++;
       if (Math.abs(zWall - entry.zStart) >= 0.5) holderZone(zWall, entry.zStart, d);
@@ -905,6 +931,10 @@ export function genRule7Layers(D) {
     a.noRetract = true;
   }
   if (foundErrors && (holderSkips || holderShifts))
-    foundErrors.push({ type: 'warning', zones: holderZones, msg: `Držák (pravidlo 2): ${holderShifts} vrstev vjíždí dál od stěny rampou, ${holderSkips} vrstev vynecháno — u stěny by držák vjel do materiálu. Zbytek obrobte z druhé strany nebo jiným nástrojem.` });
+    // Bez vynechaných vrstev nic „z druhé strany“ obrábět netřeba — zůstává jen
+    // klín u stěny za posunutým vjezdem (dřív text tvrdil obojí i při 0).
+    foundErrors.push({ type: 'warning', zones: holderZones, msg: holderSkips
+      ? `Držák (pravidlo 2): ${holderShifts ? `${holderShifts} vrstev vjíždí dál od stěny rampou, ` : ''}${holderSkips} vrstev vynecháno — u stěny by držák vjel do materiálu. Zbytek obrobte z druhé strany nebo jiným nástrojem.`
+      : `Držák (pravidlo 2): ${holderShifts} vrstev vjíždí dál od stěny rampou — přímo u stěny by držák vjel do materiálu. Klín u stěny zůstává pro dokončování.` });
   if (foundErrors && !passes.length) foundErrors.push({ type: 'warning', msg: 'Pravidlo 7: v úseku nevznikla žádná vrstva (nic k obrobení?).' });
 }
