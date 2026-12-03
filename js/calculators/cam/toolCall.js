@@ -61,10 +61,14 @@ export function sinumerikToolName(name) {
 /**
  * Slovo volání nástroje (bez N a komentáře).
  * Sinumerik `T="jméno" D1 M6` · Fanuc `T0505` (nástroj + korekce) · Heidenhain `T5 M6`.
+ * Sinumerik s `opts.l6` (parametr `toolChangeL6`): `L6("jméno")` – výměnu dělá
+ * cyklus výrobce stroje (karusel uživatele, 3. 12. 2026: sám zajede do polohy
+ * výměny a nastaví korekci; v jeho programech za L6 žádné D ani M6 není).
  * @param {string} ctrl
  * @param {{name?:string, num?:number}} tool
+ * @param {{l6?:boolean}} [opts]
  */
-export function toolCallWord(ctrl, tool) {
+export function toolCallWord(ctrl, tool, opts = {}) {
   const num = validNum(tool && tool.num) || DEFAULT_TOOL_NUMBER;
   if (ctrl === 'fanuc') {
     const t = String(Math.min(num, 99)).padStart(2, '0');
@@ -72,6 +76,7 @@ export function toolCallWord(ctrl, tool) {
   }
   if (ctrl === 'heidenhain') return `T${num} M6`;
   const name = sinumerikToolName(tool && tool.name) || `T${num}`;
+  if (opts && opts.l6) return `L6("${name}")`;
   return `T="${name}" D1 M6`;
 }
 
@@ -81,7 +86,10 @@ export function toolCallWord(ctrl, tool) {
  */
 export function parseToolCall(line) {
   const code = String(line || '').replace(/^\s*N\d+\s*/i, '');
-  let m = code.match(/\bT="([^"]*)"(?:\s+D\d+)?(?:\s+M0?6\b)?/i);
+  // Cyklus výměny výrobce stroje `L6("jméno")` (toolCallWord s opts.l6).
+  let m = code.match(/^\s*L6\s*\(\s*"([^"]*)"\s*\)/i);
+  if (m) return { name: m[1], match: m[0].trim() };
+  m = code.match(/\bT="([^"]*)"(?:\s+D\d+)?(?:\s+M0?6\b)?/i);
   if (m) return { name: m[1], match: m[0] };
   const clean = code.replace(/[;(].*$/, '');
   m = clean.match(/\bT(\d{4})\b/);                       // Fanuc TTOO
@@ -95,10 +103,10 @@ export function parseToolCall(line) {
  * Převede volání nástroje v řádku na jiný dialekt (jméno ↔ číslo přes zásobník).
  * Řádek bez volání nástroje vrací beze změny.
  */
-export function convertToolCallLine(line, newCtrl, magazine) {
+export function convertToolCallLine(line, newCtrl, magazine, opts = {}) {
   const tc = parseToolCall(line);
   if (!tc) return line;
   const num = tc.num || toolNumberForName(tc.name, magazine) || DEFAULT_TOOL_NUMBER;
   const name = tc.name || toolNameForNumber(num, magazine) || `T${num}`;
-  return line.replace(tc.match, toolCallWord(newCtrl, { num, name }));
+  return line.replace(tc.match, toolCallWord(newCtrl, { num, name }, opts));
 }

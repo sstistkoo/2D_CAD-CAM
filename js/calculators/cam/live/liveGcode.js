@@ -76,7 +76,11 @@ export function buildLiveBlock(prms) {
     // částí programu (gcodeMerge.splitHeaderBody) dělí hlavičku od těla.
     add(cmt(`[${i + 1}] ${op.name}: ${liveOpSummary(op)}`));
     // Sinumerik: STOPRE před výměnou (jako finishEmit / gcodeMerge; kontrola 1. 12. 2026)
-    if (ctrl === 'sinumerik') { add('STOPRE'); add(`T="${sinumerikToolName(op.toolName)}" D1 M6`); }
+    if (ctrl === 'sinumerik') {
+      add('STOPRE');
+      // L6("jméno") = cyklus výměny výrobce stroje (toolCall.js, parametr toolChangeL6)
+      add(prms && prms.toolChangeL6 ? `L6("${sinumerikToolName(op.toolName)}")` : `T="${sinumerikToolName(op.toolName)}" D1 M6`);
+    }
     else if (ctrl === 'fanuc') add(`T${pad2(op.toolNo)}${pad2(op.toolNo)}${note(op.toolName)}`);
     else add(`T${op.toolNo} M6${note(op.toolName)}`);
     // Vrtání: NC jede špičkou o 0,3·Ø za hloubku plného Ø (liveModel.drillDepth).

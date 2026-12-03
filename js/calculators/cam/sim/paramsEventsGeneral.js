@@ -82,6 +82,15 @@ export function attachParamsEventsGeneral(ctx) {
       showToast(`Program převeden na ${ctrlLabel}`);
     });
   });
+  tabBody.querySelectorAll('[data-toolchg]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const l6 = btn.dataset.toolchg === 'l6';
+      if (!!S.params.toolChangeL6 === l6) return;
+      S.params.toolChangeL6 = l6;
+      applyChange();
+      showToast(l6 ? 'Výměna nástroje: L6("…") – cyklus stroje' : 'Výměna nástroje: T="…" D1 M6');
+    });
+  });
   tabBody.querySelectorAll('[data-pmode]').forEach(btn => {
     btn.addEventListener('click', () => { S.params.mode = btn.dataset.pmode; applyChange(); });
   });

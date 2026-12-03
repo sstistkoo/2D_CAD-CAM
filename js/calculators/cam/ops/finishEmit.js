@@ -195,7 +195,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     // výměnu (stejně jako spojování částí, gcodeMerge.js; kontrola 1. 12. 2026).
     if (ctrl === 'sinumerik') addN('STOPRE');
     // Volání nástroje jako v hlavičce (toolCall.js): Sinumerik jménem, ostatní číslem slotu.
-    addN(`${toolCallWord(ctrl, { name: finSlotData.name, num: finSlotData.slot })}${note('', `Výměna na dokončovací nástroj T${finSlotData.slot}`)}`);
+    addN(`${toolCallWord(ctrl, { name: finSlotData.name, num: finSlotData.slot }, { l6: !!prms.toolChangeL6 })}${note('', `Výměna na dokončovací nástroj T${finSlotData.slot}`)}`);
     addN(`G96 S${finSpeed}${ctrl === 'sinumerik' ? ` ${prms.machineType}` : ''}${note('', 'Řezná rychlost – dokončování')}`);
     addN(`M3${note('', 'Vřeteno CW')}`);
     addN(`M8${note('', 'Chlazení ZAP')}`);

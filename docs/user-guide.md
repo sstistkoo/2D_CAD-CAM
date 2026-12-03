@@ -2075,6 +2075,11 @@ je potřeba je přegenerovat. Totéž platí pro 🗑 Smazat a 🔄 Seřadit.
 Výměna dokončovacího nože v programu (Sinumerik): M5, M9, výjezd, `G75 X`, `G75 Z`,
 `STOPRE`, `T="…" D1 M6`, `G96 S… LIMS`, M3, M8 – STOPRE zastaví předzpracování,
 aby řízení nepředběhlo fyzickou výměnu (stejně i u poháněných nástrojů a spojených částí).
+**Výměna nástroje cyklem stroje** (Parametry → Stroj → Výměna nástroje, jen Sinumerik):
+`L6("…")` místo `T="…" D1 M6` – pro stroje, kde výměnu dělá podprogram výrobce
+(sám zajede do polohy výměny a nastaví korekci). Najetí `G75` a `STOPRE` zůstávají,
+dráhy se nemění. Volba platí pro hlavičku, dokončovací nůž i poháněné nástroje;
+převod mezi systémy a spojování částí `L6("…")` poznají jako výměnu nástroje.
 
 Každý slot drží celý nůž: destičku, držák (i vlastní obrys) a řezné
 podmínky. Hned za číslem T je **malý obrázek nože** (destička + hlava

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Výměna nástroje cyklem stroje `L6("jméno")`** (Sinumerik, 3. 12. 2026). Na karuselu uživatele vyměňuje nástroj podprogram výrobce `L6("PART_PROBE")`, ne `T="…" D1 M6` – sám zajede do polohy výměny. Nová volba Parametry → Stroj → Výměna nástroje (`toolChangeL6`, výchozí vypnuto): hlavička, výměna na dokončovací nůž i poháněné nástroje píšou `L6("…")`; `G75 X/Z` a `STOPRE` před ním zůstávají. `parseToolCall` a spojování částí (`classifyHeaderLine` – `(` u `L6("` už nebere jako komentář Fanucu) ho poznají jako volání nástroje, převod na Fanuc/Heidenhain a zpět ho zachová. Test `cam-toolchange-l6`.
 - **Brána pravidel CAM v testech** (audit CAM 21. 11. 2026). Kontrola `scripts/cam_rules_check.mjs` hlásila na 76 testovacích dílech 1584 porušení pravidel a nová regrese mezi nimi zapadla. Počty na díl a pravidlo jsou teď uložené v `scripts/cam-rules-baseline.json` a test `cam-rules-baseline` selže, když kterékoli vzroste (výpis řekne díl, pravidlo a starý → nový počet). Nové volby skriptu: `--fixtures` (všechny fixtures), `--check-baseline`, `--save-baseline` (po zlepšení snížit). Běží jen v plné sadě (`npm test`), ~3 min.
 
 ### Fixed

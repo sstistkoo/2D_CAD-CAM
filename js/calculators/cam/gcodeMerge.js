@@ -80,7 +80,7 @@ export const HEADER_GROUP_PATTERNS = [
   // Celé jméno v uvozovkách i s mezerami: `[^"\s]+` končilo na první mezeře,
   // takže `T="HRUB 80"` a `T="HRUB 55"` byly „týž nástroj" a výměna nože
   // ze spojeného programu zmizela (druhá část jela starým nožem).
-  ['tool',     /\bT="[^"]*"|\bT\d+\b/i],
+  ['tool',     /\bT="[^"]*"|\bL6\s*\(\s*"[^"]*"\s*\)|\bT\d+\b/i],
   ['dcorr',    /\bD\d+\b/i],
   ['diamode',  /\bDIAMOF\b|\bRADIUS\b/i],
   ['g75x',     /\bG75\b.*\bX-?[\d.]+/i],
@@ -96,7 +96,8 @@ export const HEADER_GROUP_PATTERNS = [
 const TOOL_CHANGE_FORCED = new Set(['g75x', 'g75z', 'refpoint', 'startpos']);
 
 export function classifyHeaderLine(line) {
-  const clean = line.replace(/^N\d+\s*/, '').replace(/[;(].*/, '').trim();
+  // `(` začíná komentář Fanucu, ale ne `L6("jméno")` (cyklus výměny, toolCall.js).
+  const clean = line.replace(/^N\d+\s*/, '').replace(/;.*|\((?!\s*").*/, '').trim();
   if (!clean) return [];
   const out = [];
   // Jméno v uvozovkách je jen pro klíč `tool` — jinak by `D8` nebo `S16`

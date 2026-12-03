@@ -130,7 +130,7 @@ export function buildControlHeaderLines(ctrl, prms, flipX, flipZ, tool) {
   const cmt = ctrlCmt(ctrl);
   const lims = headerLimitRpm(prms);
   const tl = { name: (tool && tool.name) || (prms && prms.toolName), num: tool && tool.num };
-  const tWord = toolCallWord(ctrl, tl);
+  const tWord = toolCallWord(ctrl, tl, { l6: !!(prms && prms.toolChangeL6) });
   const tNum = tWord.match(/^T(\d+)/)?.[1] || '';
   const note = (text) => ` ${cmt(text)}`;
   const names = { sinumerik: 'SINUMERIK 840D', fanuc: 'FANUC', heidenhain: 'HEIDENHAIN ISO' };
@@ -282,7 +282,7 @@ export function convertGCodeControlSystem(code, oldCtrl, newCtrl, prms, flipX, f
   const trailing = hasTail ? body.slice(tailEnd) : [];
 
   const convLine = (line) => {
-    let out = isCmtLine(line) ? line : convertToolCallLine(line, newCtrl, magazine);
+    let out = isCmtLine(line) ? line : convertToolCallLine(line, newCtrl, magazine, { l6: !!(prms && prms.toolChangeL6) });
     if (oldCtrl !== 'fanuc' && newCtrl === 'fanuc') {
       // Závorky z textu pryč (jako ctrlCmt): `; Výjezd (čelo)` → `( Výjezd (čelo) )`
       // by první `)` komentář ukončil a „ )" by řízení četlo jako kód.

@@ -39,7 +39,7 @@ const MAX_STOCK_POINTS = 400;
 // ne operace) — při přepnutí části se přebírají z aktuálního stavu.
 // `liveOps` / `live` = poháněné nástroje (cam/live/) — patří dílu, ne části:
 // při přepnutí části nesmí díry zmizet.
-const SHARED_PARAM_KEYS = ['machineStructure', 'controlSystem', 'mode', 'safeX', 'safeZ', 'liveOps', 'live'];
+const SHARED_PARAM_KEYS = ['machineStructure', 'controlSystem', 'toolChangeL6', 'mode', 'safeX', 'safeZ', 'liveOps', 'live'];
 
 // Parametry popisující POLOTOVAR — při zobrazení celého programu se berou
 // z první části (program začíná na původním polotovaru).

@@ -30,7 +30,7 @@ export const snToolItems = [
     'Co se k čemu sčítá', ''),
   ref('Nástroj × břit', 'Data nástroje (T) platí pro celý nůž: typ, název, ST, místo, stav, hlídání. Data břitu (D) platí pro jeden břit: délky, poloměr, poloha břitu, úhly, opotřebení. Nůž s víc břity (D1, D2…) má data nástroje jedna, data břitu pro každý břit zvlášť.',
     'Rozdíl dat nástroje a břitu', ''),
-  ref('SKICA ↔ stroj', 'SKICA do Sinumeriku píše T="NÁZEV" D1 M6 (výchozí název např. ROUGHER_T1). NÁZEV musí přesně odpovídat „Názvu nástroje" v seznamu nástrojů na stroji, jinak řízení hlásí neznámý nástroj. Poloměr špičky v SKICA = Poloměr R v datech břitu.',
+  ref('SKICA ↔ stroj', 'SKICA do Sinumeriku píše T="NÁZEV" D1 M6 (výchozí název např. ROUGHER_T1), nebo L6("NÁZEV"), když stroj vyměňuje cyklem výrobce (Parametry → Stroj → Výměna nástroje). NÁZEV musí přesně odpovídat „Názvu nástroje" v seznamu nástrojů na stroji, jinak řízení hlásí neznámý nástroj. Poloměr špičky v SKICA = Poloměr R v datech břitu.',
     'Napojení na program ze SKICA', 'T="ROUGHER_T1" D1 M6'),
 
   // ── Data nástroje ──

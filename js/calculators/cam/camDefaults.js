@@ -4,6 +4,9 @@
 export function _defaultCamParams() {
   return {
     machineType: 'LIMS=2000', mode: 'DIAMON', toolName: 'ROUGHER_T1',
+    // Sinumerik: výměna nástroje cyklem výrobce stroje `L6("jméno")` místo
+    // `T="jméno" D1 M6` (toolCall.js). Najetí G75 před ním zůstává.
+    toolChangeL6: false,
     speed: 200, feed: 0.5, depthOfCut: 2.0, retractDistance: 2.0,
     // Posuv dokončení [mm/ot], když dokončuje týž nůž (bez finishingSlot);
     // 0 = auto podle plátku (insertFeeds.js, Ra 1,6). Nůž ze zásobníku sem dá své f dok.
