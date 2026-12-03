@@ -17,7 +17,9 @@ ES moduly, 0 runtime závislostí). UI i dokumentace česky. Verze 1.9.0, ISC.
 ```bash
 npm run test:cad      # VÝCHOZÍ mimo js/calculators/cam/** (~2,5 min na 2 jádrech); běží i lint
 npm test              # plná sada vč. CAM — jen při zásahu do cam/**. Na 2 jádrech: bez mezipaměti
-                      # ~22 min, po změně js/ (studená) ~14 min, bez změny js/ (teplá) ~6 min
+                      # ~22 min, po změně js/ (studená) ~14 min, bez změny js/ (teplá) ~5 min
+                      # projekty v vitest.config.js: `cam` (tests/cam*.test.js, BEZ izolace – runCamProg
+                      # resetuje S) a `ostatni` (izolované); jen jeden: `npx vitest run --project cam`
 # CAM testy mají mezipaměť výsledků runCamProg (tests/helpers/camHeadless.mjs, os.tmpdir()/skica-cam-cache,
 # klíč = vstup + hash js/**, po změně kódu se počítá znovu). Před pushem stačí `npm test` s mezipamětí (viz Efektivní práce).
 #   CAM_CACHE=0                → vypnuto (čerstvý výpočet)

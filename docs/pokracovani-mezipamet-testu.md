@@ -77,6 +77,23 @@ ostatní testy.
 Nástroj: `CAM_CACHE_STATS=/tmp/s.tsv npm test` → `druh  soubor  ms` na volání;
 souhrn `awk -F'\t' '{n[$1]++;t[$1]+=$3} END{for(k in n) print k,n[k],t[k]/1000}' /tmp/s.tsv`.
 
+### Třetí kolo (3. 12. odpoledne) – časy po souborech, izolace
+
+Teplý běh 363 s, ale součet časů souborů jen 256 s (2 workery → ideál ~130 s).
+Rozdíl = start souboru: každý soubor v novém workeru znovu načte aplikaci
+(~1 s × 428 souborů). Pipeline v teplém běhu ~70 s (1257 zásahů, 6 mimo).
+
+- `--no-isolate` celá sada: 197 s, ale 251 testů padá (CAD/UI drží stav modulů).
+- Jen `tests/cam*.test.js` bez izolace: 211 → 133 s, vše prošlo, i v náhodném
+  pořadí (`--sequence.shuffle --sequence.seed=4242`).
+- Zavedeno: `vitest.config.js` → projekty `cam` (isolate: false) a `ostatni`.
+  Celá sada teplá 363 → 298 s, 4295 testů prošlo. Pozor: horní `include` se při
+  `extends: true` s projektovým SPOJÍ (cam pak pustil všechno) — proto je jen v projektech.
+
+Nejdelší soubory (teplá): `cam-rules-baseline` 50 s (child process, 76 dílů,
+kontrola pravidel sama, ne pipeline), `sim-ui-carousel-sections` 11 s,
+`cam-face-range` 9 s, `cam-collision-free` 9 s, `sim-ui-send-to-canvas` 8 s.
+
 ## CO ZBÝVÁ (začni tady)
 
 1. Pravidlo před pushem: CLAUDE.md teď říká `npm test` s mezipamětí (ověřeno
