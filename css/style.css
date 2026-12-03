@@ -2133,6 +2133,9 @@ body {
   right: 8px;
   z-index: 60;
   grid-template-columns: 48px 1fr 48px 48px 48px 1fr 24px 1fr 48px;
+  /* VK / ✏️ / 📏 se bez mezery dotýkaly – klepnutí na okraj trefilo souseda.
+     4 px: i na 320 px šířce se lišta vejde (pevné sloupce 264 + mezery 32). */
+  column-gap: 4px;
   justify-items: center;
   align-items: center;
   pointer-events: none;
@@ -2187,7 +2190,15 @@ body {
   box-shadow: 0 0 14px #a6e3a166;
 }
 
+/* Malé ⚙ (24 px) má neviditelnou plochu pro prst ~44 px. */
+#mobileBottomBar > #mobileSettings::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
 #mobileBottomBar > #mobileSettings {
+  position: relative;
   grid-column: 7;
   width: 24px;
   height: 24px;
