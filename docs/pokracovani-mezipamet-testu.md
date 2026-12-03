@@ -66,6 +66,10 @@ Teplý běh se netrefoval u 137 výpočtů – dvě příčiny, opraveno (`keyOf
    nahradí pořadím výskytu; výsledek je kopíruje (`calc.stockWorldPoints[].id`),
    proto se při zásahu přemapují na id volajícího.
 
+Kontrola po push (3. 12.): otisk kódu teď zahrnuje i `lib/` a `js/lib/`
+(clipper2 importuje geomCore.js – dřív se po aktualizaci knihovny nepřepočítalo);
+id v klíči podle pořadí velikosti, ne prvního výskytu.
+
 Teď teplý běh: 1253 zásahů, 6 výpočtů mimo (cam-holder, vlastní přepínače),
 18 přes globální přepínač. Pipeline v teplém běhu ≈ 70 s – zbytek času jsou
 ostatní testy.

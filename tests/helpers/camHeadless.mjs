@@ -258,7 +258,7 @@ const _codeFlags = new Set();
 function hashTree(dir, h) {
   for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const f = join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== 'lib') hashTree(f, h); }
+    if (e.isDirectory()) hashTree(f, h);
     else if (e.name.endsWith('.js') || e.name.endsWith('.mjs')) {
       const buf = readFileSync(f);
       h.update(f.slice(root.length)); h.update(buf);
@@ -270,7 +270,11 @@ function hashTree(dir, h) {
 function cacheDir() {
   if (_cacheDir) return _cacheDir;
   const h = createHash('sha1');
+  // Celé js/ VČETNĚ js/lib a kořenový lib/ (clipper2.min.js importuje
+  // js/geom/geomCore.js) – dřív se lib/ vynechávalo a po aktualizaci knihovny
+  // by testy dostaly staré výsledky z mezipaměti.
   hashTree(join(root, 'js'), h);
+  hashTree(join(root, 'lib'), h);
   h.update(readFileSync(fileURLToPath(import.meta.url)));
   const base = join(tmpdir(), 'skica-cam-cache');
   const code = h.digest('hex').slice(0, 16);
@@ -324,8 +328,8 @@ function firstDiff(a, b, p = '', depth = 0) {
 //  – NE prostý JSON: z Infinity/NaN udělá null a undefined vynechá → dva různé
 //    vstupy (rozsahy s ±Infinity) by sdílely výsledek. Proto značky \u0000….
 //  – id z Date.now() (body polotovaru z machinedFor/autoStock, díly z opParts…)
-//    jsou při každém běhu jiná → v klíči se nahradí pořadím prvního výskytu
-//    (stejné id = stejné pořadí); výsledek je kopíruje, takže se při zásahu
+//    jsou při každém běhu jiná → v klíči se nahradí pořadím podle velikosti
+//    (zachová rovnost i uspořádání id); výsledek je kopíruje, takže se při zásahu
 //    přemapují zpět na id volajícího (remapIds). Hlídá CAM_CACHE_VERIFY.
 const TS_ID_MIN = 1e12; // ms od 1970 ≈ rok 2001; běžná čísla dílu jsou menší
 function keyOf(prog) {
@@ -347,13 +351,17 @@ function keyOf(prog) {
     for (const k of Object.keys(v)) {
       const x = v[k];
       if (k === 'id' && typeof x === 'number' && x >= TS_ID_MIN) {
-        if (!map.has(x)) map.set(x, map.size);
-        o[k] = '\u0000#' + map.get(x);
+        map.set(x, true);
+        o[k] = x; // nahradí se níž pořadím
       } else o[k] = walk(x);
     }
     return o;
   };
-  return { key: JSON.stringify(walk(prog)), ids: [...map.keys()] };
+  const tree = walk(prog);
+  const ids = [...map.keys()].sort((a, b) => a - b);
+  const rank = new Map(ids.map((v, i) => [v, '\u0000#' + i]));
+  const key = JSON.stringify(tree, function (k, v) { return k === 'id' && rank.has(v) ? rank.get(v) : v; });
+  return { key, ids };
 }
 
 /** Id v uloženém výsledku (výpočet je kopíruje z prog) → id aktuálního volajícího. */
@@ -378,19 +386,18 @@ function remapIds(roots, from, to) {
 
 // CAM_CACHE_STATS=soubor → řádek na volání: druh (hit/miss/flag/off), testový soubor, ms.
 const STATS = process.env.CAM_CACHE_STATS;
-let _kind = '';
 export async function runCamProg(prog) {
   const t0 = Date.now();
-  const r = await runCamProgCached(prog);
-  const kind = _kind;
+  const [kind, r] = await runCamProgCached(prog);
   if (STATS) {
     const m = (new Error().stack || '').match(/tests\/[^\s:)]*\.test\.[mc]?[jt]s/);
     appendFileSync(STATS, `${kind}\t${m ? m[0] : '?'}\t${Date.now() - t0}\n`);
   }
   return r;
 }
+/** @returns {Promise<[string, object]>} [druh pro statistiku, výsledek] */
 async function runCamProgCached(prog) {
-  if (!CACHE_ON) { _kind = 'off'; return runCamProgFresh(prog); }
+  if (!CACHE_ON) return ['off', await runCamProgFresh(prog)];
   const { S } = await loadCam();
   if (!_limits0) _limits0 = { z: JSON.parse(JSON.stringify(S.zLimits)), x: JSON.parse(JSON.stringify(S.xLimits)) };
   // Globální přepínače kódu (globalThis.__DISABLE_HOLDER_CLAMP__, __DEPTH__,
@@ -400,11 +407,11 @@ async function runCamProgCached(prog) {
   // helperu (__CAM_DOM_STUBS__, __CAM_CAPTURE__…) mezipaměť obcházet nesmí.
   cacheDir();
   if ([..._codeFlags].some((k) => globalThis[k])) {
-    _kind = 'flag'; return runCamProgFresh(prog);
+    return ['flag', await runCamProgFresh(prog)];
   }
   // Klíč: viz keyOf.
   let key, ids;
-  try { const k = keyOf(prog); ids = k.ids; key = createHash('sha1').update(k.key).digest('hex'); } catch { _kind = 'nokey'; return runCamProgFresh(prog); }
+  try { const k = keyOf(prog); ids = k.ids; key = createHash('sha1').update(k.key).digest('hex'); } catch { return ['nokey', await runCamProgFresh(prog)]; }
   const file = join(cacheDir(), key + '.bin');
   if (existsSync(file)) {
     let snap = null;
@@ -422,8 +429,7 @@ async function runCamProgCached(prog) {
       }
       for (const k of Object.keys(snap.S)) S[k] = snap.S[k];
       restoreHidden(snap.result, snap.hidden);
-      _kind = 'hit';
-      return { ...snap.result, S };
+      return ['hit', { ...snap.result, S }];
     }
   }
   const r = await runCamProgFresh(prog);
@@ -434,8 +440,7 @@ async function runCamProgCached(prog) {
     writeFileSync(tmp, buf);
     try { renameSync(tmp, file); } catch { try { unlinkSync(tmp); } catch { /* nevadí */ } }
   } catch { /* neuložitelné – jen se nebude sdílet */ }
-  _kind = 'miss';
-  return r;
+  return ['miss', r];
 }
 
 /** Načte .camprog ze souboru a spustí pipeline. */
