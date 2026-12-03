@@ -7,7 +7,7 @@
 // kódu (ne z reimplementace), takže snapshot G-kódu chytí jakoukoli regresi
 // v logice hrubování. Odvozeno z scripts/cam_gcode_repro.mjs (ten od 14. 10. 2026
 // naopak jede přes tenhle helper).
-import { readFileSync, writeFileSync, unlinkSync, readdirSync, mkdirSync, renameSync, rmSync, existsSync } from 'fs';
+import { appendFileSync, readFileSync, writeFileSync, unlinkSync, readdirSync, mkdirSync, renameSync, rmSync, existsSync } from 'fs';
 import { createHash } from 'crypto';
 import v8 from 'v8';
 import { isDeepStrictEqual } from 'util';
@@ -318,8 +318,79 @@ function firstDiff(a, b, p = '', depth = 0) {
   return null;
 }
 
+// Klíč = sha1 kanonického textu vstupu.
+//  – NE v8.serialize: stejné číslo zapíše jednou jako int32, jindy jako double
+//    (podle vnitřního stavu V8) → stejný vstup, jiný klíč, mezipaměť se netrefí.
+//  – NE prostý JSON: z Infinity/NaN udělá null a undefined vynechá → dva různé
+//    vstupy (rozsahy s ±Infinity) by sdílely výsledek. Proto značky \u0000….
+//  – id z Date.now() (body polotovaru z machinedFor/autoStock, díly z opParts…)
+//    jsou při každém běhu jiná → v klíči se nahradí pořadím prvního výskytu
+//    (stejné id = stejné pořadí); výsledek je kopíruje, takže se při zásahu
+//    přemapují zpět na id volajícího (remapIds). Hlídá CAM_CACHE_VERIFY.
+const TS_ID_MIN = 1e12; // ms od 1970 ≈ rok 2001; běžná čísla dílu jsou menší
+function keyOf(prog) {
+  const map = new Map();
+  const num = (x) => (Number.isFinite(x) ? (Object.is(x, -0) ? '\u0000-0' : x) : '\u0000' + String(x));
+  const walk = (v) => {
+    if (v === undefined) return '\u0000undef';
+    if (typeof v === 'number') return num(v);
+    if (typeof v === 'bigint') return '\u0000n' + v;
+    if (typeof v === 'function' || typeof v === 'symbol') throw new Error('neklíčovatelný vstup');
+    if (Array.isArray(v)) return Array.from(v, walk); // díry → undef
+    if (!v || typeof v !== 'object') return v;
+    const proto = Object.getPrototypeOf(v);
+    if (proto !== Object.prototype && proto !== null) {
+      // Map/Set/typované pole… – vzácné; JSON by je slil v {}
+      return ['\u0000' + (v.constructor?.name || '?'), Buffer.from(v8.serialize(v)).toString('base64')];
+    }
+    const o = {};
+    for (const k of Object.keys(v)) {
+      const x = v[k];
+      if (k === 'id' && typeof x === 'number' && x >= TS_ID_MIN) {
+        if (!map.has(x)) map.set(x, map.size);
+        o[k] = '\u0000#' + map.get(x);
+      } else o[k] = walk(x);
+    }
+    return o;
+  };
+  return { key: JSON.stringify(walk(prog)), ids: [...map.keys()] };
+}
+
+/** Id v uloženém výsledku (výpočet je kopíruje z prog) → id aktuálního volajícího. */
+function remapIds(roots, from, to) {
+  if (!from?.length || from.length !== to.length) return;
+  const m = new Map();
+  from.forEach((v, i) => { if (v !== to[i]) m.set(v, to[i]); });
+  if (!m.size) return;
+  const seen = new WeakSet();
+  const walk = (o) => {
+    if (!o || typeof o !== 'object' || seen.has(o)) return;
+    seen.add(o);
+    if (ArrayBuffer.isView(o)) return;
+    for (const k of Object.getOwnPropertyNames(o)) {
+      const v = o[k];
+      if (typeof v === 'number') { if (m.has(v)) o[k] = m.get(v); }
+      else walk(v);
+    }
+  };
+  roots.forEach(walk);
+}
+
+// CAM_CACHE_STATS=soubor → řádek na volání: druh (hit/miss/flag/off), testový soubor, ms.
+const STATS = process.env.CAM_CACHE_STATS;
+let _kind = '';
 export async function runCamProg(prog) {
-  if (!CACHE_ON) return runCamProgFresh(prog);
+  const t0 = Date.now();
+  const r = await runCamProgCached(prog);
+  const kind = _kind;
+  if (STATS) {
+    const m = (new Error().stack || '').match(/tests\/[^\s:)]*\.test\.[mc]?[jt]s/);
+    appendFileSync(STATS, `${kind}\t${m ? m[0] : '?'}\t${Date.now() - t0}\n`);
+  }
+  return r;
+}
+async function runCamProgCached(prog) {
+  if (!CACHE_ON) { _kind = 'off'; return runCamProgFresh(prog); }
   const { S } = await loadCam();
   if (!_limits0) _limits0 = { z: JSON.parse(JSON.stringify(S.zLimits)), x: JSON.parse(JSON.stringify(S.xLimits)) };
   // Globální přepínače kódu (globalThis.__DISABLE_HOLDER_CLAMP__, __DEPTH__,
@@ -329,17 +400,17 @@ export async function runCamProg(prog) {
   // helperu (__CAM_DOM_STUBS__, __CAM_CAPTURE__…) mezipaměť obcházet nesmí.
   cacheDir();
   if ([..._codeFlags].some((k) => globalThis[k])) {
-    return runCamProgFresh(prog);
+    _kind = 'flag'; return runCamProgFresh(prog);
   }
-  // Klíč z v8.serialize, ne JSON: JSON z Infinity/NaN udělá null a z undefined
-  // nic – dva různé vstupy (rozsahy s ±Infinity) by sdílely výsledek.
-  let key;
-  try { key = createHash('sha1').update(v8.serialize(prog)).digest('hex'); } catch { return runCamProgFresh(prog); }
+  // Klíč: viz keyOf.
+  let key, ids;
+  try { const k = keyOf(prog); ids = k.ids; key = createHash('sha1').update(k.key).digest('hex'); } catch { _kind = 'nokey'; return runCamProgFresh(prog); }
   const file = join(cacheDir(), key + '.bin');
   if (existsSync(file)) {
     let snap = null;
     try { snap = v8.deserialize(readFileSync(file)); } catch { snap = null; }
     if (snap) {
+      remapIds([snap.result, snap.hidden, snap.S], snap.ids, ids);
       if (CACHE_VERIFY) {
         const fresh = await runCamProgFresh(v8.deserialize(v8.serialize(prog)));
         const { S: _s, ...freshRes } = fresh;
@@ -351,17 +422,19 @@ export async function runCamProg(prog) {
       }
       for (const k of Object.keys(snap.S)) S[k] = snap.S[k];
       restoreHidden(snap.result, snap.hidden);
+      _kind = 'hit';
       return { ...snap.result, S };
     }
   }
   const r = await runCamProgFresh(prog);
   try {
     const { S: _s, ...result } = r;
-    const buf = v8.serialize({ result, hidden: hiddenOf(result), S: { ...S } });
+    const buf = v8.serialize({ result, hidden: hiddenOf(result), S: { ...S }, ids });
     const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
     writeFileSync(tmp, buf);
     try { renameSync(tmp, file); } catch { try { unlinkSync(tmp); } catch { /* nevadí */ } }
   } catch { /* neuložitelné – jen se nebude sdílet */ }
+  _kind = 'miss';
   return r;
 }
 

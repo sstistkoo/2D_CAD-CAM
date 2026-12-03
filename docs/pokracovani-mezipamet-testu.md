@@ -1,4 +1,4 @@
-# Pokračování: mezipaměť CAM testů (stav 3. 12. 2026)
+# Pokračování: mezipaměť CAM testů (stav 3. 12. 2026, odpoledne)
 
 Zápis pro navázání práce v jiné session (např. Claude Code na webu / mobilu).
 
@@ -44,27 +44,43 @@ díly 9 s.
 4. `calc._xz` (karusel) je neenumerovatelné → v8.serialize ho zahodil
    (opraveno: ukládá se zvlášť a ověřuje).
 
+### Druhé kolo (3. 12.) – změřeno a dotaženo
+
+Časy v cloudu (2 jádra; doma 4 → doma rychlejší, poměry platí):
+
+| běh | `npm test` |
+|---|---|
+| `CAM_CACHE=0` | 1310 s |
+| studená mezipaměť (po změně `js/`) | 835 s (před opravou klíče 968 s) |
+| teplá mezipaměť | 342 s (před opravou klíče 454 s) |
+| `CAM_CACHE_VERIFY=1` (teplá) | 1326 s, vše prošlo |
+| `npm run test:cad` | 147 s |
+
+Teplý běh se netrefoval u 137 výpočtů – dvě příčiny, opraveno (`keyOf`, `remapIds`):
+
+5. `v8.serialize(prog)` zapíše stejné číslo jednou jako int32, jindy jako double
+   (vnitřní stav V8) → stejný vstup, jiný klíč. Klíč je teď kanonický JSON
+   se značkami pro Infinity/NaN/-0/undefined.
+6. Id bodů polotovaru z `Date.now()` (`machinedFor` v sim/xzSections.js,
+   `autoStock`, `opParts.nextId`) → jiný klíč každý běh. V klíči se id ≥ 1e12
+   nahradí pořadím výskytu; výsledek je kopíruje (`calc.stockWorldPoints[].id`),
+   proto se při zásahu přemapují na id volajícího.
+
+Teď teplý běh: 1253 zásahů, 6 výpočtů mimo (cam-holder, vlastní přepínače),
+18 přes globální přepínač. Pipeline v teplém běhu ≈ 70 s – zbytek času jsou
+ostatní testy.
+
+Nástroj: `CAM_CACHE_STATS=/tmp/s.tsv npm test` → `druh  soubor  ms` na volání;
+souhrn `awk -F'\t' '{n[$1]++;t[$1]+=$3} END{for(k in n) print k,n[k],t[k]/1000}' /tmp/s.tsv`.
+
 ## CO ZBÝVÁ (začni tady)
 
-1. **Změřit čas `npm test`** – studená a teplá mezipaměť:
-   ```bash
-   rm -rf "$(node -e "process.stdout.write(require('os').tmpdir())")/skica-cam-cache"
-   time npm test          # studená (realita po změně kódu)
-   time npm test          # teplá
-   time CAM_CACHE=0 npm test   # srovnání bez mezipaměti
-   ```
-   Pozor: v cloudu (Linux) je jiný počet jader než doma (4) → čísla
-   porovnávej jen mezi sebou na tomtéž stroji.
-2. Podle výsledku **upravit CLAUDE.md** (časy v sekci Příkazy; `test:cad`
-   tam uvádí „~10 s“, ve skutečnosti 3–5 min) a doplnit `CAM_CACHE` /
-   `CAM_CACHE_VERIFY`.
-3. Rozhodnout s uživatelem pravidlo před pushem: `npm test` s mezipamětí
-   (ověřeno, že dává totéž), nebo jednou za čas `CAM_CACHE_VERIFY=1`.
-4. Když teplý běh nebude výrazně rychlejší: zjistit časy po souborech
-   (`npx vitest run --reporter=json --outputFile=...`) – testy, které
-   prog před výpočtem upravují (každá varianta = nový klíč), nebo volají
-   `scripts/cam_rules_check.mjs` přes child process (`cam-rules-baseline`
-   252 s – tam se mezipaměť taky použije, ale 76 fixtures z `cam-cases`
-   jsou jiné než 32 z `cam`).
-5. Další kandidát: `cam-finish-holder` (320 s, 26 testů) – zjistit, co
-   v něm trvá, když ne pipeline.
+1. Pravidlo před pushem: CLAUDE.md teď říká `npm test` s mezipamětí (ověřeno
+   VERIFY). Potvrdit s uživatelem, případně občas `CAM_CACHE_VERIFY=1`.
+2. Teplých 342 s rozebrat po souborech
+   (`npx vitest run --reporter=json --outputFile=/tmp/w.json`). Minulý rozbor
+   (před opravou): `cam-rules-baseline` 48 s (1 test, child process – mezipaměť
+   z `runCamProg` tam nejde přes STATS, ověřit, jestli ji skript používá),
+   `sim-ui-carousel-sections` 10 s, `cam-face-range` 10 s, `cam-collision-free` 9 s,
+   `sim-ui-send-to-canvas` 8 s; součet všech souborů 364 s.
+3. `cam-finish-holder` – teplý už jen ~4 s, studený 320 s; nic nutného.

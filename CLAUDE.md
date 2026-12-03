@@ -15,10 +15,15 @@ ES moduly, 0 runtime závislostí). UI i dokumentace česky. Verze 1.9.0, ISC.
 
 ## Příkazy
 ```bash
-npm run test:cad      # VÝCHOZÍ mimo js/calculators/cam/** (~10 s); běží i lint
-npm test              # plná sada vč. CAM (~13 min) — jen při zásahu do cam/**
-# CAM testy mají mezipaměť výsledků (tests/helpers/camHeadless.mjs): CAM_CACHE=0 vypne,
-# CAM_CACHE_VERIFY=1 porovná s čerstvým výpočtem. ROZPRACOVÁNO: docs/pokracovani-mezipamet-testu.md
+npm run test:cad      # VÝCHOZÍ mimo js/calculators/cam/** (~2,5 min na 2 jádrech); běží i lint
+npm test              # plná sada vč. CAM — jen při zásahu do cam/**. Na 2 jádrech: bez mezipaměti
+                      # ~22 min, po změně js/ (studená) ~14 min, bez změny js/ (teplá) ~6 min
+# CAM testy mají mezipaměť výsledků runCamProg (tests/helpers/camHeadless.mjs, os.tmpdir()/skica-cam-cache,
+# klíč = vstup + hash js/**, po změně kódu se počítá znovu). Před pushem stačí `npm test` s mezipamětí.
+#   CAM_CACHE=0                → vypnuto (čerstvý výpočet)
+#   CAM_CACHE_VERIFY=1         → při zásahu spočítá i čerstvě, rozdíl = test spadne (závislost na skrytém stavu)
+#   CAM_CACHE_STATS=/tmp/s.tsv → řádek na volání: hit/miss/flag, testový soubor, ms
+# Podrobnosti a další kroky: docs/pokracovani-mezipamet-testu.md
 npx vitest run tests/nazev.test.js   # cílený test při ladění
 npm run lint          # ESLint (jen chyby)
 npm run typecheck     # TS nad JSDoc v cam/, geom/, geometry/ — nový kód bez chyb (baseline jen klesá)
