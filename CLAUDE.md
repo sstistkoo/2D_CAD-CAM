@@ -17,6 +17,8 @@ ES moduly, 0 runtime závislostí). UI i dokumentace česky. Verze 1.9.0, ISC.
 ```bash
 npm run test:cad      # VÝCHOZÍ mimo js/calculators/cam/** (~10 s); běží i lint
 npm test              # plná sada vč. CAM (~13 min) — jen při zásahu do cam/**
+# CAM testy mají mezipaměť výsledků (tests/helpers/camHeadless.mjs): CAM_CACHE=0 vypne,
+# CAM_CACHE_VERIFY=1 porovná s čerstvým výpočtem. ROZPRACOVÁNO: docs/pokracovani-mezipamet-testu.md
 npx vitest run tests/nazev.test.js   # cílený test při ladění
 npm run lint          # ESLint (jen chyby)
 npm run typecheck     # TS nad JSDoc v cam/, geom/, geometry/ — nový kód bez chyb (baseline jen klesá)

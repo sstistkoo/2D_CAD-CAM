@@ -7,7 +7,10 @@
 // kódu (ne z reimplementace), takže snapshot G-kódu chytí jakoukoli regresi
 // v logice hrubování. Odvozeno z scripts/cam_gcode_repro.mjs (ten od 14. 10. 2026
 // naopak jede přes tenhle helper).
-import { readFileSync, writeFileSync, unlinkSync } from 'fs';
+import { readFileSync, writeFileSync, unlinkSync, readdirSync, mkdirSync, renameSync, rmSync, existsSync } from 'fs';
+import { createHash } from 'crypto';
+import v8 from 'v8';
+import { isDeepStrictEqual } from 'util';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, join } from 'path';
 import { tmpdir } from 'os';
@@ -163,7 +166,7 @@ const injectCSS = () => {};
  * Vrací { calc, gcode } z reálného calculate()/generateAutoGCode().
  */
 let _limits0 = null;   // výchozí rozsahy singletonu S (před prvním během)
-export async function runCamProg(prog) {
+async function runCamProgFresh(prog) {
   const { S, calculate, generateAutoGCode } = await loadCam();
   // reset relevantního stavu (S je singleton napříč voláními)
   S.manualGCode = '';
@@ -176,6 +179,11 @@ export async function runCamProg(prog) {
   // sada), takže testy měřily stav, který uživatel nemá jak vyrobit.
   // Dřív se takhle bodově izoloval jen `booleanRoughing`; tohle je totéž
   // pravidlo pro VŠECHNY klíče.
+  // Klíče, které ve výchozích ani ve fixture nejsou (liveOps, toolInternal,
+  // holderAutoComplete…), dřív PŘEŽILY z předchozího .camprog – výsledek pak
+  // závisel na pořadí (odhalila to kontrola mezipaměti 2. 12. 2026). Proto
+  // nejdřív vyprázdnit, pak výchozí + fixture.
+  for (const k of Object.keys(S.params)) delete S.params[k];
   Object.assign(S.params, _defaultCamParams(), prog.params);
   // Izolace experimentálních příznaků, které některé testy přepínají: fixtures
   // je v params nemají, takže by v singletonu S prosákla hodnota z předchozího
@@ -227,6 +235,134 @@ export async function runCamProg(prog) {
   // Kopie, ne odkaz: `S` je singleton a další volání `runCamProg` ho přepíše.
   const params = { ...S.params };
   return { calc, calcSim, gcode, errors, errorsSim, params, S };
+}
+
+// ── Mezipaměť výsledků pipeline (2. 12. 2026) ─────────────────────────────
+// 50 testových souborů prohání stejných 32 fixtures celou pipeline nezávisle
+// na sobě (~1600 výpočtů po ~2 s, 95 % času `npm test`). Výpočet je
+// deterministický a výsledek i stav `S` projde v8.serialize beze ztráty
+// (ověřeno: isDeepStrictEqual s prototypy), takže stačí spočítat každý vstup
+// JEDNOU za stav kódu a ostatní soubory ho načtou z disku (~2 ms).
+//   klíč   = hash(prog) v adresáři hash(obsah js/** + tohoto helperu),
+//            tj. po jakékoli změně kódu se všechno počítá znovu;
+//   uloží se výsledek i všechny klíče `S` v JEDNOM grafu (zachová vazby);
+//   CAM_CACHE=0        → mezipaměť vypnutá (vždy čerstvý výpočet),
+//   CAM_CACHE_VERIFY=1 → při zásahu spočítá i čerstvě a při rozdílu vyhodí
+//                        chybu (odhalí test závislý na skrytém stavu).
+const CACHE_ON = process.env.CAM_CACHE !== '0';
+const CACHE_VERIFY = process.env.CAM_CACHE_VERIFY === '1';
+let _cacheDir = null;
+/** Globální přepínače, které kód v js/ čte (globalThis.__DISABLE_HOLDER_CLAMP__…) – sbírá hashTree. */
+const _codeFlags = new Set();
+
+function hashTree(dir, h) {
+  for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const f = join(dir, e.name);
+    if (e.isDirectory()) { if (e.name !== 'lib') hashTree(f, h); }
+    else if (e.name.endsWith('.js') || e.name.endsWith('.mjs')) {
+      const buf = readFileSync(f);
+      h.update(f.slice(root.length)); h.update(buf);
+      for (const m of buf.toString('utf8').matchAll(/globalThis\.(__[A-Z0-9_]+__)/g)) _codeFlags.add(m[1]);
+    }
+  }
+}
+
+function cacheDir() {
+  if (_cacheDir) return _cacheDir;
+  const h = createHash('sha1');
+  hashTree(join(root, 'js'), h);
+  h.update(readFileSync(fileURLToPath(import.meta.url)));
+  const base = join(tmpdir(), 'skica-cam-cache');
+  const code = h.digest('hex').slice(0, 16);
+  _cacheDir = join(base, code);
+  mkdirSync(_cacheDir, { recursive: true });
+  // starší stavy kódu pryč (jiný hash = jiný kód; nikdo je už nenačte)
+  try {
+    for (const d of readdirSync(base)) if (d !== code) rmSync(join(base, d), { recursive: true, force: true });
+  } catch { /* souběžný běh – nevadí */ }
+  return _cacheDir;
+}
+
+// Neenumerovatelné vlastnosti (`calc._xz` karuselu po X – xzSwap.js) v8.serialize
+// vynechá; kontrola pravidel z nich čte prohozený výpočet. Ukládají se zvlášť.
+const HIDDEN_ON = ['calc', 'calcSim'];
+function hiddenOf(result) {
+  const out = {};
+  for (const name of HIDDEN_ON) {
+    const o = result[name];
+    if (!o || typeof o !== 'object') continue;
+    for (const k of Object.getOwnPropertyNames(o)) {
+      if (!Object.prototype.propertyIsEnumerable.call(o, k)) (out[name] ||= {})[k] = o[k];
+    }
+  }
+  return out;
+}
+function restoreHidden(result, hidden) {
+  for (const [name, props] of Object.entries(hidden || {})) {
+    for (const [k, v] of Object.entries(props)) {
+      if (result[name]) Object.defineProperty(result[name], k, { value: v, enumerable: false, writable: true, configurable: true });
+    }
+  }
+}
+
+/** Cesta k prvnímu rozdílu dvou grafů (pro hlášku ověřování). */
+function firstDiff(a, b, p = '', depth = 0) {
+  if (depth > 60 || Object.is(a, b)) return null;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
+    return `${p || '(kořen)'}: čerstvě ${JSON.stringify(a)?.slice(0, 60)} × mezipaměť ${JSON.stringify(b)?.slice(0, 60)}`;
+  }
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const d = firstDiff(a[k], b[k], p + '.' + k, depth + 1);
+    if (d) return d;
+  }
+  return null;
+}
+
+export async function runCamProg(prog) {
+  if (!CACHE_ON) return runCamProgFresh(prog);
+  const { S } = await loadCam();
+  if (!_limits0) _limits0 = { z: JSON.parse(JSON.stringify(S.zLimits)), x: JSON.parse(JSON.stringify(S.xLimits)) };
+  // Globální přepínače kódu (globalThis.__DISABLE_HOLDER_CLAMP__, __DEPTH__,
+  // ladicí výpisy…) mění výpočet, ale v klíči nejsou → s kterýmkoli z nich
+  // čerstvý výpočet a nic se neukládá.
+  // Jen přepínače, které kód opravdu čte (sbírá hashTree) – vlastní příznaky
+  // helperu (__CAM_DOM_STUBS__, __CAM_CAPTURE__…) mezipaměť obcházet nesmí.
+  cacheDir();
+  if ([..._codeFlags].some((k) => globalThis[k])) {
+    return runCamProgFresh(prog);
+  }
+  // Klíč z v8.serialize, ne JSON: JSON z Infinity/NaN udělá null a z undefined
+  // nic – dva různé vstupy (rozsahy s ±Infinity) by sdílely výsledek.
+  let key;
+  try { key = createHash('sha1').update(v8.serialize(prog)).digest('hex'); } catch { return runCamProgFresh(prog); }
+  const file = join(cacheDir(), key + '.bin');
+  if (existsSync(file)) {
+    let snap = null;
+    try { snap = v8.deserialize(readFileSync(file)); } catch { snap = null; }
+    if (snap) {
+      if (CACHE_VERIFY) {
+        const fresh = await runCamProgFresh(v8.deserialize(v8.serialize(prog)));
+        const { S: _s, ...freshRes } = fresh;
+        const freshRt = v8.deserialize(v8.serialize({ result: freshRes, hidden: hiddenOf(freshRes) }));
+        const cached = { result: snap.result, hidden: snap.hidden || {} };
+        if (!isDeepStrictEqual(freshRt, cached)) {
+          throw new Error('camHeadless: výsledek z mezipaměti se liší od čerstvého výpočtu – ' + firstDiff(freshRt, cached));
+        }
+      }
+      for (const k of Object.keys(snap.S)) S[k] = snap.S[k];
+      restoreHidden(snap.result, snap.hidden);
+      return { ...snap.result, S };
+    }
+  }
+  const r = await runCamProgFresh(prog);
+  try {
+    const { S: _s, ...result } = r;
+    const buf = v8.serialize({ result, hidden: hiddenOf(result), S: { ...S } });
+    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+    writeFileSync(tmp, buf);
+    try { renameSync(tmp, file); } catch { try { unlinkSync(tmp); } catch { /* nevadí */ } }
+  } catch { /* neuložitelné – jen se nebude sdílet */ }
+  return r;
 }
 
 /** Načte .camprog ze souboru a spustí pipeline. */
