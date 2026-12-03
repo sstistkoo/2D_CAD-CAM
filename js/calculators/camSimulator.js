@@ -29,6 +29,7 @@ import { ContourGouge } from './cam/contourGouge.js';
 import { camConfirm, camCloseConfirm, camOffsetDialog, camAddMoveDialog } from './cam/camSimulatorDialogs.js';
 import { injectCSS } from './cam/camSimulatorStyles.js';
 import { _defaultCamParams, stripCodeOwnedParams, syncParamsFromCad } from './cam/camDefaults.js';
+import { demoContour, demoStock, isDemoContour, DEMO_MODE } from './cam/sim/demoPart.js';
 import { advanceAlongPath, spindleRpmAt, moveRateMmMin, buildTimeProfile, fmtClock, fmtDuration } from './cam/feedRates.js';
 import { drillGeom, drillAutoFaceZ, drillHoleLoop } from './cam/ops/drill.js';
 import { parseManualGCodeToPath, buildStockPointsFromCanvas, _parseGCodeRange, parseContourGCode, parseContourAndStockGCode } from './cam/gcodeParser.js';
@@ -307,30 +308,11 @@ export function openCamSimulator(initialContour, initialGCode) {
   // ── STATE ──
   const S = {
     editMode: 'contour',
-    contourPoints: [
-      { id: 1, type: 'G0', x: 0, z: 0, r: 0, mode: 'ABS' },
-      { id: 2, type: 'G1', x: 20, z: 0, r: 0, mode: 'ABS' },
-      { id: 3, type: 'G1', x: 20, z: -15, r: 0, mode: 'ABS' },
-      { id: 4, type: 'G1', x: 30, z: -15, r: 0, mode: 'ABS' },
-      { id: 5, type: 'G1', x: 35, z: -25, r: 0, mode: 'ABS' },
-      { id: 6, type: 'G1', x: 35, z: -40, r: 0, mode: 'ABS' },
-      { id: 7, type: 'G2', x: 55, z: -50, r: 10, mode: 'ABS' },
-      { id: 8, type: 'G1', x: 55, z: -55, r: 0, mode: 'ABS' },
-      { id: 81, type: 'G1', x: 45, z: -55, r: 0, mode: 'ABS' },
-      { id: 82, type: 'G1', x: 45, z: -60, r: 0, mode: 'ABS' },
-      { id: 83, type: 'G1', x: 55, z: -60, r: 0, mode: 'ABS' },
-      { id: 9, type: 'G1', x: 55, z: -65, r: 0, mode: 'ABS' },
-      { id: 10, type: 'G3', x: 65, z: -75, r: 12, mode: 'ABS' },
-      { id: 11, type: 'G1', x: 80, z: -100, r: 0, mode: 'ABS' }
-    ],
+    contourPoints: demoContour(),   // ukázkový díl (cam/sim/demoPart.js), nakreslený v průměru
     // Díra pro vyvrtávání nakreslená v CAD jako samostatný řetěz (sekce
     // DIRA_START…DIRA_END přenosu, cam/boreContour.js). Prázdné = žádná.
     borePoints: [],
-    stockPoints: [
-      { id: 101, type: 'G0', x: 85, z: 2, r: 0, mode: 'ABS' },
-      { id: 102, type: 'G1', x: 85, z: -105, r: 0, mode: 'ABS' },
-      { id: 103, type: 'G1', x: 0, z: -105, r: 0, mode: 'ABS' }
-    ],
+    stockPoints: demoStock(),
     params: _defaultCamParams(),
     view: { scale: 3, panX: 600, panY: 350 },
     flipX: state.flipX,
@@ -677,6 +659,11 @@ export function openCamSimulator(initialContour, initialGCode) {
       }
     } catch (e) { console.warn('buildStockPointsFromCanvas:', e); }
   }
+
+  // Ukázkový díl je nakreslený v PRŮMĚRU — načíst ho tak, jak je nakreslený,
+  // ne v módu převzatém z CAD (v poloměru vyšel dvakrát tlustší, R10 se
+  // nevešel; uživatel 3. 12. 2026). Jen když z CAD nepřišla kontura.
+  if (!_importedContour && isDemoContour(S.contourPoints)) S.params.mode = DEMO_MODE;
 
   // Kontura přišla z CAD, ale polotovar žádný (ani v G-kódu, ani na plátně)
   // → CAD je zdroj pravdy: zahodit STARÝ tvarový polotovar z minulé CAM

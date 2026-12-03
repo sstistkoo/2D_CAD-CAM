@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1002';
+const CACHE_NAME = 'skica-v1003';
 const ASSETS = [
   './',
   './index.html',
@@ -184,6 +184,7 @@ const ASSETS = [
   './js/calculators/cam/sim/autoStock.js',
   './js/calculators/cam/sim/codeMini.js',
   './js/calculators/cam/sim/collisionWarnings.js',
+  './js/calculators/cam/sim/demoPart.js',
   './js/calculators/cam/sim/drawCanvas.js',
   './js/calculators/cam/sim/drawContour.js',
   './js/calculators/cam/sim/drawLowerHalf.js',
