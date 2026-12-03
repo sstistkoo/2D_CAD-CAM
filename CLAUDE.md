@@ -19,7 +19,7 @@ npm run test:cad      # VÝCHOZÍ mimo js/calculators/cam/** (~2,5 min na 2 jád
 npm test              # plná sada vč. CAM — jen při zásahu do cam/**. Na 2 jádrech: bez mezipaměti
                       # ~22 min, po změně js/ (studená) ~14 min, bez změny js/ (teplá) ~6 min
 # CAM testy mají mezipaměť výsledků runCamProg (tests/helpers/camHeadless.mjs, os.tmpdir()/skica-cam-cache,
-# klíč = vstup + hash js/**, po změně kódu se počítá znovu). Před pushem stačí `npm test` s mezipamětí.
+# klíč = vstup + hash js/**, po změně kódu se počítá znovu). Před pushem stačí `npm test` s mezipamětí (viz Efektivní práce).
 #   CAM_CACHE=0                → vypnuto (čerstvý výpočet)
 #   CAM_CACHE_VERIFY=1         → při zásahu spočítá i čerstvě, rozdíl = test spadne (závislost na skrytém stavu)
 #   CAM_CACHE_STATS=/tmp/s.tsv → řádek na volání: hit/miss/flag, testový soubor, ms
@@ -68,6 +68,11 @@ node scripts/cam_rules_check.mjs --fixtures --save-baseline   # po ZLEPŠENÍ sn
 - **Testy:** celou sadu jen na závěr a před PR/push, při ladění cílený test.
   Mimo `js/calculators/cam/**` stačí `test:cad` (pokyn uživatele 12. 9. a 3. 10. 2026).
   `npm test` jen při změně `cam/**` nebo kódu, který CAM přímo čte (např. větev `forCam` v `runCncExport`).
+  Pokyn uživatele 3. 12. 2026: testovat, kde je to vhodné, ne zbytečně po každé úpravě.
+  - Mezi úpravami cílené testy; celou sadu jednou na konci, ne po každém commitu.
+  - Změna jen v `docs/`, `CHANGELOG.md`, `CLAUDE.md` nebo komentářích → testy se nepouští.
+  - `CAM_CACHE_VERIFY=1` jen při zásahu do mezipaměti (tests/helpers/camHeadless.mjs)
+    nebo při podezření, že test závisí na skrytém stavu – ne před každým pushem.
 - **Bezpečnostní CAM testy podle DŮKAZU (7. 9. 2026), ne preventivně.** Při zásahu do
   hrubování/kolizí/materiálu: `cam_fingerprint --save` → změna → `--diff`.
   - Otisk SHODNÝ → `collision-validator`, `material-removal`, `cam-traversal-invariants`
