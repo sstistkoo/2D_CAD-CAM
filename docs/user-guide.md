@@ -2982,7 +2982,22 @@ Simulace je čte takto:
   Podprogram se hledá ve stejném textu (programy `O1000` / `<JMENO>` za hlavním)
   a v souborech CAM Editoru (`O1000`, `O01000.NC`, `1000.TXT` – číslo bez nul).
   Modální makro `G66` simulace neumí (varování). `M99` v hlavním programu simulaci ukončí.
-- Heidenhain se čte jako dřív (bez `Q` parametrů a `CALL LBL`).
+
+**Heidenhain Klartext (TNC 640)** – program v Klartextu (`0 BEGIN PGM …`, `7 L X+50 Z-5 FMAX`)
+simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte jako dřív.
+
+- **Pohyby:** `L … FMAX` = rychloposuv, `L … F…` (mm/min) / `FU…` (mm/ot) = posuv,
+  `IX`/`IZ` přírůstkově, `CC` pól + `C … DR+/DR-` oblouk kolem pólu, `CR … R±… DR±` oblouk
+  poloměrem (`R-` = přes 180°). `CT` (tečný oblouk) se kreslí jako přímka, `RND`, `CHF`,
+  polární `LP`/`CP` se vynechají – ⚠ varování.
+- **Q-parametry:** `Q1 = Q2 * 2 + SIN(30)`, `QL` (lokální), `QR`; funkce `SIN COS TAN ASIN
+  ACOS ATAN SQRT SQ ABS INT FRAC LN LOG EXP NEG SGN`, `^`; v souřadnicích `X+Q1`, `Z-Q2`.
+  `FN 0`–`FN 8`, `FN 13`; `FN 9–12: IF … EQU/NE/GT/LT … GOTO LBL …`; `FN 14` zastaví simulaci.
+- **Podprogramy:** `CALL LBL 5` / `CALL LBL "JMENO"` (do `LBL 0`), `CALL LBL 1 REP 3`
+  (úsek od `LBL 1` ještě 3×), `CALL PGM …\JMENO.H` – program z CAM Editoru (jméno bez cesty
+  a přípony).
+- `TOOL CALL 1 Z S800` → nástroj a otáčky, `FUNCTION TURNDATA SPIN VCONST:ON VC:200 SMAX:3000`
+  → řezná rychlost a mez otáček. Cykly `CYCL DEF` se nesimulují (⚠ varování).
 - `S1=280`, `M1=3` – otáčky / vřeteno 1; `G26 S1=…` – horní mez otáček (jako `LIMS`).
 - Jiné cykly stroje, které hýbou nástrojem (`W_OTVHO1(…)`, `M_CENTROVANI(…)`…), simulace
   neumí – ⚠ varování je vypíše a jejich dráha v náhledu chybí.

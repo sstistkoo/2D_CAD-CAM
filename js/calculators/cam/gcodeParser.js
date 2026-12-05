@@ -5,6 +5,7 @@ import { bulgeToArc, getRectCornersCCW } from '../../utils.js';
 import { findLiveBlock } from './live/liveMarkers.js';
 import { expandSinumerik, camEditorSubResolver } from './sinumerikInterp.js';
 import { expandFanuc } from './fanucMacro.js';
+import { expandHeidenhain } from './heidenhainKlartext.js';
 
 const TWO_PI = 2 * Math.PI;
 
@@ -18,12 +19,13 @@ const spaceWords = (s) => s.replace(/(?<=[\d.])(?=[A-Z])/g, ' ');
 
 export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
   // Parametry, skoky, smyčky a podprogramy se nejdřív „projedou" jako na
-  // řízení (cam/sinumerikInterp.js, cam/fanucMacro.js) — dál se čte
-  // rozbalený lineární program.
+  // řízení (cam/sinumerikInterp.js, cam/fanucMacro.js, Klartext TNC
+  // cam/heidenhainKlartext.js) — dál se čte rozbalený lineární program.
   const ctrl = prms.controlSystem;
   const subOpts = { resolveSub: opts.resolveSub ?? camEditorSubResolver() };
   const ex = (!ctrl || ctrl === 'sinumerik') ? expandSinumerik(code, subOpts)
     : ctrl === 'fanuc' ? expandFanuc(code, subOpts)
+    : ctrl === 'heidenhain' ? expandHeidenhain(code, { ...subOpts, xScale: prms.mode === 'DIAMON' ? 0.5 : 1 })
     : null;
   const lines = ex ? ex.lines : code.split('\n');
   /** @type {Array<any> & { unsimulated?: { line: number, name: string }[], ncWarnings?: { line: number, msg: string }[] }} */

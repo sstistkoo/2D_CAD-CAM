@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1013';
+const CACHE_NAME = 'skica-v1015';
 const ASSETS = [
   './',
   './index.html',
@@ -56,6 +56,8 @@ const ASSETS = [
   './js/calculators/cam/gcodeSync.js',
   './js/calculators/cam/genButtons.js',
   './js/calculators/cam/guideOffsetJoin.js',
+  './js/calculators/cam/heidenhainExpr.js',
+  './js/calculators/cam/heidenhainKlartext.js',
   './js/calculators/cam/holderFollowsInsert.js',
   './js/calculators/cam/holderGouge.js',
   './js/calculators/cam/holeGrooves.js',
