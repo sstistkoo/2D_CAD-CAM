@@ -1,6 +1,7 @@
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  SKICA – Obrysové soustružnické cykly TNC 640 pro simulaci   ║
 // ║  810 obrys podélně, 820 obrys čelně, 815 paralelně s obrysem ║
+// ║  860 zapichování obrysu radiálně, 870 axiálně                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 //
 // Obrys (hotový díl) přichází z heidenhainKlartext.js: úsek LBL (CYCL DEF 14)
@@ -61,7 +62,7 @@ function offsetPts(pts, d, s) {
 }
 
 /**
- * Rozvine obrysový cyklus 810 / 815 / 820.
+ * Rozvine obrysový cyklus 810 / 815 / 820 / 860 / 870.
  * @param {number} num
  * @param {(name: string) => number | undefined} Q
  * @param {{ x: number | null, z: number | null, xScale: number, ox?: number, oz?: number }} ctx
@@ -89,6 +90,51 @@ export function expandContourCycle(num, Q, ctx, contour) {
   const f = q('Q478', 0.3), ff = q('Q505', f);
   const ox = q('Q483', 0) / 2, oz = q('Q484', 0);
   const pts = tessellate(start, els);
+
+  if (num === 860 || num === 870) {
+    // Zapichování po obrysu: 860 radiálně (zápich v X, krok v Z), 870 axiálně (zápich v Z, krok v X).
+    // Šířku nože simulace nezná → krok = Q463 (výchozí 2 mm); každý zápich končí tam, kde
+    // svislice zápichu poprvé narazí na obrys (+ přídavek), pak dokončení po obrysu.
+    const ax = num === 870;
+    const A = (p) => (ax ? p.z : p.x), B = (p) => (ax ? p.x : p.z);
+    const mk = (a, b) => (ax ? { x: b, z: a } : { x: a, z: b });
+    const As = pts.map(A), Bs = pts.map(B);
+    const aMax = Math.max(...As), aMin = Math.min(...As), bMin = Math.min(...Bs), bMax = Math.max(...Bs);
+    const a0 = A(P0);
+    const da = a0 >= (aMax + aMin) / 2 ? 1 : -1;
+    const aS = (da > 0 ? aMax : aMin) + da * sc;
+    const oa = ax ? oz : ox, fp = q('Q488', f);
+    /** Obrys na svislici B = b, nejblíž straně nástroje; null = mimo obrys. */
+    const hit = (b) => {
+      let best = null;
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const b1 = B(pts[k]), b2 = B(pts[k + 1]);
+        if (Math.abs(b2 - b1) < 1e-9 || (b - b1) * (b - b2) > 0) continue;
+        const a = A(pts[k]) + (A(pts[k + 1]) - A(pts[k])) * (b - b1) / (b2 - b1);
+        if (best == null || da * (a - best) > 0) best = a;
+      }
+      return best;
+    };
+    if (rough && bMax - bMin > 1e-6) {
+      const n = Math.max(1, Math.ceil((bMax - bMin) / ap - 1e-9)), e = Math.min(1e-3, (bMax - bMin) / 4);
+      for (let k = 0; k <= n; k++) {
+        const b = bMax - (bMax - bMin) * k / n;
+        const h = hit(Math.min(bMax - e, Math.max(bMin + e, b)));
+        if (h == null || da * (aS - (h + da * oa)) <= 1e-6) continue;
+        g0(mk(aS, b)); g1(mk(h + da * oa, b), fp); g0(mk(aS, b));
+      }
+    }
+    if (finish) {
+      g0(mk(aS, B(start))); g1(start, ff);
+      for (const el of els) {
+        if (el.type === 'arc' && el.c) out.push(`${el.ccw ? 'G3' : 'G2'} ${xz(el.e)} I${fmt(el.c.x - el.p.x)} K${fmt(el.c.z - el.p.z)}`);
+        else g1(el.e, null);
+      }
+      g0(mk(aS, B(els.at(-1).e)));
+    }
+    out.push(`G0 X${fmt(P0.x / ctx.xScale + ox0)}`, `G0 Z${fmt(P0.z + oz0)}`);
+    return { lines: out, warn: Q('Q463') == null ? `Cyklus ${num}: šířka zapichovacího nože neznámá – zápichy po 2 mm (zadej Q463), přibližně.` : undefined };
+  }
 
   // Abstraktní osy: a = přísuv, b = směr třísky (810/815: a = X, b = Z; 820: a = Z, b = X)
   const tr = num === 820;

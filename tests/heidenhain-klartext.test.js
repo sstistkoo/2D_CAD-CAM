@@ -62,7 +62,7 @@ describe('interpret Klartextu', () => {
     expect(ex(['1 CALL LBL 9', '2 M30']).warnings[0].msg).toMatch(/LBL 9 nenalezen/);
     expect(ex(['1 CALL PGM NIC', '2 M30']).warnings[0].msg).toMatch(/NIC nenalezen/);
     expect(ex(['1 L X+Q7 FMAX', '2 M30']).warnings[0].msg).toMatch(/Q7 není/);
-    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 860 ZAPICH OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
+    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 880 ODVALOVANI', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
     expect(ex(['1 LBL 1', '2 L X+1 FMAX', '3 FN 9: IF +0 EQU +0 GOTO LBL 1']).warnings[0].msg).toMatch(/zacyklil/);
   });
 });
@@ -176,7 +176,7 @@ describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () =>
       '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
     expect(f).toContain('G0 Z3');
     expect(f).toContain('G1 X20 G95 F0.2');
-    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 860 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/860 se nesimuluje/);
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 880 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/880 se nesimuluje/);
     expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL CALL', '3 M30']).warnings[0].msg).toMatch(/bez CYCL DEF/);
     expect(ex(['1 CYCL DEF 800 NATOCENI', '2 CYCL CALL', '3 M30']).warnings).toEqual([]);
   });
@@ -222,6 +222,24 @@ describe('obrysové cykly 810 / 815 / 820', () => {
       '3 L X+90 Z+3 FMAX', '4 CYCL CALL', '5 M30'], { xScale: 0.5, resolveSub: (n) => files[n] ?? null });
     const cuts = code(r).filter((l) => l.startsWith('G1'));
     expect(cuts).toEqual(['G1 X0 Z0 G95 F0.3', 'G1 X40 Z-3.3333 G95 F0.3', 'G1 X40 Z-6.6667 G95 F0.3', 'G1 X40 Z-10 G95 F0.3']);
+  });
+
+  it('860 radiální zapichování po obrysu: zápichy po Q463 do dna, dokončení stěn a dna', () => {
+    const r = ex(['1 CYCL DEF 14.1 OBRYS LABEL3', '2 CYCL DEF 860 ZAPICH Q215=+0 Q460=+1 Q463=+2 Q478=+0.1 Q505=+0.05',
+      '3 L X+60 Z+5 FMAX', '4 CYCL CALL', '5 M30', '20 LBL 3', '21 L X+50 Z-10', '22 L X+40', '23 L Z-16', '24 L X+50', '25 LBL 0'], { xScale: 0.5 });
+    const c = code(r);
+    expect(c.filter((l) => / G95 F0.1$/.test(l))).toEqual(['G1 X40 Z-10 G95 F0.1', 'G1 X40 Z-12 G95 F0.1', 'G1 X40 Z-14 G95 F0.1', 'G1 X40 Z-16 G95 F0.1']);
+    expect(c.slice(c.indexOf('G1 X50 Z-10 G95 F0.05'), -1)).toEqual(['G1 X50 Z-10 G95 F0.05', 'G1 X40 Z-10', 'G1 X40 Z-16', 'G1 X50 Z-16',
+      'G0 X52 Z-16', 'G0 X60', 'G0 Z5']);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('870 axiální zapichování: zápichy v Z, krok v X; bez Q463 varování', () => {
+    const r = ex(['1 CYCL DEF 14.1 OBRYS LABEL3', '2 CYCL DEF 870 ZAPICH Q215=+1 Q460=+1 Q478=+0.1',
+      '3 L X+60 Z+5 FMAX', '4 CYCL CALL', '5 M30', '20 LBL 3', '21 L X+40 Z+0', '22 L Z-5', '23 L X+30', '24 L Z+0', '25 LBL 0'], { xScale: 0.5 });
+    const cuts = code(r).filter((l) => l.startsWith('G1'));
+    expect(cuts).toEqual(['G1 X40 Z-5 G95 F0.1', 'G1 X36.6667 Z-5 G95 F0.1', 'G1 X33.3333 Z-5 G95 F0.1', 'G1 X30 Z-5 G95 F0.1']);
+    expect(r.warnings[0].msg).toMatch(/šířka zapichovacího nože/);
   });
 
   it('Q499 obrátí obrys; chybějící obrys se ohlásí', () => {
