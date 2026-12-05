@@ -3004,7 +3004,31 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
   (úsek od `LBL 1` ještě 3×), `CALL PGM …\JMENO.H` – program z CAM Editoru (jméno bez cesty
   a přípony).
 - `TOOL CALL 1 Z S800` → nástroj a otáčky, `FUNCTION TURNDATA SPIN VCONST:ON VC:200 SMAX:3000`
-  → řezná rychlost a mez otáček. Cykly `CYCL DEF` se nesimulují (⚠ varování).
+  → řezná rychlost a mez otáček.
+- **Cykly** (`CYCL DEF … ~` s parametry `Q…=` na dalších řádcích, volání `CYCL CALL`,
+  `CYCL CALL POS X… Z…` nebo `M99` v bloku `L`) se rozvinou na **přibližnou** dráhu
+  z polohy nástroje při volání: `811`/`812` osazení podélně, `821`/`822` čelně (hrubovací
+  třísky po `Q463` s přídavky `Q483`/`Q484`, dokončení obrysu, návrat do výchozího bodu),
+  `841`/`842` zápich radiálně, `851`/`852` axiálně, `831`/`832` závit podélně (`G33`, třísky
+  do hloubky `Q473`, jalové průchody `Q476`). U rozšířených cyklů se úhly, sražení a zaoblení
+  obrysu nekreslí. Řízení dělí třísky a počítá se šířkou nože po svém – náhled je orientační.
+  Obrysové cykly (`810`, `815`, `820`…) se nesimulují (⚠ varování), `800`/`801` se tiše přeskočí.
+- **Nulový bod:** `CYCL DEF 7.0` + `7.1 X…`/`7.2 Z…` (i přírůstkově `IZ`), `TRANS DATUM AXIS
+  X… Z…`, `TRANS DATUM RESET`.
+- **Nájezd/odjezd:** `APPR …` = přímka do zadaného bodu, `DEP … X Z` do bodu, `DEP LT LEN…`
+  odjezd po tečně (⚠ zjednodušeno na přímku).
+
+**DIN PLUS s proměnnými (CNC PILOT / MANUALplus)** – výstup SKICA se nemění; program ze
+stroje s proměnnými simulace projede:
+
+- `#l1 = 10` lokální, `#g1`, `#c1` globální; v adrese `X(#l1*2)`, `Z{…}`, `X#l1`, `X-#g2`.
+- Výrazy `+ - * / ^`, `== != <> < > <= >=`, `AND OR NOT` (i `&& || !`), funkce `SIN COS TAN
+  ASIN ACOS ATAN SQRT ABS ROUND TRUNC INT FRAC EXP LN LOG`, `PI`.
+- `IF {…}` / `THEN` / `ELSE` / `ENDIF`, `WHILE {…}` / `ENDWHILE`, `SWITCH {…}` / `CASE 1, 2` /
+  `DEFAULT` / `ENDSWITCH` (podmínka ve `{}`, `()` i bez závorek).
+- `L"JMENO" Q3 LA5` – podprogram 3× s parametrem `#__la` = 5; `SUBROUTINE "JMENO"` … `RETURN`
+  v témže souboru, jinak ze souborů CAM Editoru.
+- ⚠ Syntaxe je podle dokumentace CNC PILOT, na programu ze stroje zatím neověřená.
 - `S1=280`, `M1=3` – otáčky / vřeteno 1; `G26 S1=…` – horní mez otáček (jako `LIMS`).
 - Jiné cykly stroje, které hýbou nástrojem (`W_OTVHO1(…)`, `M_CENTROVANI(…)`…), simulace
   neumí – ⚠ varování je vypíše a jejich dráha v náhledu chybí.

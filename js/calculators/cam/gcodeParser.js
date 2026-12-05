@@ -6,6 +6,7 @@ import { findLiveBlock } from './live/liveMarkers.js';
 import { expandSinumerik, camEditorSubResolver } from './sinumerikInterp.js';
 import { expandFanuc } from './fanucMacro.js';
 import { expandHeidenhain } from './heidenhainKlartext.js';
+import { expandDinPlus } from './dinPlusInterp.js';
 
 const TWO_PI = 2 * Math.PI;
 
@@ -25,7 +26,7 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
   const subOpts = { resolveSub: opts.resolveSub ?? camEditorSubResolver() };
   const ex = (!ctrl || ctrl === 'sinumerik') ? expandSinumerik(code, subOpts)
     : ctrl === 'fanuc' ? expandFanuc(code, subOpts)
-    : ctrl === 'heidenhain' ? expandHeidenhain(code, { ...subOpts, xScale: prms.mode === 'DIAMON' ? 0.5 : 1 })
+    : ctrl === 'heidenhain' ? (expandHeidenhain(code, { ...subOpts, xScale: prms.mode === 'DIAMON' ? 0.5 : 1 }) ?? expandDinPlus(code, subOpts))
     : null;
   const lines = ex ? ex.lines : code.split('\n');
   /** @type {Array<any> & { unsimulated?: { line: number, name: string }[], ncWarnings?: { line: number, msg: string }[] }} */

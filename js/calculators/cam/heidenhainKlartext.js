@@ -17,6 +17,7 @@
 
 import { evalHeid } from './heidenhainExpr.js';
 import { arcCenter, endTangent, tangentArc, cornerRound, cornerChamfer } from './heidenhainCorner.js';
+import { expandCycle, SILENT_CYCLES } from './heidenhainCycles.js';
 
 const MAX_STEPS = 200000;
 const MAX_OUT = 200000;
@@ -31,7 +32,7 @@ export function isKlartext(code) {
 
 function lineInfo(raw) {
   const ci = raw.indexOf(';');
-  let s = (ci >= 0 ? raw.slice(0, ci) : raw).trim().toUpperCase();
+  let s = (ci >= 0 ? raw.slice(0, ci) : raw).trim().replace(/\s*~$/, '').toUpperCase();   // ~ = pokračování bloku
   s = s.replace(/^\d+\s+/, '').replace(/^\d+$/, '');
   if (s.startsWith('*')) s = '';
   const lbl = /^LBL\s+(?:"([^"]*)"|'([^']*)'|(\d+))/.exec(s);
@@ -60,7 +61,7 @@ export function expandHeidenhain(code, opts = {}) {
   const Q = new Map(), warnedQ = new Set(), extCache = new Map();
   let steps = 0, halted = false;
   // Modální stav pohybu (zapsané souřadnice; null = neznámá poloha)
-  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null };
+  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null, ox: 0, oz: 0, /** @type {number | null} */ cycle: null };
 
   /** Poslední vydaný pohyb (index v out, geometrie, G, posuv/M) — RND/CHF ho zkrátí, CT z něj bere tečnu. */
   /** @type {{ idx: number, el: import('./heidenhainCorner.js').El | null, g: string, tail: string } | null} */
@@ -125,7 +126,30 @@ export function expandHeidenhain(code, opts = {}) {
         if (!Number.isFinite(v)) { warn(origOf(i), `Hodnotu ${tok} nelze přečíst.`); continue; }
         w[m[1]] = m[2] === '-' ? -v : v;
       }
+      // Posunutí nulového bodu (CYCL DEF 7 / TRANS DATUM) platí pro absolutní X/Z
+      if (w.X != null) w.X += st.ox;
+      if (w.Z != null) w.Z += st.oz;
       return w;
+    };
+    /** Posunutí nulového bodu: X+10 absolutně, IX+5 přírůstkově (zapsané jednotky). */
+    const datum = (s) => {
+      for (const a of s.matchAll(/\b(I?)([XZ])([+-]?)([\d.]+|Q[LR]?\d+)/g)) {
+        let v = /^Q/.test(a[4]) ? lookup(a[4]) : parseFloat(a[4]);
+        if (a[3] === '-') v = -v;
+        if (!Number.isFinite(v)) continue;
+        if (a[2] === 'X') st.ox = a[1] ? st.ox + v : v; else st.oz = a[1] ? st.oz + v : v;
+      }
+    };
+    /** CYCL CALL / M99: rozvine naposledy definovaný cyklus z výchozí polohy nástroje. */
+    const callCycle = (i) => {
+      if (st.cycle == null) { warn(origOf(i), 'CYCL CALL bez CYCL DEF – vynecháno.'); return; }
+      if (SILENT_CYCLES.has(st.cycle)) return;
+      const r = expandCycle(st.cycle, (n) => Q.get(n), { x: st.x, z: st.z, xScale, ox: st.ox, oz: st.oz });
+      if (!r) { warn(origOf(i), `Cyklus ${st.cycle} se nesimuluje – jeho dráha v náhledu chybí.`); return; }
+      if (r.warn) warn(origOf(i), r.warn);
+      for (const l of r.lines) emit(l, i);
+      if (r.lines.some((l) => / G95 /.test(l + ' '))) { st.fmode = 'G95'; st.feed = null; }
+      lastMove = null;
     };
     /** Cíl bloku v zapsaných souřadnicích (+ přírůstky IX/IZ). */
     const target = (w) => {
@@ -218,6 +242,8 @@ export function expandHeidenhain(code, opts = {}) {
         }
         if (kw === 'CR') line += ` R${fmt(w.R ?? 0)}`;
         let tail = w.fmax ? '' : feedWords(w);
+        const m99 = w.m.some((x) => /^M0*99$/.test(x));
+        w.m = w.m.filter((x) => !/^M0*(99|89)$/.test(x));
         if (w.m.length) tail += ' ' + w.m.join(' ');
         let rewrite = kw === 'CT' && el != null;
         if (pendingCorner) {
@@ -236,8 +262,31 @@ export function expandHeidenhain(code, opts = {}) {
         lastMove = { idx: out.length, el, g, tail };
         emit(line, i);
         st.x = t.x; st.z = t.z;
+        if (m99) callCycle(i);
         if (w.m.some((x) => /^M0*(2|30)$/.test(x))) { if (kind === 'main') halted = true; return 'ret'; }
         continue;
+      }
+      if (kw === 'APPR' || kw === 'DEP') {
+        // Nájezd / odjezd: přímka do zadaného bodu, DEP LT/LN LEN = odjezd o délku po tečně
+        const w = words(c.replace(/^(APPR|DEP)\s+\S+/, '$1'), i);
+        let t = target(w);
+        const len = /\bLEN\s*([+-]?[\d.]+)/.exec(c), d = lastMove?.el && endTangent(lastMove.el);
+        if (w.X == null && w.Z == null && w.IX == null && w.IZ == null && kw === 'DEP' && len && d && st.x != null && st.z != null) {
+          const L = Math.abs(parseFloat(len[1]));
+          t = { x: (st.x * xScale + d.x * L) / xScale, z: st.z + d.z * L };
+        }
+        if (t.x == null || t.z == null || (t.x === st.x && t.z === st.z)) { warn(origOf(i), `${kw}: bod nájezdu/odjezdu neznámý – vynecháno.`); comment(i); continue; }
+        warn(origOf(i), 'APPR/DEP: nájezd a odjezd simulace kreslí jako přímku.');
+        const g = w.fmax ? 'G0' : 'G1', tail = w.fmax ? '' : feedWords(w);
+        const el = st.x != null && st.z != null ? { type: /** @type {'line'} */ ('line'), p: { x: st.x * xScale, z: st.z }, e: { x: t.x * xScale, z: t.z } } : null;
+        lastMove = { idx: out.length, el, g, tail };
+        emit(`${g} X${fmt(t.x)} Z${fmt(t.z)}${tail}`, i);
+        st.x = t.x; st.z = t.z;
+        continue;
+      }
+      if ((m = /^TRANS\s+DATUM\s+(AXIS|RESET)(.*)$/.exec(c))) {
+        if (m[1] === 'RESET') { st.ox = 0; st.oz = 0; } else datum(m[2]);
+        comment(i); continue;
       }
       if (kw === 'CC') {
         const w = words(c, i);
@@ -304,7 +353,26 @@ export function expandHeidenhain(code, opts = {}) {
         else if (!sm) comment(i);
         continue;
       }
-      if (kw === 'CYCL' || kw === 'TCH') { if (kw === 'TCH' || /^CYCL\s+DEF/.test(c)) warn(origOf(i), `Cyklus „${c.slice(0, 40)}“ se nesimuluje – jeho dráha v náhledu chybí.`); comment(i); continue; }
+      if ((m = /^CYCL\s+DEF\s+(\d+)(?:\.(\d+))?(.*)$/.exec(c))) {
+        const n = +m[1];
+        if (n === 7) { if (m[2] && +m[2] > 0) datum(m[3]); comment(i); continue; }
+        st.cycle = n;
+        // Parametry napsané na témže řádku (`… Q215=+0 Q460=+2`)
+        for (const a of m[3].matchAll(/\b(Q\d+)\s*=\s*([+-]?(?:[\d.]+|Q[LR]?\d+))/g)) setQ(a[1], ev(a[2], i));
+        comment(i); continue;
+      }
+      if ((m = /^CYCL\s+CALL\b(.*)$/.exec(c))) {
+        comment(i);
+        const pos = /^\s*POS\b(.*)$/.exec(m[1]);
+        if (pos) {
+          const w = words('POS ' + pos[1], i), t = target(w);
+          emit(`G0 X${fmt(t.x ?? 0)} Z${fmt(t.z ?? 0)}`, i);
+          st.x = t.x; st.z = t.z;
+        }
+        callCycle(i);
+        continue;
+      }
+      if (kw === 'CYCL' || kw === 'TCH') { warn(origOf(i), `Cyklus „${c.slice(0, 40)}“ se nesimuluje – jeho dráha v náhledu chybí.`); comment(i); continue; }
       if (/^M0*(2|30)\b/.test(c)) { emit(c, i); if (kind === 'main') halted = true; return 'ret'; }
       if (/^M\d+/.test(c)) { emit(c, i); continue; }
       comment(i);    // BEGIN PGM, BLK FORM, FUNCTION MODE, STOP, …

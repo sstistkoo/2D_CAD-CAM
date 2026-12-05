@@ -62,7 +62,7 @@ describe('interpret Klartextu', () => {
     expect(ex(['1 CALL LBL 9', '2 M30']).warnings[0].msg).toMatch(/LBL 9 nenalezen/);
     expect(ex(['1 CALL PGM NIC', '2 M30']).warnings[0].msg).toMatch(/NIC nenalezen/);
     expect(ex(['1 L X+Q7 FMAX', '2 M30']).warnings[0].msg).toMatch(/Q7 není/);
-    expect(ex(['1 CYCL DEF 812 SOUSTRUZENI', '2 M30']).warnings[0].msg).toMatch(/nesimuluje/);
+    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 810 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
     expect(ex(['1 LBL 1', '2 L X+1 FMAX', '3 FN 9: IF +0 EQU +0 GOTO LBL 1']).warnings[0].msg).toMatch(/zacyklil/);
   });
 });
@@ -142,6 +142,54 @@ describe('polární souřadnice LP / CP / CTP (pól CC, PA od +Z k +X)', () => {
 
   it('LP bez pólu se ohlásí', () => {
     expect(ex(['1 L X+1 Z+1 FMAX', '2 LP PR+5 PA+0', '3 M30']).warnings[0].msg).toMatch(/LP bez pólu CC/);
+  });
+});
+
+describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () => {
+  const c811 = ['1 L X+60 Z+5 FMAX', '2 CYCL DEF 811 OSAZENI PODELNE ~', '  Q215=+0 ;ZPUSOB ~', '  Q460=+2 ~', '  Q491=+40 ~',
+    '  Q492=+0 ~', '  Q493=+60 ~', '  Q494=-20 ~', '  Q463=+4 ~', '  Q478=+0.3 ~', '  Q483=+0.4 ~', '  Q484=+0.2 ~', '  Q505=+0.1', '3 CYCL CALL'];
+  it('811: hrubovací třísky po Q463 s přídavkem, dokončení obrysu, návrat do výchozího bodu', () => {
+    const r = ex([...c811, '4 M30'], { xScale: 0.5 });
+    expect(code(r)).toEqual(['G0 X60 Z5', 'G0 Z2',
+      'G0 X52', 'G1 Z-19.8 G95 F0.3', 'G0 X56', 'G0 Z2',
+      'G0 X44', 'G1 Z-19.8 G95 F0.3', 'G0 X48', 'G0 Z2',
+      'G0 X40.4', 'G1 Z-19.8 G95 F0.3', 'G0 X44.4', 'G0 Z2',
+      'G0 X40 Z2', 'G1 Z-20 G95 F0.1', 'G1 X60 G95 F0.1', 'G0 X64', 'G0 X60', 'G0 Z5', 'M30']);
+    expect(r.map[r.lines.indexOf('G1 Z-20 G95 F0.1')]).toBe(13);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('831 závit: G33 třísky + jalový průchod, volání M99 v bloku L', () => {
+    const r = ex(['1 CYCL DEF 831 ZAVIT Q471=+0 Q460=+2 Q491=+20 Q472=+1.5 Q473=+0.92 Q492=+0 Q494=-15 Q463=+0.5 Q476=+1',
+      '2 L X+24 Z+5 FMAX M99', '3 M30'], { xScale: 0.5 });
+    const thr = code(r).filter((l) => l.startsWith('G33'));
+    expect(thr).toEqual(['G33 Z-15 K1.5', 'G33 Z-15 K1.5', 'G33 Z-15 K1.5']);
+    expect(code(r)).toContain('G0 X18.16');
+    expect(code(r).at(-1)).toBe('M30');
+  });
+
+  it('841 zápich a 821 čelně dají dráhu; neznámý cyklus a CYCL CALL bez DEF se ohlásí', () => {
+    const z = code(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 841 ZAPICH Q215=+0 Q460=+1 Q491=+40 Q492=-10 Q493=+30 Q494=-16 Q463=+3 Q478=+0.1',
+      '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
+    expect(z.filter((l) => /^G1 X30/.test(l)).length).toBeGreaterThanOrEqual(3);
+    const f = code(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 821 CELNE Q215=+1 Q460=+1 Q491=+50 Q492=+0 Q493=+20 Q494=-5 Q463=+2 Q478=+0.2',
+      '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
+    expect(f).toContain('G0 Z3');
+    expect(f).toContain('G1 X20 G95 F0.2');
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 815 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/815 se nesimuluje/);
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL CALL', '3 M30']).warnings[0].msg).toMatch(/bez CYCL DEF/);
+    expect(ex(['1 CYCL DEF 800 NATOCENI', '2 CYCL CALL', '3 M30']).warnings).toEqual([]);
+  });
+
+  it('CYCL DEF 7 a TRANS DATUM posunou absolutní souřadnice', () => {
+    const r = ex(['1 CYCL DEF 7.0 NULLPUNKT', '2 CYCL DEF 7.1 Z-10', '3 L X+30 Z+0 FMAX', '4 TRANS DATUM AXIS IZ-5',
+      '5 L Z+0', '6 TRANS DATUM RESET', '7 L Z+0', '8 M30']);
+    expect(code(r)).toEqual(['G0 X30 Z-10', 'G1 Z-15', 'G1 Z0', 'M30']);
+  });
+
+  it('APPR jako přímka do bodu, DEP LT LEN po tečně', () => {
+    const r = ex(['1 L X+30 Z+0 FMAX', '2 APPR LT X+20 Z+0 LEN5 RR F100', '3 L Z-5', '4 DEP LT LEN3', '5 M30']);
+    expect(code(r)).toEqual(['G0 X30 Z0', 'G1 X20 Z0 G94 F100', 'G1 Z-5', 'G1 X20 Z-8', 'M30']);
   });
 });
 
