@@ -80,6 +80,14 @@ describe('CYCLE95', () => {
     expect(m.ncWarnings[0].msg).toMatch(/CYCLE97: chybí/);
   });
 
+  it('obrys začínající blokem bez souřadnice (G42, samotné ANF:) nezačne v poloze nástroje', () => {
+    const fin = [[10, 0], [10, -20], [31, -20]];
+    const a = sim(['G0 X60 Z2', 'CYCLE95("KONTUR", 2, 0, 0, , 0.25, 0.1, 0.1, 5)', 'M30'], { KONTUR: 'G42\nG0 X20 Z0\nG1 Z-20\nX62\nG40\nM17' });
+    expect(cuts(a, 1).map((q) => [q.x, q.z])).toEqual(fin);
+    const b = sim(['G0 X60 Z2', 'CYCLE95("ANF:END", 2, 0, 0, , 0.25, 0.1, 0.1, 5)', 'M30', 'ANF:', 'G0 X20 Z0', 'G1 Z-20', 'END: X62']);
+    expect(cuts(b, 1).map((q) => [q.x, q.z])).toEqual(fin);
+  });
+
   it('program bez CYCLE95 se nemění', () => {
     expect(expandSinumerik('G0 X60 Z2\nG1 Z-20 F0.2\nM30')).toBeNull();
   });

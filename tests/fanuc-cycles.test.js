@@ -49,6 +49,14 @@ describe('Fanuc G71 / G70', () => {
     expect(d.warnings[0].msg).toMatch(/chybí hloubka/);
   });
 
+  it('opakovaná čísla bloků u dalšího nástroje: G71 bere obrys za sebou, G70 před sebou', () => {
+    const p = sim(['G0 X60 Z2', 'G71 U2 R0.5', 'G71 P10 Q20 U0 W0 F0.2', 'N10 G0 X40', 'N20 G1 Z-10', 'G70 P10 Q20', 'G0 X100 Z10',
+      'G0 X60 Z2', 'G71 U2 R0.5', 'G71 P10 Q20 U0 W0 F0.2', 'N10 G0 X20', 'N20 G1 Z-30', 'G70 P10 Q20', 'M30']);
+    expect(Math.min(...p.filter((q) => q.originalLineIdx === 9).map((q) => q.z))).toBe(-30);
+    expect(p.filter((q) => q.originalLineIdx === 11).length).toBe(1);   // druhý G70 projede svůj obrys
+    expect(p.filter((q) => q.originalLineIdx === 4).length).toBe(1);    // první obrys jen jednou (první G70)
+  });
+
   it('proměnné makra v cyklu se dosadí; program bez cyklů se nemění', () => {
     const p = sim(['#1=2.', 'G0 X60 Z2', 'G71 U#1 R0.5', 'G71 P10 Q20 U0.4 W0.1 F0.25', 'N10 G0 X20', 'G1 Z-20', 'X40 Z-30', 'N20 X62', 'M30']);
     expect(p.filter((q) => q.type === 'G1' && q.originalLineIdx === 3).length).toBe(10);

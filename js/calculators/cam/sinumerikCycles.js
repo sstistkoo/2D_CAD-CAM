@@ -109,6 +109,9 @@ export function expandSinumerikCycles(ex, xs) {
       const mg = p.gs.find((q) => q <= 3);
       if (mg != null) g = mg;
       if (p.corner) corner = true;
+      // Blok bez souřadnice (G42, F…, samotné návěští ANF:) není bod obrysu – jinak by se
+      // počátečním bodem obrysu stala poloha nástroje
+      if (p.w.X == null && p.w.Z == null && p.w.U == null && p.w.W == null) continue;
       const [nx, nz] = step(p, cx ?? (start ? null : x), cz ?? (start ? null : z), cInc);
       if (nx == null || nz == null || (nx === cx && nz === cz)) continue;
       const e = { x: nx * xs, z: nz };

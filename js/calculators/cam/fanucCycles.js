@@ -58,9 +58,16 @@ export function expandFanucCycles(lines, opts = {}) {
   let x = null, z = null, feed = null;
 
   const findN = (n, from = 0) => { for (let k = from; k < info.length; k++) if (info[k].n === n) return k; return -1; };
-  /** Index posledního řádku obrysu ns…nf, nebo null. */
-  const range = (ns, nf, i) => {
-    const a = findN(ns), b = a >= 0 ? findN(nf, a) : -1;
+  const findBack = (n, i) => { for (let k = i - 1; k >= 0; k--) if (info[k].n === n) return k; return -1; };
+  /**
+   * Řádky obrysu [ns, nf], nebo null. Čísla bloků se v programu opakují (N10 u každého
+   * nástroje): bere se nejbližší obrys – u G71/G72/G73 nejdřív za cyklem, u G70 (obrys
+   * bývá před ním) nejdřív před cyklem.
+   */
+  const range = (ns, nf, i, back = false) => {
+    let a = back ? findBack(ns, i) : findN(ns, i + 1);
+    if (a < 0) a = back ? findN(ns, i + 1) : findBack(ns, i);
+    const b = a >= 0 ? findN(nf, a) : -1;
     if (a < 0 || b < 0) { warn(i, `Obrys N${ns}–N${nf} nenalezen – cyklus vynechán.`); return null; }
     return [a, b];
   };
@@ -145,7 +152,7 @@ export function expandFanucCycles(lines, opts = {}) {
       continue;
     }
     if (cyc === 70 && pq) {
-      const r = range(w.P, w.Q, i);
+      const r = range(w.P, w.Q, i, true);
       if (!r) continue;
       if (x == null || z == null) warn(i, 'G70: neznámá poloha nástroje – bez návratu do výchozího bodu.');
       const [a, b] = r;
