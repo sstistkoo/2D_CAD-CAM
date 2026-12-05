@@ -11,7 +11,7 @@
 //   L … FMAX → G0, L … F/FU → G1 (G94/G95), C (kolem pólu CC) → G2/G3 I K,
 //   CR … R → G2/G3 R, IX/IZ → přírůstky, CT → tečný oblouk G2/G3 I K,
 //   RND R / CHF L → zkrátí sousední prvky a vloží oblouk / úsečku
-//   (geometrie v heidenhainCorner.js). Ostatní řádky jdou jako komentář
+//   (geometrie v heidenhainCorner.js), LP/CP/CTP → polárně kolem pólu CC. Ostatní řádky jdou jako komentář
 //   (mapa řádků zůstává, zvýraznění ukazuje na původní řádek).
 // Program v ISO / DIN PLUS (to píše náš generátor) se nemění (vrací null).
 
@@ -21,7 +21,7 @@ import { arcCenter, endTangent, tangentArc, cornerRound, cornerChamfer } from '.
 const MAX_STEPS = 200000;
 const MAX_OUT = 200000;
 const MAX_DEPTH = 19;       // TNC: 19 úrovní vnoření (LBL + PGM CALL)
-const KLARTEXT_LINE = /^\s*\d*\s*(?:BEGIN\s+PGM|L\s+[XZI]|CC\s+[XZI]|C[RT]?\s+[XZI]|LBL\s|CALL\s+(?:LBL|PGM)|FN\s*\d+\s*:|Q[LR]?\d+\s*=|TOOL\s+CALL|CYCL\s+DEF)/im;
+const KLARTEXT_LINE = /^\s*\d*\s*(?:BEGIN\s+PGM|L\s+[XZI]|CC\s+[XZI]|C[RT]?\s+[XZI]|(?:LP|CP|CTP)\s+I?P[RA]|LBL\s|CALL\s+(?:LBL|PGM)|FN\s*\d+\s*:|Q[LR]?\d+\s*=|TOOL\s+CALL|CYCL\s+DEF)/im;
 
 /** Je text Klartext (ne ISO)? */
 export function isKlartext(code) {
@@ -38,6 +38,9 @@ function lineInfo(raw) {
   return { code: s, label: lbl ? (lbl[1] ?? lbl[2] ?? String(+lbl[3])) : null };
 }
 
+const MOTION = new Set(['L', 'C', 'CR', 'CT', 'LP', 'CP', 'CTP']);
+/** @type {Record<string, string>} */
+const POLAR = { LP: 'L', CP: 'C', CTP: 'CT' };
 const prepare = (lines) => ({ lines, info: lines.map(lineInfo) });
 const fmt = (v) => String(Number(v.toFixed(4)) + 0);
 const labelKey = (s) => { const m = /^(?:"([^"]*)"|'([^']*)'|(\d+))$/.exec(s.trim()); return m ? (m[1] ?? m[2] ?? String(+m[3])) : s.trim(); };
@@ -57,7 +60,7 @@ export function expandHeidenhain(code, opts = {}) {
   const Q = new Map(), warnedQ = new Set(), extCache = new Map();
   let steps = 0, halted = false;
   // Modální stav pohybu (zapsané souřadnice; null = neznámá poloha)
-  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1' };
+  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null };
 
   /** Poslední vydaný pohyb (index v out, geometrie, G, posuv/M) — RND/CHF ho zkrátí, CT z něj bere tečnu. */
   /** @type {{ idx: number, el: import('./heidenhainCorner.js').El | null, g: string, tail: string } | null} */
@@ -111,7 +114,7 @@ export function expandHeidenhain(code, opts = {}) {
       for (const tok of s.split(/\s+/).slice(1)) {
         if (tok === 'FMAX') { w.fmax = true; continue; }
         if (tok === 'FAUTO' || tok === 'RL' || tok === 'RR' || tok === 'R0') continue;
-        const m = /^(IX|IZ|IY|X|Y|Z|DR|R|FU|FZ|F|M)([+-]?)(.*)$/.exec(tok);
+        const m = /^(IPR|IPA|PR|PA|IX|IZ|IY|X|Y|Z|DR|R|FU|FZ|F|M)([+-]?)(.*)$/.exec(tok);
         if (!m) continue;
         if (m[1] === 'DR') { w.dr = m[2] === '-' ? 'G2' : 'G3'; continue; }
         if (m[1] === 'M') { w.m.push('M' + m[3]); continue; }
@@ -137,6 +140,37 @@ export function expandHeidenhain(code, opts = {}) {
       if (f != null) { st.feed = f; s += ` F${fmt(f)}`; }
       return s;
     };
+    /**
+     * Polární cíl LP / CP / CTP kolem pólu CC → w.X, w.Z (zapsané souřadnice).
+     * PA se měří od +Z k +X (proti směru hodin), PR/PA jsou modální, IPR/IPA přírůstky.
+     * CP: poloměr = vzdálenost od pólu, IPA přes 180° se vydá po půlkruzích.
+     */
+    const polarTarget = (w, k, i) => {
+      if (st.ccx == null || st.ccz == null) { warn(origOf(i), `${k} bez pólu CC – vynecháno.`); return false; }
+      const O = { x: st.ccx * xScale, z: st.ccz };
+      const P = st.x != null && st.z != null ? { x: st.x * xScale, z: st.z } : null;
+      const cur = P ? { pr: Math.hypot(P.x - O.x, P.z - O.z), pa: Math.atan2(P.x - O.x, P.z - O.z) * 180 / Math.PI } : null;
+      const pr0 = k === 'CP' ? cur?.pr : st.pr ?? cur?.pr;
+      const pa0 = k === 'CP' ? cur?.pa : st.pa ?? cur?.pa;
+      const pr = k === 'CP' ? pr0 : w.PR ?? (w.IPR != null && pr0 != null ? pr0 + w.IPR : pr0);
+      const pa = w.PA ?? (w.IPA != null && pa0 != null ? pa0 + w.IPA : pa0);
+      if (pr == null || pa == null) { warn(origOf(i), `${k}: neznámá poloha nebo PR/PA – vynecháno.`); return false; }
+      const at = (a) => ({ x: O.x + pr * Math.sin(a * Math.PI / 180), z: O.z + pr * Math.cos(a * Math.PI / 180) });
+      if (k === 'CP' && w.IPA != null && Math.abs(w.IPA) > 180 && P && cur) {
+        const ccw = (w.dr ?? st.dr) === 'G3', sg = ccw ? 1 : -1;
+        let p = P;
+        for (let a = 180; a < Math.abs(w.IPA) - 1e-9; a += 180) {
+          const e = at(cur.pa + sg * a), el = { type: /** @type {'arc'} */ ('arc'), p, e, c: O, ccw };
+          lastMove = { idx: out.length, el, g: ccw ? 'G3' : 'G2', tail: '' };
+          emit(moveText('G1', el, ''), i);
+          st.x = e.x / xScale; st.z = e.z; p = e;
+        }
+      }
+      const E = at(pa);
+      w.X = E.x / xScale; w.Z = E.z; delete w.IX; delete w.IZ;
+      st.pr = pr; st.pa = pa;
+      return true;
+    };
     const coords = (t, w) => {
       let s = '';
       if (w.X != null || w.IX != null) s += t.x != null && st.x != null || w.X != null ? ` X${fmt(t.x)}` : ` U${fmt(w.IX)}`;
@@ -151,13 +185,16 @@ export function expandHeidenhain(code, opts = {}) {
       const { code: c, label } = src.info[i];
       pc = i + 1;
       if (!c) { emit(src.lines[i], i); continue; }
-      const kw = (/^[A-Z]+/.exec(c) || [''])[0];
+      let kw = (/^[A-Z]+/.exec(c) || [''])[0];
       let m;
 
       if (label != null) { comment(i); if (label === '0' && kind === 'sub') return 'ret'; continue; }
       if (kw === 'END' && /^END\s+PGM\b/.test(c)) { comment(i); if (kind === 'main') halted = true; return 'ret'; }
-      if (kw === 'L' || kw === 'C' || kw === 'CR' || kw === 'CT') {
+      if (MOTION.has(kw)) {
         const w = words(c, i);
+        const pk = POLAR[kw];
+        if (pk && !polarTarget(w, kw, i)) { comment(i); continue; }
+        if (pk) kw = pk;      // LP → L, CP → C, CTP → CT (cíl už je v X/Z)
         const t = target(w);
         let g;
         if (kw === 'L' || kw === 'CT') g = w.fmax ? 'G0' : 'G1';
@@ -215,10 +252,6 @@ export function expandHeidenhain(code, opts = {}) {
         const val = v ? (/^Q/.test(v[1]) ? lookup(v[1]) : Math.abs(parseFloat(v[1]))) : NaN;
         if (!Number.isFinite(val)) warn(origOf(i), `${kw}: hodnotu nelze přečíst – vynecháno.`);
         else pendingCorner = { kind: kw, val, orig: origOf(i), feed: f ? parseFloat(f[1]) : null };
-        comment(i); continue;
-      }
-      if (kw === 'LP' || kw === 'CP') {
-        warn(origOf(i), `${kw} (polární souřadnice) simulace neumí – vynecháno.`);
         comment(i); continue;
       }
       if ((m = /^(Q[LR]?\d+)\s*=\s*(.+)$/.exec(c))) { setQ(m[1], ev(m[2], i)); comment(i); continue; }

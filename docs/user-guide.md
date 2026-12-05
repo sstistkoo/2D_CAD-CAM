@@ -2992,7 +2992,11 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
 - **Rohy:** `RND R…` zaoblí roh mezi předchozím a dalším pohybem (přímka i oblouk; `F` na
   řádku `RND` platí jen pro zaoblení), `CHF …` srazí roh dvou přímek (hodnota = délka strany
   sražení). Sousední prvky se zkrátí. Roh, který nejde (krátké nebo rovnoběžné prvky, `CHF`
-  u oblouku), se vynechá s ⚠ varováním. Polární `LP`/`CP` se vynechají – ⚠ varování.
+  u oblouku), se vynechá s ⚠ varováním.
+- **Polárně kolem pólu `CC`:** `LP PR… PA…` přímka, `CP PA… DR±` oblouk (poloměr = vzdálenost
+  od pólu), `CTP PR… PA…` tečný oblouk. Úhel `PA` se měří od +Z k +X (proti směru hodin),
+  `PR`/`PA` platí dál, dokud se nezmění, `IPR`/`IPA` jsou přírůstky; `CP IPA+360` = celá
+  kružnice. Bez `CC` se blok vynechá – ⚠ varování.
 - **Q-parametry:** `Q1 = Q2 * 2 + SIN(30)`, `QL` (lokální), `QR`; funkce `SIN COS TAN ASIN
   ACOS ATAN SQRT SQ ABS INT FRAC LN LOG EXP NEG SGN`, `^`; v souřadnicích `X+Q1`, `Z-Q2`.
   `FN 0`–`FN 8`, `FN 13`; `FN 9–12: IF … EQU/NE/GT/LT … GOTO LBL …`; `FN 14` zastaví simulaci.

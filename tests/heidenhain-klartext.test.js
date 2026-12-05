@@ -117,6 +117,34 @@ describe('rohy RND / CHF a tečný oblouk CT', () => {
   });
 });
 
+describe('polární souřadnice LP / CP / CTP (pól CC, PA od +Z k +X)', () => {
+  it('LP s PR/PA, modální PR a přírůstek IPA', () => {
+    const r = ex(['1 CC X+0 Z+0', '2 L X+10 Z+0 FMAX', '3 LP PR+20 PA+0 F100', '4 LP IPA+90', '5 M30']);
+    expect(code(r)).toEqual(['G0 X10 Z0', 'G1 X0 Z20 G94 F100', 'G1 X20 Z0', 'M30']);
+  });
+
+  it('CP oblouk kolem pólu; IPA přes 180° po půlkruzích', () => {
+    expect(code(ex(['1 CC X+0 Z+0', '2 L X+20 Z+0 FMAX', '3 CP PA+180 DR+', '4 M30'])))
+      .toEqual(['G0 X20 Z0', 'G3 X0 Z-20 I-20 K0', 'M30']);
+    const r = ex(['1 CC X+20 Z+0', '2 L X+30 Z+0 FMAX', '3 CP IPA+360 DR+ F50', '4 M30']);
+    expect(code(r)).toEqual(['G0 X30 Z0', 'G3 X10 Z0 I-10 K0', 'G3 X30 Z0 I10 K0 G94 F50', 'M30']);
+    expect(r.map[r.lines.indexOf('G3 X10 Z0 I-10 K0')]).toBe(2);
+  });
+
+  it('průměr: pól i cíl se přepočítají', () => {
+    expect(code(ex(['1 CC X+20 Z+0', '2 LP PR+5 PA+90 FMAX', '3 M30'], { xScale: 0.5 }))).toEqual(['G0 X30 Z0', 'M30']);
+  });
+
+  it('CTP = tečný oblouk do polárního bodu', () => {
+    const r = ex(['1 L X+0 Z+0 FMAX', '2 L Z-10 F100', '3 CC X+0 Z-20', '4 CTP PR+10 PA+90', '5 M30']);
+    expect(code(r)).toEqual(['G0 X0 Z0', 'G1 Z-10 G94 F100', 'G2 X10 Z-20 I10 K0', 'M30']);
+  });
+
+  it('LP bez pólu se ohlásí', () => {
+    expect(ex(['1 L X+1 Z+1 FMAX', '2 LP PR+5 PA+0', '3 M30']).warnings[0].msg).toMatch(/LP bez pólu CC/);
+  });
+});
+
 describe('simulace Klartextu', () => {
   it('dráha z Klartextu, zvýraznění na původní řádky', () => {
     const p = parseManualGCodeToPath('0 BEGIN PGM A MM\n1 L X+50 Z+2 FMAX\n2 L Z-10 F0.2\n3 END PGM A MM', P, false, {});
