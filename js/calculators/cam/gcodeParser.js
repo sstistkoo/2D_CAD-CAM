@@ -69,9 +69,10 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
     // Volání podprogramu/cyklu `JMÉNO(…)`: bez pohybu (výměna L6, GETD, SETMS,
     // značky restartu…) se přeskočí, ostatní cykly se ohlásí jako nesimulované.
     const call = clean.replace(/^N\d+\s*/, '').match(/^([A-Z_][A-Z0-9_]*)\s*\(/);
-    // Jediné slovo adresy před závorkou (`M3 (VRETENO)`, `G0(…)`) je komentář
-    // Fanucu, ne volání cyklu.
-    if (call && !/^[A-Z]\d*$/.test(call[1]) && !NO_MOTION_CALLS.test(call[1])) { unsimulated.push({ line: idx, name: call[1] }); return; }
+    // Slova adres před závorkou (`M3 (VRETENO)`, `G0(…)`, i bez mezer
+    // `G1X40Z0(…)`, `M3S500(…)`) jsou kód + komentář Fanucu, ne volání cyklu.
+    // Jméno cyklu (CYCLE95, W_OTVHO1) má písmena za sebou nebo `_` (5. 12. 2026).
+    if (call && !/^[A-Z]\d*(?:[A-Z]\d+)*$/.test(call[1]) &&!NO_MOTION_CALLS.test(call[1])) { unsimulated.push({ line: idx, name: call[1] }); return; }
     if (!clean || clean.startsWith(';') || clean.startsWith('(') || clean.startsWith('%')) return;
     // Strip inline comments
     const semiIdx = clean.indexOf(';');

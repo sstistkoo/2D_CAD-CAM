@@ -38,4 +38,12 @@ describe('příkazy stroje v ručně nahraném programu', () => {
     expect(p).toHaveLength(1);   // jen startovní bod
     expect(p.unsimulated.map((u) => u.name)).toEqual(['W_OTVHO1', 'M_CENTROVANI']);
   });
+
+  it('Fanuc bez mezer s komentářem (G1X40Z0(…), M3S500(…)) je pohyb, ne cyklus stroje', () => {
+    const p = run(['G0 X100 Z20', 'M3S500(VRETENO)', 'G1X40Z0(NAJETI)', 'CYCLE95("K",2,0.5)']);
+    expect(p.unsimulated.map((u) => u.name)).toEqual(['CYCLE95']);
+    const last = p[p.length - 1];
+    expect([last.x, last.z, last.type]).toEqual([20, 0, 'G1']);
+    expect(last.spindleVal).toBe(500);
+  });
 });
