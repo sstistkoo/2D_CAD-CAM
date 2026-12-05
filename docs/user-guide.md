@@ -3012,7 +3012,16 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
   `841`/`842` zápich radiálně, `851`/`852` axiálně, `831`/`832` závit podélně (`G33`, třísky
   do hloubky `Q473`, jalové průchody `Q476`). U rozšířených cyklů se úhly, sražení a zaoblení
   obrysu nekreslí. Řízení dělí třísky a počítá se šířkou nože po svém – náhled je orientační.
-  Obrysové cykly (`810`, `815`, `820`…) se nesimulují (⚠ varování), `800`/`801` se tiše přeskočí.
+  `800`/`801` se tiše přeskočí, ostatní (např. `860`, `870`) se nesimulují (⚠ varování).
+- **Obrysové cykly** `810` (obrys podélně), `820` (obrys čelně), `815` (paralelně s obrysem):
+  obrys hotového dílu se bere z `CYCL DEF 14.0` / `14.1 CONTOUR LABEL n` (úsek `LBL n` …
+  `LBL 0`) nebo `SEL CONTOUR "…"` (program z CAM Editoru); v obrysu platí `L`, `C`, `CR`, `CT`,
+  `RND`, `CHF` i polární bloky, první blok = počáteční bod obrysu. Polotovar = oblast mezi
+  polohou nástroje při volání a obrysem. 810/820: třísky podél Z / X po nejvýš `Q463`,
+  rozdělené rovnoměrně mezi rovné plochy obrysu, každá končí na obrysu (+ přídavky `Q483`/
+  `Q484`); zápichy se nehrubují. 815: průchody rovnoběžně s obrysem od přídavku polotovaru
+  `Q485` (bez něj od výchozího bodu). Pak dokončení po obrysu (`Q505`) a návrat. `Q499 = 1`
+  obrátí obrys; meze `Q479`/`Q480`/`Q482` a vyhlazení `Q506` se nekreslí.
 - **Nulový bod:** `CYCL DEF 7.0` + `7.1 X…`/`7.2 Z…` (i přírůstkově `IZ`), `TRANS DATUM AXIS
   X… Z…`, `TRANS DATUM RESET`.
 - **Nájezd/odjezd:** `APPR …` = přímka do zadaného bodu, `DEP … X Z` do bodu, `DEP LT LEN…`

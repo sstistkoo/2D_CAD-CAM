@@ -18,6 +18,7 @@
 import { evalHeid } from './heidenhainExpr.js';
 import { arcCenter, endTangent, tangentArc, cornerRound, cornerChamfer } from './heidenhainCorner.js';
 import { expandCycle, SILENT_CYCLES } from './heidenhainCycles.js';
+import { expandContourCycle } from './heidenhainContourCycles.js';
 
 const MAX_STEPS = 200000;
 const MAX_OUT = 200000;
@@ -39,6 +40,7 @@ function lineInfo(raw) {
   return { code: s, label: lbl ? (lbl[1] ?? lbl[2] ?? String(+lbl[3])) : null };
 }
 
+const CONTOUR_CYCLES = new Set([810, 815, 820]);
 const MOTION = new Set(['L', 'C', 'CR', 'CT', 'LP', 'CP', 'CTP']);
 /** @type {Record<string, string>} */
 const POLAR = { LP: 'L', CP: 'C', CTP: 'CT' };
@@ -61,13 +63,16 @@ export function expandHeidenhain(code, opts = {}) {
   const Q = new Map(), warnedQ = new Set(), extCache = new Map();
   let steps = 0, halted = false;
   // Modální stav pohybu (zapsané souřadnice; null = neznámá poloha)
-  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null, ox: 0, oz: 0, /** @type {number | null} */ cycle: null };
+  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null, ox: 0, oz: 0, /** @type {number | null} */ cycle: null,
+    /** @type {{ lbl: string | null, pgm: string | null } | null} */ contour: null };
 
   /** Poslední vydaný pohyb (index v out, geometrie, G, posuv/M) — RND/CHF ho zkrátí, CT z něj bere tečnu. */
   /** @type {{ idx: number, el: import('./heidenhainCorner.js').El | null, g: string, tail: string } | null} */
   let lastMove = null;
   /** @type {{ kind: string, val: number, orig: number, feed: number | null } | null} */
   let pendingCorner = null;
+  /** Sběr obrysu pro cykly 810/815/820 (místo vydání pohybů). @type {{ idx: number, el: import('./heidenhainCorner.js').El | null, end: { x: number, z: number } | null }[] | null} */
+  let capture = null;
 
   const warn = (line, msg) => {
     if (warnings.length < 30 && !warnings.some((w) => w.msg === msg)) warnings.push({ line, msg });
@@ -140,10 +145,57 @@ export function expandHeidenhain(code, opts = {}) {
         if (a[2] === 'X') st.ox = a[1] ? st.ox + v : v; else st.oz = a[1] ? st.oz + v : v;
       }
     };
+    /**
+     * Obrys pro 810/815/820: úsek LBL (CYCL DEF 14) nebo program SEL CONTOUR se projede
+     * interpretem (RND/CHF/CT/polárně platí), pohyby se nevydají, jen se sesbírá geometrie.
+     * @returns {{ start: { x: number, z: number }, els: import('./heidenhainCorner.js').El[] } | null}
+     */
+    const captureContour = (i) => {
+      const c0 = st.contour;
+      if (!c0) { warn(origOf(i), `Cyklus ${st.cycle}: chybí obrys (CYCL DEF 14 / SEL CONTOUR) – vynecháno.`); return null; }
+      if (depth >= MAX_DEPTH) { warn(origOf(i), `Obrys cyklu ${st.cycle}: překročeno vnoření.`); return null; }
+      let go;
+      if (c0.lbl != null) {
+        const t = findLabel(c0.lbl);
+        if (t < 0) { warn(origOf(i), `Obrys LBL ${c0.lbl} nenalezen – cyklus ${st.cycle} vynechán.`); return null; }
+        go = () => run(src, t + 1, src.lines.length, frame, fixed, depth + 1, 'sub');
+      } else {
+        const p = loadPgm(c0.pgm);
+        if (!p) { warn(origOf(i), `Obrys ${c0.pgm} nenalezen (načti ho v CAM Editoru) – cyklus ${st.cycle} vynechán.`); return null; }
+        go = () => run(p, 0, p.lines.length, { ql: new Map() }, fixed ?? i, depth + 1, 'pgm');
+      }
+      const save = { ...st }, saveLast = lastMove, savePend = pendingCorner, saveHalt = halted, n0 = out.length;
+      st.x = null; st.z = null; lastMove = null; pendingCorner = null;
+      capture = [];
+      go();
+      const cap = capture.sort((a, b) => a.idx - b.idx);
+      capture = null;
+      out.length = n0; map.length = n0;
+      Object.assign(st, { x: save.x, z: save.z, ccx: save.ccx, ccz: save.ccz, dr: save.dr, fmode: save.fmode, feed: save.feed, pr: save.pr, pa: save.pa });
+      lastMove = saveLast; pendingCorner = savePend; halted = saveHalt;
+      const sx = st.ox * xScale, sz = st.oz;
+      const sh = (p) => ({ x: p.x - sx, z: p.z - sz });
+      if (!cap.length || !cap[0].end) { warn(origOf(i), `Obrys cyklu ${st.cycle}: neznámý počáteční bod (první blok potřebuje X i Z) – vynecháno.`); return null; }
+      if (cap.slice(1).some((x) => !x.el)) { warn(origOf(i), `Obrys cyklu ${st.cycle} obsahuje prvek, který nejde dopočítat – vynecháno.`); return null; }
+      return {
+        start: sh(cap[0].end),
+        els: cap.slice(1).map(({ el }) => ({ ...el, p: sh(el.p), e: sh(el.e), ...(el.c ? { c: sh(el.c) } : {}) })),
+      };
+    };
     /** CYCL CALL / M99: rozvine naposledy definovaný cyklus z výchozí polohy nástroje. */
     const callCycle = (i) => {
       if (st.cycle == null) { warn(origOf(i), 'CYCL CALL bez CYCL DEF – vynecháno.'); return; }
       if (SILENT_CYCLES.has(st.cycle)) return;
+      if (CONTOUR_CYCLES.has(st.cycle)) {
+        const ct = captureContour(i);
+        if (!ct) return;
+        const r = expandContourCycle(st.cycle, (n) => Q.get(n), { x: st.x, z: st.z, xScale, ox: st.ox, oz: st.oz }, ct);
+        if (r.warn) warn(origOf(i), r.warn);
+        for (const l of r.lines) emit(l, i);
+        if (r.lines.length) { st.fmode = 'G95'; st.feed = null; }
+        lastMove = null;
+        return;
+      }
       const r = expandCycle(st.cycle, (n) => Q.get(n), { x: st.x, z: st.z, xScale, ox: st.ox, oz: st.oz });
       if (!r) { warn(origOf(i), `Cyklus ${st.cycle} se nesimuluje – jeho dráha v náhledu chybí.`); return; }
       if (r.warn) warn(origOf(i), r.warn);
@@ -186,6 +238,7 @@ export function expandHeidenhain(code, opts = {}) {
         for (let a = 180; a < Math.abs(w.IPA) - 1e-9; a += 180) {
           const e = at(cur.pa + sg * a), el = { type: /** @type {'arc'} */ ('arc'), p, e, c: O, ccw };
           lastMove = { idx: out.length, el, g: ccw ? 'G3' : 'G2', tail: '' };
+          if (capture) capture.push({ idx: out.length, el, end: e });
           emit(moveText('G1', el, ''), i);
           st.x = e.x / xScale; st.z = e.z; p = e;
         }
@@ -252,6 +305,9 @@ export function expandHeidenhain(code, opts = {}) {
           const res = lastMove?.el && el ? (pc0.kind === 'RND' ? cornerRound(lastMove.el, el, pc0.val) : cornerChamfer(lastMove.el, el, pc0.val)) : null;
           if (res) {
             out[lastMove.idx] = moveText(lastMove.g, res.el1, lastMove.tail);
+            const ce = capture?.find((x) => x.idx === lastMove.idx);
+            if (ce) ce.el = res.el1;
+            if (capture) capture.push({ idx: out.length, el: res.corner, end: res.corner.e });
             let ct = '';
             if (pc0.feed != null) { ct = ` F${fmt(pc0.feed)}`; if (w.F == null && w.FU == null && st.feed != null) tail += ` F${fmt(st.feed)}`; }
             emitAt(moveText(lastMove.g === 'G0' && g === 'G0' ? 'G0' : 'G1', res.corner, ct), pc0.orig);
@@ -260,6 +316,7 @@ export function expandHeidenhain(code, opts = {}) {
         }
         line = rewrite && el ? moveText(g, el, tail) : line + tail;
         lastMove = { idx: out.length, el, g, tail };
+        if (capture) capture.push({ idx: out.length, el, end: E });
         emit(line, i);
         st.x = t.x; st.z = t.z;
         if (m99) callCycle(i);
@@ -356,9 +413,18 @@ export function expandHeidenhain(code, opts = {}) {
       if ((m = /^CYCL\s+DEF\s+(\d+)(?:\.(\d+))?(.*)$/.exec(c))) {
         const n = +m[1];
         if (n === 7) { if (m[2] && +m[2] > 0) datum(m[3]); comment(i); continue; }
+        if (n === 14) {   // CYCL DEF 14.1 CONTOUR LABEL 2 – obrys pro 810/815/820
+          const lb = /LABEL\s*("[^"]*"|'[^']*'|\d+)/.exec(m[3]);
+          if (lb) st.contour = { lbl: labelKey(lb[1]), pgm: null };
+          comment(i); continue;
+        }
         st.cycle = n;
         // Parametry napsané na témže řádku (`… Q215=+0 Q460=+2`)
         for (const a of m[3].matchAll(/\b(Q\d+)\s*=\s*([+-]?(?:[\d.]+|Q[LR]?\d+))/g)) setQ(a[1], ev(a[2], i));
+        comment(i); continue;
+      }
+      if ((m = /^SEL\s+CONTOUR\s+"?([^"\s]+)"?/.exec(c))) {
+        st.contour = { lbl: null, pgm: m[1].replace(/^.*[\\/:]/, '').replace(/\.[A-Z0-9]+$/, '') };
         comment(i); continue;
       }
       if ((m = /^CYCL\s+CALL\b(.*)$/.exec(c))) {

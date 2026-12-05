@@ -62,7 +62,7 @@ describe('interpret Klartextu', () => {
     expect(ex(['1 CALL LBL 9', '2 M30']).warnings[0].msg).toMatch(/LBL 9 nenalezen/);
     expect(ex(['1 CALL PGM NIC', '2 M30']).warnings[0].msg).toMatch(/NIC nenalezen/);
     expect(ex(['1 L X+Q7 FMAX', '2 M30']).warnings[0].msg).toMatch(/Q7 není/);
-    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 810 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
+    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 860 ZAPICH OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
     expect(ex(['1 LBL 1', '2 L X+1 FMAX', '3 FN 9: IF +0 EQU +0 GOTO LBL 1']).warnings[0].msg).toMatch(/zacyklil/);
   });
 });
@@ -176,7 +176,7 @@ describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () =>
       '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
     expect(f).toContain('G0 Z3');
     expect(f).toContain('G1 X20 G95 F0.2');
-    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 815 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/815 se nesimuluje/);
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 860 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/860 se nesimuluje/);
     expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL CALL', '3 M30']).warnings[0].msg).toMatch(/bez CYCL DEF/);
     expect(ex(['1 CYCL DEF 800 NATOCENI', '2 CYCL CALL', '3 M30']).warnings).toEqual([]);
   });
@@ -190,6 +190,46 @@ describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () =>
   it('APPR jako přímka do bodu, DEP LT LEN po tečně', () => {
     const r = ex(['1 L X+30 Z+0 FMAX', '2 APPR LT X+20 Z+0 LEN5 RR F100', '3 L Z-5', '4 DEP LT LEN3', '5 M30']);
     expect(code(r)).toEqual(['G0 X30 Z0', 'G1 X20 Z0 G94 F100', 'G1 Z-5', 'G1 X20 Z-8', 'M30']);
+  });
+});
+
+describe('obrysové cykly 810 / 815 / 820', () => {
+  const lbl = ['20 LBL 2', '21 L X+0 Z+0', '22 L X+20', '23 RND R2', '24 L Z-15', '25 L X+40 Z-25', '26 L Z-40', '27 LBL 0'];
+  const prog = (cyc, extra = []) => ex(['1 CYCL DEF 14.0 OBRYS', '2 CYCL DEF 14.1 OBRYS LABEL2', `3 CYCL DEF ${cyc}`,
+    '4 L X+50 Z+3 FMAX', '5 CYCL CALL', '6 M30', ...lbl, ...extra], { xScale: 0.5 });
+
+  it('810: třísky podél Z končí na obrysu, každá rovná plocha má průchod, dokončení s RND', () => {
+    const r = prog('810 OBRYS PODELNE Q215=+0 Q460=+2 Q463=+3 Q478=+0.3 Q505=+0.1');
+    const c = code(r);
+    expect(c).toContain('G1 X35 Z-22.5 G95 F0.3');     // šikmina X20/Z-15 → X40/Z-25
+    expect(c).toContain('G1 X20 Z-15 G95 F0.3');       // úroveň válce X20
+    expect(c.slice(c.indexOf('G1 X0 Z0 G95 F0.1'))).toEqual(['G1 X0 Z0 G95 F0.1', 'G1 X16 Z0', 'G3 X20 Z-2 I0 K-2',
+      'G1 X20 Z-15', 'G1 X40 Z-25', 'G1 X40 Z-40', 'G0 X44 Z-40', 'G0 X50', 'G0 Z3', 'M30']);
+    expect(r.map[r.lines.indexOf('G3 X20 Z-2 I0 K-2')]).toBe(4);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('815: průchod rovnoběžně s obrysem od přídavku Q485', () => {
+    const c = code(prog('815 PARALELNE Q215=+1 Q460=+2 Q485=+4 Q463=+2 Q478=+0.3'));
+    expect(c).toContain('G1 X0 Z2 G95 F0.3');
+    expect(c).toContain('G1 X24 Z-14.1716 G95 F0.3');
+    expect(c).toContain('G1 X44 Z-24.1716 G95 F0.3');
+  });
+
+  it('820 se SEL CONTOUR: čelní třísky rovnoměrně, plocha čela Z0 projetá', () => {
+    const files = { CELO: '0 BEGIN PGM CELO MM\n1 L X+80 Z-10\n2 L X+40\n3 L Z+0\n4 L X+0\n5 END PGM CELO MM' };
+    const r = ex(['1 SEL CONTOUR "TNC:\\CELO.H"', '2 CYCL DEF 820 OBRYS CELNE Q215=+1 Q460=+2 Q463=+4 Q478=+0.3',
+      '3 L X+90 Z+3 FMAX', '4 CYCL CALL', '5 M30'], { xScale: 0.5, resolveSub: (n) => files[n] ?? null });
+    const cuts = code(r).filter((l) => l.startsWith('G1'));
+    expect(cuts).toEqual(['G1 X0 Z0 G95 F0.3', 'G1 X40 Z-3.3333 G95 F0.3', 'G1 X40 Z-6.6667 G95 F0.3', 'G1 X40 Z-10 G95 F0.3']);
+  });
+
+  it('Q499 obrátí obrys; chybějící obrys se ohlásí', () => {
+    const c = code(prog('810 OBRYS Q215=+2 Q460=+2 Q499=+1 Q505=+0.1'));
+    expect(c.slice(1, 4)).toEqual(['G0 X40 Z-42', 'G1 X40 Z-40 G95 F0.1', 'G1 X40 Z-25']);
+    expect(ex(['1 CYCL DEF 810 OBRYS', '2 L X+50 Z+3 FMAX', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/chybí obrys/);
+    expect(ex(['1 CYCL DEF 14.1 OBRYS LABEL9', '2 CYCL DEF 820 X', '3 L X+50 Z+3 FMAX', '4 CYCL CALL', '5 M30']).warnings[0].msg)
+      .toMatch(/LBL 9 nenalezen/);
   });
 });
 
