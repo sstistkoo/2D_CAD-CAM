@@ -23,6 +23,8 @@ describe('výrazy Fanuc makra B', () => {
     expect(evalFanuc('0 EQ #0', gv({}))).toBe(0);         // nula ≠ prázdná
     expect(evalFanuc('#5+1', gv({}))).toBe(1);            // prázdná v aritmetice = 0
     expect(evalFanuc('FIX[2.7]+FUP[2.1]+ROUND[2.5]', gv({}))).toBe(2 + 3 + 3);
+    // Záporná čísla podle absolutní hodnoty (jako řízení): FIX k nule, FUP od nuly
+    expect([evalFanuc('FIX[-1.2]', gv({})), evalFanuc('FUP[-1.2]', gv({})), evalFanuc('ROUND[-1.5]', gv({}))]).toEqual([-1, -2, -2]);
   });
 });
 
@@ -52,6 +54,12 @@ describe('interpret Fanucu', () => {
   it('G65 s argumenty (A=#1, X=#24, Z=#26), lokální proměnné se nevracejí', () => {
     const r = ex(['#1=99', 'G65 P9010 A2. X80. Z-10.', 'G0 X#1', 'M30', 'O9010', 'G1 X[#24-#1] Z#26', 'M99']);
     expect(code(r)).toEqual(['G1 X78 Z-10', 'G0 X99', 'M30']);
+  });
+
+  it('G65 K je argument #6, ne počet opakování; jméno <…> neobsahuje L ani argumenty', () => {
+    expect(code(ex(['G65 P9000 K5 L2', 'M30', 'O9000', 'G1 Z-#6', 'M99']))).toEqual(['G1 Z-5', 'G1 Z-5', 'M30']);
+    expect(code(ex(['M98 P<OBL3>', 'M30', '<OBL3>', 'G1 Z-1', 'M99']))).toEqual(['G1 Z-1', 'M30']);
+    expect(code(ex(['G65 <A1> B2', 'M30', '<A1>', 'G1 X#1 Z#2', 'M99']))).toEqual(['G1 X0 Z2', 'M30']);
   });
 
   it('M99 P = návrat na blok volajícího', () => {

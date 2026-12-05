@@ -66,4 +66,12 @@ describe('simulace DIN PLUS', () => {
     expect(cut.map((q) => [q.x, q.z])).toEqual([[25, -25]]);
     expect(cut[0].originalLineIdx).toBe(2);
   });
+
+  it('komentář [ … ] není pohyb (i bez proměnných)', () => {
+    const P = { mode: 'RADIUS', safeX: 100, safeZ: 50, controlSystem: 'heidenhain' };
+    for (const head of ['N1 #l1 = 5\n', '']) {
+      const p = parseManualGCodeToPath(head + 'N2 G0 X50 Z2\nN3 [NAJEZD X10 Z-80]\nN4 G1 Z-5 F0.2 [KONEC X0]\nN5 M30', P, false, {});
+      expect(p.slice(1).map((q) => [q.type, q.x, q.z])).toEqual([['G0', 50, 2], ['G1', 50, -5]]);
+    }
+  });
 });

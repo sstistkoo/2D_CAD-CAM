@@ -62,7 +62,7 @@ describe('interpret Klartextu', () => {
     expect(ex(['1 CALL LBL 9', '2 M30']).warnings[0].msg).toMatch(/LBL 9 nenalezen/);
     expect(ex(['1 CALL PGM NIC', '2 M30']).warnings[0].msg).toMatch(/NIC nenalezen/);
     expect(ex(['1 L X+Q7 FMAX', '2 M30']).warnings[0].msg).toMatch(/Q7 není/);
-    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 882 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
+    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 999 NEZNAMY', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
     expect(ex(['1 LBL 1', '2 L X+1 FMAX', '3 FN 9: IF +0 EQU +0 GOTO LBL 1']).warnings[0].msg).toMatch(/zacyklil/);
   });
 });
@@ -73,6 +73,24 @@ describe('rohy RND / CHF a tečný oblouk CT', () => {
     const r = ex([...start, '3 CHF 2', '4 L X+40', '5 M30']);
     expect(code(r)).toEqual(['G0 X0 Z0', 'G1 X0 Z-18 G94 F100', 'G1 X2 Z-20', 'G1 X40 Z-20', 'M30']);
     expect(r.map[r.lines.indexOf('G1 X2 Z-20')]).toBe(2);
+  });
+
+  it('blok bez pohybu (L M8) mezi prvky nezruší sražení ani nevrátí nástroj do rohu', () => {
+    const r = ex([...start, '3 L M8', '4 CHF 2', '5 L X+40', '6 M30']);
+    expect(code(r)).toEqual(['G0 X0 Z0', 'G1 X0 Z-18 G94 F100', 'G1 M8', 'G1 X2 Z-20', 'G1 X40 Z-20', 'M30']);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('M136 přepne F na mm/ot (G95), M137 zpět na mm/min', () => {
+    expect(code(ex(['1 L X+50 Z+2 FMAX', '2 M136', '3 L Z-10 F0.2', '4 M137', '5 L X+60 F100', '6 M30'])))
+      .toEqual(['G0 X50 Z2', 'G95 ; M136', 'G1 Z-10 F0.2', 'G94 ; M137', 'G1 X60 F100', 'M30']);
+    expect(code(ex(['1 L X+50 Z+2 FMAX', '2 L Z-10 F0.2 M136', '3 M30']))).toEqual(['G0 X50 Z2', 'G1 Z-10 G95 F0.2 M136', 'M30']);
+  });
+
+  it('CYCL CALL POS s neznámou osou ji nedosadí nulou', () => {
+    const r = ex(['1 CYCL DEF 841 ZAPICH Q491=+40 Q492=-10 Q493=+30 Q494=-16', '2 CYCL CALL POS Z+3', '3 M30']);
+    expect(code(r)[0]).toBe('G0 Z3');
+    expect(r.warnings[0].msg).toMatch(/POS: poloha v jedné ose/);
   });
 
   it('CHF v průměru: X se přepočítá', () => {
@@ -176,7 +194,7 @@ describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () =>
       '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
     expect(f).toContain('G0 Z3');
     expect(f).toContain('G1 X20 G95 F0.2');
-    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 882 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/882 se nesimuluje/);
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 999 NEZNAMY', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/999 se nesimuluje/);
     expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL CALL', '3 M30']).warnings[0].msg).toMatch(/bez CYCL DEF/);
     expect(ex(['1 CYCL DEF 800 NATOCENI', '2 CYCL CALL', '3 M30']).warnings).toEqual([]);
   });
@@ -229,6 +247,15 @@ describe('obrysové cykly 810 / 815 / 820', () => {
     expect(c).toContain('G1 X44 Z-24.1716 G95 F0.3');
   });
 
+  it('882 simultánní hrubování: průchody jako 815, bez dokončení, upozornění na osu B', () => {
+    const r = prog('882 SIMULTAN Q460=+2 Q485=+4 Q463=+2 Q478=+0.3');
+    const c = code(r);
+    expect(c).toContain('G1 X0 Z2 G95 F0.3');
+    expect(c).toContain('G1 X44 Z-24.1716 G95 F0.3');
+    expect(c.filter((l) => l.startsWith('G3 '))).toEqual([]);     // dokončení s RND se nevydá
+    expect(r.warnings[0].msg).toMatch(/882.*osy B/);
+  });
+
   it('883 simultánní dokončování: jeden průchod po obrysu, upozornění na osu B a přídavky', () => {
     const r = prog('883 SIMULTAN Q460=+2 Q505=+0.1 Q565=+0.2');
     expect(code(r).slice(1)).toEqual(['G0 X4 Z0', 'G1 X0 Z0 G95 F0.1', 'G1 X16 Z0', 'G3 X20 Z-2 I0 K-2',
@@ -277,5 +304,10 @@ describe('simulace Klartextu', () => {
     const cut = p.filter((q) => q.type === 'G1');
     expect(cut.map((q) => [q.x, q.z])).toEqual([[50, -10]]);
     expect(cut[0].originalLineIdx).toBe(2);
+  });
+
+  it('strukturní blok * - … a komentář nejsou pohyb', () => {
+    const p = parseManualGCodeToPath('0 BEGIN PGM A MM\n1 L X+50 Z+2 FMAX\n2 * - ZAPICH X20 Z-40\n3 ; NAJEZD X10\n4 L Z-10 F0.2\n5 END PGM A MM', P, false, {});
+    expect(p.slice(1).map((q) => [q.type, q.x, q.z])).toEqual([['G0', 50, 2], ['G1', 50, -10]]);
   });
 });

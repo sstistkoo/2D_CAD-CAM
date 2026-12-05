@@ -22,10 +22,11 @@ const FN = {
   SQRT: Math.sqrt,
   SQR: Math.sqrt,
   ABS: Math.abs,
-  ROUND: Math.round,
-  RND: Math.round,
-  FIX: Math.floor,
-  FUP: Math.ceil,
+  // Fanuc zaokrouhluje podle absolutní hodnoty: FIX[-1.2] = -1, FUP[-1.2] = -2, ROUND[-1.5] = -2
+  ROUND: (v) => Math.sign(v) * Math.round(Math.abs(v)),
+  RND: (v) => Math.sign(v) * Math.round(Math.abs(v)),
+  FIX: Math.trunc,
+  FUP: (v) => Math.sign(v) * Math.ceil(Math.abs(v)),
   LN: Math.log,
   EXP: Math.exp,
 };

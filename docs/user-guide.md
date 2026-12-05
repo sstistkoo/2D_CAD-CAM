@@ -2948,7 +2948,7 @@ Simulace je čte takto:
 - `L6("…")`, `L_TOOL_PRECALL`, `GETD`, `SETMS`, `STOPRE`, návěští
   (`CUT_MEM_10:`), `H_CUT_MEM(…)`, `NAME_…=…` – bez pohybu, přeskočí se.
 - **Parametry a výrazy:** `R1=40`, `R2=R1/2`, `DEF REAL HL=-15`, `X=R1*2`, `Z=HL-1`,
-  `X=IC(5)` (přírůstkově), funkce `SIN COS TAN ASIN ACOS ATAN2 SQRT ABS POT TRUNC ROUND`,
+  `X=IC(5)` (přírůstkově i v G90), `X=AC(30)` (absolutně i v G91, jen ta osa), funkce `SIN COS TAN ASIN ACOS ATAN2 SQRT ABS POT TRUNC ROUND`,
   `DIV`, `MOD`. R-parametr, který program nepřiřadí, se počítá jako 0 a ⚠ varování to řekne
   (na stroji může mít jinou hodnotu).
 - **Řízení toku:** `IF … ELSE … ENDIF`, `IF podmínka GOTOF/GOTOB návěští`, `GOTOF`, `GOTOB`,
@@ -3012,7 +3012,7 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
   `841`/`842` zápich radiálně, `851`/`852` axiálně, `831`/`832` závit podélně (`G33`, třísky
   do hloubky `Q473`, jalové průchody `Q476`). U rozšířených cyklů se úhly, sražení a zaoblení
   obrysu nekreslí. Řízení dělí třísky a počítá se šířkou nože po svém – náhled je orientační.
-  `800`/`801` se tiše přeskočí, ostatní (např. `882`) se nesimulují (⚠ varování).
+  `800`/`801` se tiše přeskočí, ostatní neznámé cykly se nesimulují (⚠ varování).
 - **Obrysové cykly** `810` (obrys podélně), `820` (obrys čelně), `815` (paralelně s obrysem):
   obrys hotového dílu se bere z `CYCL DEF 14.0` / `14.1 CONTOUR LABEL n` (úsek `LBL n` …
   `LBL 0`) nebo `SEL CONTOUR "…"` (program z CAM Editoru); v obrysu platí `L`, `C`, `CR`, `CT`,
@@ -3030,6 +3030,9 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
   od `Q551` do `Q552`. Hlava zubu = `Q542` (bez něj modul `Q540` × zuby `Q541` / cos `Q544` + 2·modul),
   pata = hlava − 2·modul − vůle `Q543`; třísky po `Q463` s přídavkem `Q483`, dokončení `Q505`,
   `Q550 = 1` = záporná strana. Rotace obrobku a frézy ani tvar zubu se nekreslí (⚠ upozornění).
+- **Simultánní hrubování** `882`: obrys stejně jako u 810, průchody rovnoběžně s obrysem jako u
+  815 (od přídavku polotovaru `Q485`, po `Q463`, posuv `Q478`, přídavek `Q483`), bez dokončení.
+  Naklápění osy B (`Q556`/`Q557`/`Q555`) se nekreslí (⚠ upozornění).
 - **Simultánní dokončování** `883`: obrys stejně jako u 810, jeden průchod po obrysu posuvem
   `Q505` (`Q499` obrací), nájezd a odjezd o `Q460`, návrat. Naklápění osy B (`Q556`/`Q557`),
   prodloužení obrysu `Q558`/`Q559` ani zbylé přídavky `Q565`/`Q566` se nekreslí (⚠ upozornění).

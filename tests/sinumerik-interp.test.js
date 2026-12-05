@@ -98,6 +98,11 @@ describe('simulace s interpretem', () => {
     expect(p[p.length - 1].z).toBe(10);
   });
 
+  it('X=AC() v G91 jede absolutně jen v té ose, Z=IC() v G90 přírůstkově', () => {
+    const p = sim(['R1=30', 'G0 X50 Z2', 'G91 G1 X=AC(R1) Z-2', 'G1 X-4', 'G90 G1 Z=IC(-3)', 'G1 X=AC(+10) Z1', 'M30'], {});
+    expect(p.slice(1).map((q) => [q.x, q.z])).toEqual([[50, 2], [30, 0], [26, 0], [26, -3], [10, 1]].map(([x, z]) => [x * (P.mode === 'DIAMON' ? 0.5 : 1), z]));
+  });
+
   it('Fanuc se interpretem Sinumeriku nečte', () => {
     const p = parseManualGCodeToPath('G0 X50 Z2\nL10\nG1 Z-5\nM30', { ...P, controlSystem: 'fanuc' });
     expect(p.ncWarnings).toBeUndefined();

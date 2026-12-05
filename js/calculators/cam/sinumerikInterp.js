@@ -220,6 +220,8 @@ export function expandSinumerik(code, opts = {}) {
         if (!Number.isFinite(v)) continue;
         let rep;
         if (icac && icac[1] === 'IC') rep = name === 'X' ? `U${fmt(v)}` : name === 'Z' ? `W${fmt(v)}` : `${name}=IC(${fmt(v)})`;
+        // AC v ose zůstává AC: parser ji bere absolutně i v G91 (jen tu osu)
+        else if (icac && (name === 'X' || name === 'Z')) rep = `${name}=AC(${fmt(v)})`;
         else rep = name.length === 1 ? `${name}${fmt(v)}` : `${name}=${fmt(v)}`;
         res += masked.slice(pos, m.index) + rep;
         pos = eEnd;

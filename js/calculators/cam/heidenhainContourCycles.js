@@ -13,6 +13,8 @@
 //             končí, kde narazí na obrys (+ přídavky Q483/Q484); zápichy
 //             (Q487) se nehrubují, jako na TNC bez zanořování;
 //   815     – průchody rovnoběžné s obrysem od přídavku polotovaru Q485
+//   882     – simultánní hrubování: jako 815, jen hrubování (osa B se nekreslí)
+//   883     – simultánní dokončování: jeden průchod po obrysu
 //             (nebo od výchozího bodu) po Q463, ekvidistanta s ostrými rohy;
 //   všechny – dokončení po obrysu posuvem Q505, návrat do výchozího bodu.
 // Q499 = 1 obrátí obrys. Meze Q479/Q480/Q482 a hladký obrys Q506 se nekreslí.
@@ -62,7 +64,7 @@ function offsetPts(pts, d, s) {
 }
 
 /**
- * Rozvine obrysový cyklus 810 / 815 / 820 / 860 / 870.
+ * Rozvine obrysový cyklus 810 / 815 / 820 / 860 / 870 / 882 / 883.
  * @param {number} num
  * @param {(name: string) => number | undefined} Q
  * @param {{ x: number | null, z: number | null, xScale: number, ox?: number, oz?: number }} ctx
@@ -85,7 +87,8 @@ export function expandContourCycle(num, Q, ctx, contour) {
     start = els.at(-1).e;
     els = els.slice().reverse().map((el) => (el.type === 'arc' ? { ...el, p: el.e, e: el.p, ccw: !el.ccw } : { ...el, p: el.e, e: el.p }));
   }
-  const op = q('Q215', 0), rough = op === 0 || op === 1, finish = op !== 1;
+  // 882 simultánní hrubování = jen hrubování (bez Q215), průchody jako 815
+  const op = num === 882 ? 1 : q('Q215', 0), rough = op === 0 || op === 1, finish = op !== 1;
   const sc = Math.abs(q('Q460', 2)), ap = Math.abs(q('Q463', 2)) || 2;
   const f = q('Q478', 0.3), ff = q('Q505', f);
   const ox = q('Q483', 0) / 2, oz = q('Q484', 0);
@@ -165,7 +168,7 @@ export function expandContourCycle(num, Q, ctx, contour) {
   const rp = pts.map((p) => mk(A(p) + da * oa, B(p) - bd * ob));     // obrys + přídavek
   let warn;
 
-  if (rough && num !== 815) {
+  if (rough && num !== 815 && num !== 882) {
     // Úrovně třísek: rovnoměrně mezi výchozím bodem a úrovněmi bodů obrysu (jako TNC dělí
     // třísku), aby každá plocha obrysu rovnoběžná s třískou dostala vlastní průchod.
     const flat = rp.slice(1).filter((p, j) => Math.abs(A(p) - A(rp[j])) < 1e-6 && Math.abs(B(p) - B(rp[j])) > 1e-6).map(A);
@@ -194,13 +197,13 @@ export function expandContourCycle(num, Q, ctx, contour) {
       g0(mk(a, bs)); g1(mk(a, bc), f); g0(mk(a + da * sc, bc)); g0(mk(a + da * sc, bs));
     }
   } else if (rough) {
-    // 815: ekvidistanty od přídavku polotovaru Q485 (bez něj od výchozího bodu) k obrysu
+    // 815 / 882: ekvidistanty od přídavku polotovaru Q485 (bez něj od výchozího bodu) k obrysu
     let side = 0;
     // Levá normála úseku má složku X = dz; ven z dílu (k výchozímu bodu, ±X) míří strana s
     for (let k = 0; k + 1 < pts.length; k++) side += (pts[k + 1].z - pts[k].z) * da;
     const s = side >= 0 ? 1 : -1;
     const depth = q('Q485', 0) > 0 ? q('Q485', 0) : Math.max(0, ...pts.map((p) => da * (a0 - p.x)));
-    if (!(q('Q485', 0) > 0)) warn = 'Cyklus 815 bez přídavku polotovaru Q485 – průchody od výchozího bodu (přibližně).';
+    if (!(q('Q485', 0) > 0)) warn = `Cyklus ${num} bez přídavku polotovaru Q485 – průchody od výchozího bodu (přibližně).`;
     const ov = Math.max(ox, 0);
     for (let d = depth - ap, k = 0; k < 1000; k++, d -= ap) {
       const dd = Math.max(ov, d);
@@ -223,5 +226,6 @@ export function expandContourCycle(num, Q, ctx, contour) {
     g0(mk(A(e) + da * sc, B(e)));
   }
   out.push(`G0 X${fmt(P0.x / ctx.xScale + ox0)}`, `G0 Z${fmt(P0.z + oz0)}`);   // návrat do výchozího bodu
+  if (num === 882) warn = ['Cyklus 882: simultánní hrubování – simulace kreslí průchody rovnoběžné s obrysem, naklápění osy B se nesimuluje.', warn].filter(Boolean).join(' ');
   return { lines: out, warn };
 }

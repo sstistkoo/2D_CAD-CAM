@@ -240,7 +240,8 @@ export function expandFanuc(code, opts = {}) {
       if ((m = /(?:^|[^\d])(M98|G65)(?!\d)/.exec(cs))) {
         const isMacro = m[1] === 'G65';
         const pm = /P(<[^>]+>|\d+|#\d+|\[[^\]]*\])/.exec(cs) || /<([^>]+)>/.exec(cs);
-        const lm = /[LK](\d+)/.exec(cs);
+        // Počet opakování: G65 jen L (K je argument #6), M98 L nebo K; jméno <…> se neprohledává
+        const lm = (isMacro ? /L(\d+)/ : /[LK](\d+)/).exec(cs.replace(/<[^>]*>/g, ''));
         let name = null, count = lm ? parseInt(lm[1], 10) : 1;
         if (pm) {
           const p = pm[1];
@@ -253,7 +254,7 @@ export function expandFanuc(code, opts = {}) {
         let newLocals = null;
         if (isMacro) {
           newLocals = new Map();
-          const argSrc = cs.replace(/^.*?G65/, '');
+          const argSrc = cs.replace(/^.*?G65/, '').replace(/<[^>]*>/g, '');   // jméno <A1> není argument A
           for (let k = 0; k < argSrc.length;) {
             const L = argSrc[k];
             if (/[A-Z]/.test(L)) {

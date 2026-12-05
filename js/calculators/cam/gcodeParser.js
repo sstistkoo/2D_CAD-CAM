@@ -91,8 +91,20 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
     // Strip inline comments
     const semiIdx = clean.indexOf(';');
     if (semiIdx >= 0) clean = clean.substring(0, semiIdx).trim();
+    // Sinumerik `X=AC(10)` = absolutně i v G91, `X=IC(5)` = přírůstkově i v G90 (jen ta osa).
+    // Musí se přečíst před ořezáním komentáře `(`; číselné hodnoty dosadí sinumerikInterp.js.
+    const absAxis = new Set();
+    if (ctrl !== 'fanuc') {
+      clean = clean.replace(/\b([XZ])\s*=\s*(AC|IC)\s*\(\s*([-+]?\d*\.?\d+)\s*\)/g, (m, ax, k, v) => {
+        const n = v.replace(/^\+/, '');
+        if (k === 'AC') { absAxis.add(ax); return `${ax}${n}`; }
+        return `${ax === 'X' ? 'U' : 'W'}${n}`;
+      });
+    }
     const parenIdx = clean.indexOf('(');
     if (parenIdx >= 0) clean = clean.substring(0, parenIdx).trim();
+    // DIN PLUS (Heidenhain ISO): komentář v hranatých závorkách `[NAJEZD X10]`
+    if (ctrl === 'heidenhain') clean = clean.replace(/\[[^\]]*\]?/g, ' ').trim();
     if (!clean) return;
     // Text v uvozovkách je JMÉNO (nástroj `T="S16Q-SCLCR09"`), ne adresy: bez toho
     // se „S16" z názvu tyče četlo jako otáčky/řeznou rychlost 16 a celé vyvrtávání
@@ -179,9 +191,9 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
       if (/\bG91\b/.test(clean)) incMode = true;
       if (/\bG90\b/.test(clean)) incMode = false;
     }
-    if (xMatch) { targetX = (incMode ? currentX : 0) + parseFloat(xMatch[1]) * xScale; hasMove = true; }
+    if (xMatch) { targetX = (incMode && !absAxis.has('X') ? currentX : 0) + parseFloat(xMatch[1]) * xScale; hasMove = true; }
     else if (uMatch) { targetX = currentX + parseFloat(uMatch[1]) * xScale; hasMove = true; }
-    if (zMatch) { targetZ = (incMode ? currentZ : 0) + parseFloat(zMatch[1]); hasMove = true; }
+    if (zMatch) { targetZ = (incMode && !absAxis.has('Z') ? currentZ : 0) + parseFloat(zMatch[1]); hasMove = true; }
     else if (wMatch) { targetZ = currentZ + parseFloat(wMatch[1]); hasMove = true; }
     if (gMatch || thrMatch) lastMoveType = type;
     if (hasMove) {

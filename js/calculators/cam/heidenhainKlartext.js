@@ -40,7 +40,7 @@ function lineInfo(raw) {
   return { code: s, label: lbl ? (lbl[1] ?? lbl[2] ?? String(+lbl[3])) : null };
 }
 
-const CONTOUR_CYCLES = new Set([810, 815, 820, 860, 870, 883]);
+const CONTOUR_CYCLES = new Set([810, 815, 820, 860, 870, 882, 883]);
 const MOTION = new Set(['L', 'C', 'CR', 'CT', 'LP', 'CP', 'CTP']);
 /** @type {Record<string, string>} */
 const POLAR = { LP: 'L', CP: 'C', CTP: 'CT' };
@@ -63,7 +63,7 @@ export function expandHeidenhain(code, opts = {}) {
   const Q = new Map(), warnedQ = new Set(), extCache = new Map();
   let steps = 0, halted = false;
   // Modální stav pohybu (zapsané souřadnice; null = neznámá poloha)
-  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null, ox: 0, oz: 0, /** @type {number | null} */ cycle: null,
+  const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1', /** @type {number | null} */ pr: null, /** @type {number | null} */ pa: null, ox: 0, oz: 0, m136: false, /** @type {number | null} */ cycle: null,
     /** @type {{ lbl: string | null, pgm: string | null } | null} */ contour: null };
 
   /** Poslední vydaný pohyb (index v out, geometrie, G, posuv/M) — RND/CHF ho zkrátí, CT z něj bere tečnu. */
@@ -208,9 +208,12 @@ export function expandHeidenhain(code, opts = {}) {
       const ax = (abs, inc, cur) => (w[abs] != null ? w[abs] : w[inc] != null ? (cur ?? 0) + w[inc] : cur);
       return { x: ax('X', 'IX', st.x), z: ax('Z', 'IZ', st.z) };
     };
+    // M136 = posuv F v mm/ot (do M137), jinak F = mm/min; FU vždy mm/ot
     const feedWords = (w) => {
       let s = '';
-      const mode = w.FU != null ? 'G95' : w.F != null ? 'G94' : null;
+      const m136 = w.m.find((x) => /^M0*13[67]$/.test(x));
+      if (m136) st.m136 = /6$/.test(m136);
+      const mode = w.FU != null ? 'G95' : w.F != null || m136 ? (st.m136 ? 'G95' : 'G94') : null;
       if (mode && mode !== st.fmode) { s += ' ' + mode; st.fmode = mode; }
       const f = w.FU ?? w.F;
       if (f != null) { st.feed = f; s += ` F${fmt(f)}`; }
@@ -261,7 +264,9 @@ export function expandHeidenhain(code, opts = {}) {
       const i = pc;
       const { code: c, label } = src.info[i];
       pc = i + 1;
-      if (!c) { emit(src.lines[i], i); continue; }
+      // Prázdný řádek beze změny; komentář a strukturní blok `* - …` jako komentář,
+      // jinak by parser z textu `* - ZAPICH X20` četl pohyb na X20.
+      if (!c) { emit(src.lines[i].trim() ? '; ' + src.lines[i].trim() : src.lines[i], i); continue; }
       let kw = (/^[A-Z]+/.exec(c) || [''])[0];
       let m;
 
@@ -295,9 +300,18 @@ export function expandHeidenhain(code, opts = {}) {
         }
         if (kw === 'CR') line += ` R${fmt(w.R ?? 0)}`;
         let tail = w.fmax ? '' : feedWords(w);
+        if (w.fmax) { const mf = w.m.find((x) => /^M0*13[67]$/.test(x)); if (mf) st.m136 = /6$/.test(mf); }
         const m99 = w.m.some((x) => /^M0*99$/.test(x));
         w.m = w.m.filter((x) => !/^M0*(99|89)$/.test(x));
         if (w.m.length) tail += ' ' + w.m.join(' ');
+        // Blok bez pohybu (`L M8`, `L F0.2`, cíl = poloha): není prvek obrysu. RND/CHF
+        // a CT se vztahují k předchozímu skutečnému pohybu, souřadnice se nevydají.
+        if (kw === 'L' && P && E && Math.hypot(E.x - P.x, E.z - P.z) < 1e-9 && lastMove?.el) {
+          if (tail) emit(g + tail, i); else comment(i);
+          if (m99) callCycle(i);
+          if (w.m.some((x) => /^M0*(2|30)$/.test(x))) { if (kind === 'main') halted = true; return 'ret'; }
+          continue;
+        }
         let rewrite = kw === 'CT' && el != null;
         if (pendingCorner) {
           const pc0 = pendingCorner;
@@ -437,7 +451,10 @@ export function expandHeidenhain(code, opts = {}) {
         const pos = /^\s*POS\b(.*)$/.exec(m[1]);
         if (pos) {
           const w = words('POS ' + pos[1], i), t = target(w);
-          emit(`G0 X${fmt(t.x ?? 0)} Z${fmt(t.z ?? 0)}`, i);
+          // Jen známé osy (dřív neznámá osa = 0, tj. přejezd do osy / na Z0)
+          const ax = `${t.x != null ? ` X${fmt(t.x)}` : ''}${t.z != null ? ` Z${fmt(t.z)}` : ''}`;
+          if (ax) emit('G0' + ax, i);
+          if (t.x == null || t.z == null) warn(origOf(i), 'CYCL CALL POS: poloha v jedné ose neznámá – cyklus se může vynechat.');
           st.x = t.x; st.z = t.z;
         }
         callCycle(i);
@@ -445,6 +462,11 @@ export function expandHeidenhain(code, opts = {}) {
       }
       if (kw === 'CYCL' || kw === 'TCH') { warn(origOf(i), `Cyklus „${c.slice(0, 40)}“ se nesimuluje – jeho dráha v náhledu chybí.`); comment(i); continue; }
       if (/^M0*(2|30)\b/.test(c)) { emit(c, i); if (kind === 'main') halted = true; return 'ret'; }
+      if (/^M0*13[67]\b/.test(c)) {     // M136 / M137 samostatně: přepnutí jednotek posuvu
+        st.m136 = /^M0*136/.test(c);
+        const mode = st.m136 ? 'G95' : 'G94';
+        emit(mode !== st.fmode ? `${mode} ; ${c}` : c, i); st.fmode = mode; continue;
+      }
       if (/^M\d+/.test(c)) { emit(c, i); continue; }
       comment(i);    // BEGIN PGM, BLK FORM, FUNCTION MODE, STOP, …
     }
