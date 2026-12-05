@@ -360,6 +360,11 @@ export function expandHeidenhain(code, opts = {}) {
         else pendingCorner = { kind: kw, val, orig: origOf(i), feed: f ? parseFloat(f[1]) : null };
         comment(i); continue;
       }
+      // Pokračovací řádek parametrů cyklu: `Q551=+0 Q552=-30 …` (víc přiřazení číslem / Q)
+      if (/^(?:Q\d+\s*=\s*[+-]?(?:[\d.]+|Q[LR]?\d+)\s+){1,}Q\d+\s*=\s*[+-]?(?:[\d.]+|Q[LR]?\d+)$/.test(c)) {
+        for (const a of c.matchAll(/\b(Q\d+)\s*=\s*([+-]?(?:[\d.]+|Q[LR]?\d+))/g)) setQ(a[1], ev(a[2], i));
+        comment(i); continue;
+      }
       if ((m = /^(Q[LR]?\d+)\s*=\s*(.+)$/.exec(c))) { setQ(m[1], ev(m[2], i)); comment(i); continue; }
       if ((m = /^FN\s*(\d+)\s*:\s*(.*)$/.exec(c))) {
         const fn = +m[1], body = m[2];

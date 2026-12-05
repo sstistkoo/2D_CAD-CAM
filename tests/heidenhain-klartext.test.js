@@ -62,7 +62,7 @@ describe('interpret Klartextu', () => {
     expect(ex(['1 CALL LBL 9', '2 M30']).warnings[0].msg).toMatch(/LBL 9 nenalezen/);
     expect(ex(['1 CALL PGM NIC', '2 M30']).warnings[0].msg).toMatch(/NIC nenalezen/);
     expect(ex(['1 L X+Q7 FMAX', '2 M30']).warnings[0].msg).toMatch(/Q7 není/);
-    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 880 ODVALOVANI', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
+    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 883 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
     expect(ex(['1 LBL 1', '2 L X+1 FMAX', '3 FN 9: IF +0 EQU +0 GOTO LBL 1']).warnings[0].msg).toMatch(/zacyklil/);
   });
 });
@@ -176,9 +176,22 @@ describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () =>
       '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
     expect(f).toContain('G0 Z3');
     expect(f).toContain('G1 X20 G95 F0.2');
-    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 880 OBRYS', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/880 se nesimuluje/);
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 883 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/883 se nesimuluje/);
     expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL CALL', '3 M30']).warnings[0].msg).toMatch(/bez CYCL DEF/);
     expect(ex(['1 CYCL DEF 800 NATOCENI', '2 CYCL CALL', '3 M30']).warnings).toEqual([]);
+  });
+
+  it('880 odvalování: záběry do hloubky zubu podél Z, chybějící modul se ohlásí', () => {
+    const r = ex(['1 L X+60 Z+5 FMAX', '2 CYCL DEF 880 ODVALOVANI Q215=+0 Q540=+2 Q541=+20 Q543=+0.5 Q460=+1 ~',
+      '  Q551=+0 Q552=-30 Q463=+2 Q478=+0.3 Q505=+0.1', '3 CYCL CALL', '4 M30'], { xScale: 0.5 });
+    const c = code(r);
+    // ra = 2·20/2 + 2 = 22, rf = 22 − 2·2 − 0,5 = 17,5 → zapsané X = 2r
+    expect(c.filter((l) => /^G0 X\d+(\.\d+)?$/.test(l)).map((l) => l.slice(4))).toEqual(
+      expect.arrayContaining(['40', '36', '35']));
+    expect(c.filter((l) => l.startsWith('G1 Z-30'))).toEqual(['G1 Z-30 G95 F0.3', 'G1 Z-30 G95 F0.3', 'G1 Z-30 G95 F0.3', 'G1 Z-30 G95 F0.1']);
+    expect(c).toContain('G0 X46 Z0');
+    expect(r.warnings[0].msg).toMatch(/odvalovací/);
+    expect(ex(['1 L X+60 Z+5 FMAX', '2 CYCL DEF 880 X Q541=+20', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/modul Q540/);
   });
 
   it('CYCL DEF 7 a TRANS DATUM posunou absolutní souřadnice', () => {

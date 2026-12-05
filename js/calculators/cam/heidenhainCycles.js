@@ -1,7 +1,7 @@
 // ╔══════════════════════════════════════════════════════════════╗
 // ║  SKICA – Soustružnické cykly TNC 640 pro simulaci            ║
 // ║  811/812 osazení podélně, 821/822 čelně, 841/842 zápich      ║
-// ║  radiálně, 851/852 axiálně, 831/832 závit podélně            ║
+// ║  radiálně, 851/852 axiálně, 831/832 závit, 880 odvalování    ║
 // ╚══════════════════════════════════════════════════════════════╝
 //
 // Volá heidenhainKlartext.js při CYCL CALL / M99. Cyklus se rozvine na
@@ -129,6 +129,27 @@ export function expandCycle(num, Q, ctx) {
     }
     back();
     return { lines: out, warn: num === 832 ? 'Cyklus 832: kužel a výběh závitu simulace vynechá.' : undefined };
+  }
+
+  if (num === 880) {
+    // Odvalovací frézování ozubení: v rovině XZ jen záběry frézy do hloubky zubu,
+    // každý průchod podél Z od Q551 do Q552. Rotace obrobku a frézy se nekreslí.
+    const m = Math.abs(q('Q540', 0)), zn = Math.abs(q('Q541', 0));
+    if (!(m > 0)) return { lines: [], warn: 'Cyklus 880: chybí modul Q540 – vynecháno.' };
+    const beta = q('Q544', 0) * Math.PI / 180;
+    const ra = q('Q542', 0) > 0 ? q('Q542', 0) / 2 : (zn > 0 ? m * zn / Math.cos(beta) / 2 + m : null);
+    if (ra == null) return { lines: [], warn: 'Cyklus 880: chybí průměr Q542 i počet zubů Q541 – vynecháno.' };
+    const rf = Math.max(0, ra - 2 * m - Math.abs(q('Q543', 0.25 * m)));
+    const sgn = q('Q550', 0) === 1 ? -1 : 1, rs = ra + sc;
+    const z1 = q('Q551', 0), z2 = q('Q552', 0);
+    const levels = [];
+    if (rough) for (let r = ra; r - (rf + ox) > 1e-6;) { r = Math.max(rf + ox, r - ap); levels.push([r, f]); }
+    if (finish) levels.push([rf, ff]);
+    for (const [r, fr] of levels) {
+      g0(sgn * rs, z1); g0(sgn * r, null); g1(null, z2, fr); g0(sgn * rs, null);
+    }
+    back();
+    return { lines: out, warn: 'Cyklus 880: odvalovací frézování – simulace kreslí jen záběry frézy do hloubky zubu v rovině XZ (bez rotace obrobku a tvaru zubu).' };
   }
   return null;
 }
