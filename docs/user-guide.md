@@ -2945,8 +2945,27 @@ Simulace je čte takto:
 
 - `G75 …`, `G0 SUPA …`, `GO_HOME_Z1` / `GO_HOME_X1` – rychloposuv na **Bezpečnou polohu**
   v uvedených osách (skutečný pevný bod / strojní souřadnice simulace nezná).
-- `L6("…")`, `L_TOOL_PRECALL`, `GETD`, `SETMS`, `STOPRE`, `IF … GOTOF`, návěští
+- `L6("…")`, `L_TOOL_PRECALL`, `GETD`, `SETMS`, `STOPRE`, návěští
   (`CUT_MEM_10:`), `H_CUT_MEM(…)`, `NAME_…=…` – bez pohybu, přeskočí se.
+- **Parametry a výrazy:** `R1=40`, `R2=R1/2`, `DEF REAL HL=-15`, `X=R1*2`, `Z=HL-1`,
+  `X=IC(5)` (přírůstkově), funkce `SIN COS TAN ASIN ACOS ATAN2 SQRT ABS POT TRUNC ROUND`,
+  `DIV`, `MOD`. R-parametr, který program nepřiřadí, se počítá jako 0 a ⚠ varování to řekne
+  (na stroji může mít jinou hodnotu).
+- **Řízení toku:** `IF … ELSE … ENDIF`, `IF podmínka GOTOF/GOTOB návěští`, `GOTOF`, `GOTOB`,
+  `GOTOC`, `WHILE … ENDWHILE`, `FOR R1=1 TO 5 … ENDFOR`, `LOOP … ENDLOOP`,
+  `REPEAT … UNTIL`, `REPEAT návěští P=n`, `REPEATB návěští P=n`. Zacyklený program se po
+  200 000 řádcích zastaví s varováním.
+- **Podprogramy:** `L10`, `L10 P3` (3×), `KONTURA`, `KONTURA(80, -10)` s parametry
+  (`PROC KONTURA(REAL D, REAL Z1)`), `CALL "KONTURA"`; návrat `M17` / `RET`, vnoření
+  max. 16 úrovní. Podprogram se hledá:
+  1. ve stejném textu – za hlavním programem jako blok `PROC JMENO … RET`, nebo jako sekce
+     archivu ze stroje (`%_N_L10_SPF`);
+  2. v souborech načtených v **CAM Editoru** (`L10.SPF`, `KONTURA.SPF` – jméno bez přípony).
+  Nenalezený podprogram ⚠ varování vypíše (kromě výměny nástroje `L6`). Řádky dráhy
+  z podprogramu v jiném souboru se v editoru zvýrazní na řádku s voláním.
+- `G91` – X/Z jako přírůstky až do `G90` (Sinumerik, Heidenhain; u Fanucu je `G90` cyklus).
+- Interpret platí pro řídicí systém **Sinumerik**; program pro Fanuc / Heidenhain se čte
+  jako dřív (bez `#`/`Q` parametrů a `M98`/`CALL LBL`).
 - `S1=280`, `M1=3` – otáčky / vřeteno 1; `G26 S1=…` – horní mez otáček (jako `LIMS`).
 - Jiné cykly stroje, které hýbou nástrojem (`W_OTVHO1(…)`, `M_CENTROVANI(…)`…), simulace
   neumí – ⚠ varování je vypíše a jejich dráha v náhledu chybí.

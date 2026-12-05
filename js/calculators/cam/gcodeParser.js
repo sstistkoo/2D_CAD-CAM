@@ -3,6 +3,7 @@ import { arcSignedR } from './arcSign.js';
 import { state } from '../../state.js';
 import { bulgeToArc, getRectCornersCCW } from '../../utils.js';
 import { findLiveBlock } from './live/liveMarkers.js';
+import { expandSinumerik, camEditorSubResolver } from './sinumerikInterp.js';
 
 const TWO_PI = 2 * Math.PI;
 
@@ -14,9 +15,15 @@ const TWO_PI = 2 * Math.PI;
 const NO_MOTION_CALLS = /^(L6|L_TOOL_PRECALL|GETD|RELEASE|GET|SETMS|H_CUT_MEM|MSG|SETAL|STOPRE|IF|WHILE|FOR|REPEAT|SPOS)$/;
 const spaceWords = (s) => s.replace(/(?<=[\d.])(?=[A-Z])/g, ' ');
 
-export function parseManualGCodeToPath(code, prms, unflipArc) {
-  const lines = code.split('\n');
-  /** @type {Array<any> & { unsimulated?: { line: number, name: string }[] }} */
+export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
+  // Sinumerik: R-parametry, skoky, smyčky a podprogramy se nejdřív „projedou"
+  // (cam/sinumerikInterp.js) — dál se čte rozbalený lineární program.
+  const ctrl = prms.controlSystem;
+  const ex = (!ctrl || ctrl === 'sinumerik')
+    ? expandSinumerik(code, { resolveSub: opts.resolveSub ?? camEditorSubResolver() })
+    : null;
+  const lines = ex ? ex.lines : code.split('\n');
+  /** @type {Array<any> & { unsimulated?: { line: number, name: string }[], ncWarnings?: { line: number, msg: string }[] }} */
   const path = [];
   // Startovní poloha = bezpečná poloha, ve STEJNÉ konvenci, v jaké se čtou
   // souřadnice z kódu níž (`DIAMON` → poloměr = X/2, jinak X je rovnou
@@ -33,6 +40,7 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
   // bodu dráhy a odtud do délky/času i do kolizního testu prvního bloku.
   let currentZ = parseFloat(prms.safeZ) || 0;
   let lastMoveType = 'G0';
+  let incMode = false;   // G91
   // Modální stav posuvu/vřetene — přenáší se do bodů dráhy, aby simulace i
   // odhad času uměly jet REÁLNOU rychlostí (viz cam/feedRates.js).
   // Výchozí = to, co generátor zapisuje do hlavičky: posuv na otáčku
@@ -158,9 +166,16 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
     // Přírůstek v ose X je stejná veličina jako X, takže v režimu DIAMON je
     // to taky PRŮMĚR (Fanuc: U = 2× radiální přírůstek).
     const xScale = prms.mode === 'DIAMON' ? 0.5 : 1;
-    if (xMatch) { targetX = parseFloat(xMatch[1]) * xScale; hasMove = true; }
+    // G91 = X/Z jako přírůstky (Sinumerik/Heidenhain; typicky podprogram
+    // zápichu `L20 P5`). Dřív se G91 ignorovalo a `G91 G1 Z-1.5` jelo na
+    // absolutní Z-1,5. Fanuc (soustava A) má G90 jako cyklus, ne režim.
+    if (ctrl !== 'fanuc') {
+      if (/\bG91\b/.test(clean)) incMode = true;
+      if (/\bG90\b/.test(clean)) incMode = false;
+    }
+    if (xMatch) { targetX = (incMode ? currentX : 0) + parseFloat(xMatch[1]) * xScale; hasMove = true; }
     else if (uMatch) { targetX = currentX + parseFloat(uMatch[1]) * xScale; hasMove = true; }
-    if (zMatch) { targetZ = parseFloat(zMatch[1]); hasMove = true; }
+    if (zMatch) { targetZ = (incMode ? currentZ : 0) + parseFloat(zMatch[1]); hasMove = true; }
     else if (wMatch) { targetZ = currentZ + parseFloat(wMatch[1]); hasMove = true; }
     if (gMatch || thrMatch) lastMoveType = type;
     if (hasMove) {
@@ -215,6 +230,12 @@ export function parseManualGCodeToPath(code, prms, unflipArc) {
       pushPt({ x: currentX, z: currentZ, type, originalLineIdx: idx });
     }
   });
+  if (ex) {
+    // Řádky rozbaleného programu → řádky původního textu (zvýraznění v editoru).
+    for (const pt of path) if (pt.originalLineIdx != null) pt.originalLineIdx = ex.map[pt.originalLineIdx];
+    for (const u of unsimulated) u.line = ex.map[u.line];
+    if (ex.warnings.length) path.ncWarnings = ex.warnings;
+  }
   if (unsimulated.length) path.unsimulated = unsimulated;
   return path;
 }

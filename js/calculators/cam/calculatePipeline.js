@@ -1004,6 +1004,10 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
     const names = [...new Set(simPath.unsimulated.map(u => u.name))];
     foundErrors.push({ type: 'warning', msg: `Simulace: ${simPath.unsimulated.length} řádek/řádků s cyklem stroje se nesimuluje (${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}) — dráha cyklu v náhledu chybí.` });
   }
+  // Interpret Sinumeriku (R-parametry, podprogramy, skoky): co nešlo projet.
+  for (const w of simPath.ncWarnings || []) {
+    foundErrors.push({ type: 'warning', msg: `Simulace${w.line >= 0 ? ` (řádek ${w.line + 1})` : ''}: ${w.msg}` });
+  }
 
   // Vrch polotovaru v X (pro bezpečné rapid přejezdy nad materiálem).
   let stockTopX = sRad;
