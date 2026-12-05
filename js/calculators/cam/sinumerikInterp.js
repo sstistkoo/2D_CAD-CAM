@@ -396,11 +396,14 @@ export function camEditorSubResolver() {
       if (d && d.programs && typeof d.programs === 'object') progs = d.programs;
     }
   } catch { /* poškozené úložiště = bez podprogramů */ }
+  // Číslo programu Fanuc: O1234 = O01234 = 1234 (soubor O01234.NC, 1234.TXT…).
+  const norm = (s) => { const m = /^O?0*(\d+)$/.exec(s); return m ? 'O' + (+m[1]) : s; };
   return (name) => {
     if (!progs) return null;
+    const want = norm(name);
     for (const [file, text] of Object.entries(progs)) {
       if (typeof text !== 'string') continue;
-      if (file.toUpperCase().replace(/\.[A-Z0-9]+$/, '') === name) return text;
+      if (norm(file.toUpperCase().replace(/\.[A-Z0-9]+$/, '')) === want) return text;
     }
     return null;
   };

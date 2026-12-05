@@ -4,6 +4,7 @@ import { state } from '../../state.js';
 import { bulgeToArc, getRectCornersCCW } from '../../utils.js';
 import { findLiveBlock } from './live/liveMarkers.js';
 import { expandSinumerik, camEditorSubResolver } from './sinumerikInterp.js';
+import { expandFanuc } from './fanucMacro.js';
 
 const TWO_PI = 2 * Math.PI;
 
@@ -16,11 +17,13 @@ const NO_MOTION_CALLS = /^(L6|L_TOOL_PRECALL|GETD|RELEASE|GET|SETMS|H_CUT_MEM|MS
 const spaceWords = (s) => s.replace(/(?<=[\d.])(?=[A-Z])/g, ' ');
 
 export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
-  // Sinumerik: R-parametry, skoky, smyčky a podprogramy se nejdřív „projedou"
-  // (cam/sinumerikInterp.js) — dál se čte rozbalený lineární program.
+  // Parametry, skoky, smyčky a podprogramy se nejdřív „projedou" jako na
+  // řízení (cam/sinumerikInterp.js, cam/fanucMacro.js) — dál se čte
+  // rozbalený lineární program.
   const ctrl = prms.controlSystem;
-  const ex = (!ctrl || ctrl === 'sinumerik')
-    ? expandSinumerik(code, { resolveSub: opts.resolveSub ?? camEditorSubResolver() })
+  const subOpts = { resolveSub: opts.resolveSub ?? camEditorSubResolver() };
+  const ex = (!ctrl || ctrl === 'sinumerik') ? expandSinumerik(code, subOpts)
+    : ctrl === 'fanuc' ? expandFanuc(code, subOpts)
     : null;
   const lines = ex ? ex.lines : code.split('\n');
   /** @type {Array<any> & { unsimulated?: { line: number, name: string }[], ncWarnings?: { line: number, msg: string }[] }} */

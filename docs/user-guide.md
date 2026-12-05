@@ -2964,8 +2964,25 @@ Simulace je čte takto:
   Nenalezený podprogram ⚠ varování vypíše (kromě výměny nástroje `L6`). Řádky dráhy
   z podprogramu v jiném souboru se v editoru zvýrazní na řádku s voláním.
 - `G91` – X/Z jako přírůstky až do `G90` (Sinumerik, Heidenhain; u Fanucu je `G90` cyklus).
-- Interpret platí pro řídicí systém **Sinumerik**; program pro Fanuc / Heidenhain se čte
-  jako dřív (bez `#`/`Q` parametrů a `M98`/`CALL LBL`).
+- Výše uvedené platí pro řídicí systém **Sinumerik**.
+
+**Fanuc (makro B)** – při řídicím systému Fanuc simulace stejně „projede“:
+
+- **Proměnné:** `#1=40`, `#100=[#1/2]`, `#[#1+1]=…`, adresy `X#24`, `Z-#26`, `X[#1*2+5]`;
+  funkce `SIN COS TAN ASIN ACOS ATAN[a]/[b] SQRT ABS ROUND FIX FUP LN EXP POW`, `MOD`,
+  porovnání `EQ NE GT GE LT LE`, `AND OR XOR`. Prázdná proměnná (`#0`, nepředaný argument)
+  je v aritmetice 0, v `EQ`/`NE` prázdná. Nepřiřazená společná proměnná (`#100`, `#500`…)
+  ⚠ varování vypíše; `#3000=…` (alarm makra) simulaci zastaví.
+- **Řízení toku:** `GOTO 50`, `IF [podmínka] GOTO 50`, `IF [podmínka] THEN #1=…`,
+  `WHILE [podmínka] DO1 … END1`.
+- **Podprogramy:** `M98 P1000` (1×), `M98 P1000 L3` / `K3` (3×), starý zápis
+  `M98 P31000` (3× O1000), `M98 <JMENO>`; makro `G65 P9010 A2. X80. Z-10. L2`
+  (argumenty do lokálních proměnných: A=#1, B=#2, C=#3, I=#4, J=#5, K=#6, D=#7, …,
+  X=#24, Y=#25, Z=#26); návrat `M99`, `M99 P50` (na blok N50 volajícího).
+  Podprogram se hledá ve stejném textu (programy `O1000` / `<JMENO>` za hlavním)
+  a v souborech CAM Editoru (`O1000`, `O01000.NC`, `1000.TXT` – číslo bez nul).
+  Modální makro `G66` simulace neumí (varování). `M99` v hlavním programu simulaci ukončí.
+- Heidenhain se čte jako dřív (bez `Q` parametrů a `CALL LBL`).
 - `S1=280`, `M1=3` – otáčky / vřeteno 1; `G26 S1=…` – horní mez otáček (jako `LIMS`).
 - Jiné cykly stroje, které hýbou nástrojem (`W_OTVHO1(…)`, `M_CENTROVANI(…)`…), simulace
   neumí – ⚠ varování je vypíše a jejich dráha v náhledu chybí.
