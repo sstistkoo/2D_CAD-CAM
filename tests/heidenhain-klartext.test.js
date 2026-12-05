@@ -67,6 +67,56 @@ describe('interpret Klartextu', () => {
   });
 });
 
+describe('rohy RND / CHF a tečný oblouk CT', () => {
+  const start = ['1 L X+0 Z+0 FMAX', '2 L Z-20 F100'];
+  it('CHF zkrátí obě přímky o délku strany', () => {
+    const r = ex([...start, '3 CHF 2', '4 L X+40', '5 M30']);
+    expect(code(r)).toEqual(['G0 X0 Z0', 'G1 X0 Z-18 G94 F100', 'G1 X2 Z-20', 'G1 X40 Z-20', 'M30']);
+    expect(r.map[r.lines.indexOf('G1 X2 Z-20')]).toBe(2);
+  });
+
+  it('CHF v průměru: X se přepočítá', () => {
+    const r = ex(['1 L X+20 Z+0 FMAX', '2 L Z-20 F100', '3 CHF 2', '4 L X+40', '5 M30'], { xScale: 0.5 });
+    expect(code(r)).toEqual(['G0 X20 Z0', 'G1 X20 Z-18 G94 F100', 'G1 X24 Z-20', 'G1 X40 Z-20', 'M30']);
+  });
+
+  it('RND mezi přímkami = tečný oblouk, vlastní posuv RND platí jen pro zaoblení', () => {
+    const r = ex([...start, '3 RND R5 F50', '4 L X+40', '5 M30']);
+    expect(code(r)).toEqual(['G0 X0 Z0', 'G1 X0 Z-15 G94 F100', 'G2 X5 Z-20 I5 K0 F50', 'G1 X40 Z-20 F100', 'M30']);
+  });
+
+  it('RND mezi přímkou a obloukem: zaoblení se dotýká obou', () => {
+    const r = ex([...start, '3 RND R2', '4 CC X+0 Z-30', '5 C X+10 Z-30 DR+', '6 M30']);
+    const [, l1, f, a2] = code(r);
+    const num = (s, k) => parseFloat(new RegExp(`${k}(-?[\\d.]+)`).exec(s)[1]);
+    const t1z = num(l1, 'Z');
+    expect(num(l1, 'X')).toBe(0);
+    // Střed zaoblení leží 2 nad přímkou a R + r = 12 od středu oblouku (0, -30)
+    const cx = num(f, 'I'), cz = t1z + num(f, 'K');
+    expect(cx).toBeCloseTo(2, 4);
+    expect(Math.hypot(cx, cz + 30)).toBeCloseTo(12, 4);
+    expect(f).toMatch(/^G2 /);
+    // Konec zaoblení leží na kružnici, zbytek oblouku má pořád střed (0, -30)
+    const sx = num(f, 'X'), sz = num(f, 'Z');
+    expect(Math.hypot(sx, sz + 30)).toBeCloseTo(10, 4);
+    expect(sx + num(a2, 'I')).toBeCloseTo(0, 4);
+    expect(sz + num(a2, 'K')).toBeCloseTo(-30, 4);
+    expect(a2).toMatch(/^G3 X10 Z-30/);
+  });
+
+  it('CT navazuje tečně na předchozí přímku', () => {
+    const r = ex(['1 L X+0 Z+0 FMAX', '2 L Z-10 F100', '3 CT X+10 Z-20', '4 M30']);
+    expect(code(r)).toEqual(['G0 X0 Z0', 'G1 Z-10 G94 F100', 'G2 X10 Z-20 I10 K0', 'M30']);
+  });
+
+  it('nemožný roh se ohlásí a vynechá', () => {
+    const r = ex([...start, '3 CHF 50', '4 L X+40', '5 M30']);
+    expect(code(r)).toEqual(['G0 X0 Z0', 'G1 Z-20 G94 F100', 'G1 X40', 'M30']);
+    expect(r.warnings[0].msg).toMatch(/CHF 50: roh nelze srazit/);
+    expect(ex(['1 CT X+5 Z-5', '2 M30']).warnings[0].msg).toMatch(/CT bez známého/);
+  });
+});
+
 describe('simulace Klartextu', () => {
   it('dráha z Klartextu, zvýraznění na původní řádky', () => {
     const p = parseManualGCodeToPath('0 BEGIN PGM A MM\n1 L X+50 Z+2 FMAX\n2 L Z-10 F0.2\n3 END PGM A MM', P, false, {});

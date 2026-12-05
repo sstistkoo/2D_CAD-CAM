@@ -9,16 +9,19 @@
 // projede jako řízení — Q-parametry, skoky FN 9–12, podprogramy LBL,
 // opakování CALL LBL … REP, volání CALL PGM — a pohyby vydá jako ISO řádky:
 //   L … FMAX → G0, L … F/FU → G1 (G94/G95), C (kolem pólu CC) → G2/G3 I K,
-//   CR … R → G2/G3 R, IX/IZ → přírůstky. Ostatní řádky jdou jako komentář
+//   CR … R → G2/G3 R, IX/IZ → přírůstky, CT → tečný oblouk G2/G3 I K,
+//   RND R / CHF L → zkrátí sousední prvky a vloží oblouk / úsečku
+//   (geometrie v heidenhainCorner.js). Ostatní řádky jdou jako komentář
 //   (mapa řádků zůstává, zvýraznění ukazuje na původní řádek).
 // Program v ISO / DIN PLUS (to píše náš generátor) se nemění (vrací null).
 
 import { evalHeid } from './heidenhainExpr.js';
+import { arcCenter, endTangent, tangentArc, cornerRound, cornerChamfer } from './heidenhainCorner.js';
 
 const MAX_STEPS = 200000;
 const MAX_OUT = 200000;
 const MAX_DEPTH = 19;       // TNC: 19 úrovní vnoření (LBL + PGM CALL)
-const KLARTEXT_LINE = /^\s*\d*\s*(?:BEGIN\s+PGM|L\s+[XZI]|CC\s+[XZI]|CR?\s+[XZI]|LBL\s|CALL\s+(?:LBL|PGM)|FN\s*\d+\s*:|Q[LR]?\d+\s*=|TOOL\s+CALL|CYCL\s+DEF)/im;
+const KLARTEXT_LINE = /^\s*\d*\s*(?:BEGIN\s+PGM|L\s+[XZI]|CC\s+[XZI]|C[RT]?\s+[XZI]|LBL\s|CALL\s+(?:LBL|PGM)|FN\s*\d+\s*:|Q[LR]?\d+\s*=|TOOL\s+CALL|CYCL\s+DEF)/im;
 
 /** Je text Klartext (ne ISO)? */
 export function isKlartext(code) {
@@ -56,8 +59,21 @@ export function expandHeidenhain(code, opts = {}) {
   // Modální stav pohybu (zapsané souřadnice; null = neznámá poloha)
   const st = { x: null, z: null, ccx: null, ccz: null, feed: null, fmode: null, dr: 'G2', lastG: 'G1' };
 
+  /** Poslední vydaný pohyb (index v out, geometrie, G, posuv/M) — RND/CHF ho zkrátí, CT z něj bere tečnu. */
+  /** @type {{ idx: number, el: import('./heidenhainCorner.js').El | null, g: string, tail: string } | null} */
+  let lastMove = null;
+  /** @type {{ kind: string, val: number, orig: number, feed: number | null } | null} */
+  let pendingCorner = null;
+
   const warn = (line, msg) => {
     if (warnings.length < 30 && !warnings.some((w) => w.msg === msg)) warnings.push({ line, msg });
+  };
+  const emitAt = (text, orig) => { if (out.length < MAX_OUT) { out.push(text); map.push(orig); } };
+  /** Prvek → ISO řádek (absolutně; oblouk se středem I K v poloměru). */
+  const moveText = (g, el, tail) => {
+    const xz = ` X${fmt(el.e.x / xScale)} Z${fmt(el.e.z)}`;
+    if (el.type === 'line') return g + xz + tail;
+    return (el.ccw ? 'G3' : 'G2') + xz + ` I${fmt(el.c.x - el.p.x)} K${fmt(el.c.z - el.p.z)}` + tail;
   };
 
   function loadPgm(name) {
@@ -144,17 +160,43 @@ export function expandHeidenhain(code, opts = {}) {
         const w = words(c, i);
         const t = target(w);
         let g;
-        if (kw === 'L') g = w.fmax ? 'G0' : 'G1';
-        else if (kw === 'CT') { g = 'G1'; warn(origOf(i), 'Tečný oblouk CT simulace kreslí jako přímku.'); }
+        if (kw === 'L' || kw === 'CT') g = w.fmax ? 'G0' : 'G1';
         else { g = w.dr ?? st.dr; st.dr = g; }
+        // Geometrie prvku ve skutečných souřadnicích (pro RND/CHF/CT); null = neznámá poloha
+        const P = st.x != null && st.z != null ? { x: st.x * xScale, z: st.z } : null;
+        const E = t.x != null && t.z != null ? { x: t.x * xScale, z: t.z } : null;
+        /** @type {import('./heidenhainCorner.js').El | null} */
+        let el = null;
+        if (P && E) {
+          if (kw === 'L') el = { type: 'line', p: P, e: E };
+          else if (kw === 'C' && st.ccx != null && st.ccz != null) el = { type: 'arc', p: P, e: E, c: { x: st.ccx * xScale, z: st.ccz }, ccw: g === 'G3' };
+          else if (kw === 'CR') { const cc = arcCenter(P, E, w.R ?? 0, g === 'G3'); if (cc) el = { type: 'arc', p: P, e: E, c: cc, ccw: g === 'G3' }; }
+          else if (kw === 'CT') { const d = lastMove?.el && endTangent(lastMove.el); if (d) el = tangentArc(P, d, E); }
+        }
+        if (kw === 'CT' && !el) warn(origOf(i), 'Tečný oblouk CT bez známého předchozího prvku – simulace kreslí přímku.');
         let line = g + coords(t, w);
         if (kw === 'C') {
           if (st.x == null || st.z == null || st.ccx == null) warn(origOf(i), 'Oblouk C bez známé polohy nebo pólu CC – v simulaci nepřesně.');
           line += ` I${fmt(((st.ccx ?? st.x ?? 0) - (st.x ?? 0)) * xScale)} K${fmt((st.ccz ?? st.z ?? 0) - (st.z ?? 0))}`;
         }
         if (kw === 'CR') line += ` R${fmt(w.R ?? 0)}`;
-        if (!w.fmax) line += feedWords(w);
-        if (w.m.length) line += ' ' + w.m.join(' ');
+        let tail = w.fmax ? '' : feedWords(w);
+        if (w.m.length) tail += ' ' + w.m.join(' ');
+        let rewrite = kw === 'CT' && el != null;
+        if (pendingCorner) {
+          const pc0 = pendingCorner;
+          pendingCorner = null;
+          const res = lastMove?.el && el ? (pc0.kind === 'RND' ? cornerRound(lastMove.el, el, pc0.val) : cornerChamfer(lastMove.el, el, pc0.val)) : null;
+          if (res) {
+            out[lastMove.idx] = moveText(lastMove.g, res.el1, lastMove.tail);
+            let ct = '';
+            if (pc0.feed != null) { ct = ` F${fmt(pc0.feed)}`; if (w.F == null && w.FU == null && st.feed != null) tail += ` F${fmt(st.feed)}`; }
+            emitAt(moveText(lastMove.g === 'G0' && g === 'G0' ? 'G0' : 'G1', res.corner, ct), pc0.orig);
+            el = res.el2; rewrite = true;
+          } else warn(pc0.orig, `${pc0.kind} ${fmt(pc0.val)}: roh nelze ${pc0.kind === 'RND' ? 'zaoblit' : 'srazit'} (neznámá poloha, rovnoběžné nebo krátké prvky${pc0.kind === 'CHF' ? ', CHF jen mezi přímkami' : ''}) – vynecháno.`);
+        }
+        line = rewrite && el ? moveText(g, el, tail) : line + tail;
+        lastMove = { idx: out.length, el, g, tail };
         emit(line, i);
         st.x = t.x; st.z = t.z;
         if (w.m.some((x) => /^M0*(2|30)$/.test(x))) { if (kind === 'main') halted = true; return 'ret'; }
@@ -166,8 +208,17 @@ export function expandHeidenhain(code, opts = {}) {
         st.ccz = w.Z != null ? w.Z : w.IZ != null ? (st.z ?? 0) + w.IZ : st.ccz ?? st.z;
         comment(i); continue;
       }
-      if (kw === 'LP' || kw === 'CP' || kw === 'RND' || kw === 'CHF') {
-        warn(origOf(i), `${kw} (${kw === 'RND' || kw === 'CHF' ? 'zaoblení/sražení rohu' : 'polární souřadnice'}) simulace neumí – vynecháno.`);
+      if (kw === 'RND' || kw === 'CHF') {
+        // Roh mezi posledním a příštím pohybem — dopočítá se u příštího pohybu
+        const v = new RegExp(`^${kw}\\s+${kw === 'RND' ? 'R' : ''}\\s*([+-]?[\\d.]+|Q[LR]?\\d+)`).exec(c);
+        const f = /\bF([\d.]+)/.exec(c);
+        const val = v ? (/^Q/.test(v[1]) ? lookup(v[1]) : Math.abs(parseFloat(v[1]))) : NaN;
+        if (!Number.isFinite(val)) warn(origOf(i), `${kw}: hodnotu nelze přečíst – vynecháno.`);
+        else pendingCorner = { kind: kw, val, orig: origOf(i), feed: f ? parseFloat(f[1]) : null };
+        comment(i); continue;
+      }
+      if (kw === 'LP' || kw === 'CP') {
+        warn(origOf(i), `${kw} (polární souřadnice) simulace neumí – vynecháno.`);
         comment(i); continue;
       }
       if ((m = /^(Q[LR]?\d+)\s*=\s*(.+)$/.exec(c))) { setQ(m[1], ev(m[2], i)); comment(i); continue; }
@@ -229,5 +280,6 @@ export function expandHeidenhain(code, opts = {}) {
   }
 
   run(main, 0, main.lines.length, { ql: new Map() }, null, 0, 'main');
+  if (pendingCorner) warn(pendingCorner.orig, `${pendingCorner.kind} bez následujícího pohybu – vynecháno.`);
   return { lines: out, map, warnings };
 }
