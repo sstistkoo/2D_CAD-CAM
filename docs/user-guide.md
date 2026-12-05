@@ -2982,6 +2982,17 @@ Simulace je čte takto:
   Podprogram se hledá ve stejném textu (programy `O1000` / `<JMENO>` za hlavním)
   a v souborech CAM Editoru (`O1000`, `O01000.NC`, `1000.TXT` – číslo bez nul).
   Modální makro `G66` simulace neumí (varování). `M99` v hlavním programu simulaci ukončí.
+- **Hrubovací cykly (dvoublokový zápis řady 0i):** `G71 U2.0 R0.5` + `G71 P10 Q20 U0.4 W0.1 F0.25`
+  podélně a `G72 W2.0 R0.5` + `G72 P… Q… U… W… F…` čelně. Obrys hotového dílu = bloky `N10`…`N20`.
+  Třísky jdou z polohy nástroje před cyklem po nejvýš `U`/`W` z 1. bloku (rozdělené rovnoměrně),
+  každá končí na obrysu + přídavky (`U` průměr jako X, `W` v Z), odskok `R`, pak návrat do
+  výchozího bodu. Obrys se při hrubování nejede (řízení ho jen čte). Oblouky obrysu `G2`/`G3`
+  s `R` i `I`/`K`; sražení `,C`/`,R` se nekreslí (⚠). Polodokončovací průchod po obrysu, který
+  řízení dělá na konci G71, simulace vynechá. Starší jednoblokový zápis `G71 P Q U W D F`
+  (D bez tečky = µm) taky projde.
+- **Dokončení `G70 P10 Q20`:** projede bloky obrysu (s jejich posuvem) a vrátí se do výchozího bodu.
+- `G73`, `G74`, `G75`, `G76` se nesimulují: řádky cyklu se v náhledu vynechají (žádné falešné
+  pohyby z `U`/`W`/`X`/`Z`) a ⚠ varování to řekne. Dřív se `U`/`W` z řádků cyklů četly jako pohyb.
 
 **Heidenhain Klartext (TNC 640)** – program v Klartextu (`0 BEGIN PGM …`, `7 L X+50 Z-5 FMAX`)
 simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte jako dřív.

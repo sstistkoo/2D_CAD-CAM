@@ -4,7 +4,7 @@ import { state } from '../../state.js';
 import { bulgeToArc, getRectCornersCCW } from '../../utils.js';
 import { findLiveBlock } from './live/liveMarkers.js';
 import { expandSinumerik, camEditorSubResolver } from './sinumerikInterp.js';
-import { expandFanuc } from './fanucMacro.js';
+import { expandFanucAll } from './fanucCycles.js';
 import { expandHeidenhain } from './heidenhainKlartext.js';
 import { expandDinPlus } from './dinPlusInterp.js';
 
@@ -25,7 +25,7 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
   const ctrl = prms.controlSystem;
   const subOpts = { resolveSub: opts.resolveSub ?? camEditorSubResolver() };
   const ex = (!ctrl || ctrl === 'sinumerik') ? expandSinumerik(code, subOpts)
-    : ctrl === 'fanuc' ? expandFanuc(code, subOpts)
+    : ctrl === 'fanuc' ? expandFanucAll(code, subOpts, prms.mode === 'DIAMON' ? 0.5 : 1)
     : ctrl === 'heidenhain' ? (expandHeidenhain(code, { ...subOpts, xScale: prms.mode === 'DIAMON' ? 0.5 : 1 }) ?? expandDinPlus(code, subOpts))
     : null;
   const lines = ex ? ex.lines : code.split('\n');

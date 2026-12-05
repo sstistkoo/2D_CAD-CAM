@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1027';
+const CACHE_NAME = 'skica-v1029';
 const ASSETS = [
   './',
   './index.html',
@@ -44,6 +44,7 @@ const ASSETS = [
   './js/calculators/cam/dinPlusInterp.js',
   './js/calculators/cam/faceTransitGuard.js',
   './js/calculators/cam/fanucArcIK.js',
+  './js/calculators/cam/fanucCycles.js',
   './js/calculators/cam/fanucExpr.js',
   './js/calculators/cam/fanucMacro.js',
   './js/calculators/cam/feedAuto.js',

@@ -1,0 +1,182 @@
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  SKICA – Soustružnické cykly Fanuc pro simulaci              ║
+// ║  G71 podélné hrubování, G72 čelní, G70 dokončení po obrysu   ║
+// ╚══════════════════════════════════════════════════════════════╝
+//
+// Program ze stroje s cykly G71/G72/G70 (dvoublokový zápis řady 0i):
+//   G71 U2.0 R0.5                  hloubka třísky d (poloměr), odskok e
+//   G71 P10 Q20 U0.4 W0.1 F0.25    obrys N10–N20, přídavky Δu (jako X), Δw, posuv
+//   N10 G0 X20 … N20 X62           obrys hotového dílu (řízení ho při G71 jen čte)
+//   G70 P10 Q20                    dokončení po obrysu, návrat do výchozího bodu
+// Dřív parser četl U/W z řádků cyklu jako pohyby (nástroj poskočil) a místo
+// hrubování projel jednou obrys. Tady se cykly rozvinou na pohyby: hrubovací
+// třísky počítá stejný kód jako obrysové cykly TNC 810/820
+// (heidenhainContourCycles.js), dokončení G70 = bloky obrysu + návrat.
+// G73–G76 se nesimulují: řádky se vynechají (žádné falešné pohyby) a ohlásí.
+//
+// Běží PO fanucMacro.js (proměnné už jsou čísla). Program bez G70–G76 → null.
+
+import { expandFanuc } from './fanucMacro.js';
+import { getArcParams } from './camMath.js';
+import { expandContourCycle } from './heidenhainContourCycles.js';
+
+const fmt = (v) => String(Number(v.toFixed(4)) + 0);
+const NUM = '([-+]?(?:\\d+\\.?\\d*|\\.\\d+))';
+
+/** Kód řádku: velkými, bez komentářů ( ) a ;, bez `/`; číslo bloku N, slova, G-kódy. */
+function lineInfo(raw) {
+  let s = raw.replace(/\([^)]*\)?/g, ' ').toUpperCase();
+  const ci = s.indexOf(';');
+  if (ci >= 0) s = s.slice(0, ci);
+  s = s.trim();
+  if (s.startsWith('/')) s = s.slice(1).trim();
+  let n = null, m;
+  if ((m = /^N\s*(\d+)\s*/.exec(s))) { n = parseInt(m[1], 10); s = s.slice(m[0].length); }
+  if (s.startsWith('%') || /^O\d/.test(s) || /^<[^>]*>/.test(s)) s = '';
+  /** @type {Record<string, number>} */
+  const w = {};
+  for (const a of s.matchAll(new RegExp(`([A-FH-Z])\\s*${NUM}`, 'g'))) if (!(a[1] in w)) w[a[1]] = parseFloat(a[2]);
+  const gs = [...s.matchAll(/G\s*0*(\d+)(?![.\d])/g)].map((a) => +a[1]);
+  return { code: s, n, w, gs, raw: s };
+}
+
+/**
+ * Rozvine cykly G70–G76 v (už makry rozbaleném) programu Fanuc.
+ * @param {string[]} lines
+ * @param {{ xScale?: number }} [opts]  xScale = poloměr / zapsané X (0,5 při průměru)
+ * @returns {{ lines: string[], map: number[], warnings: { line: number, msg: string }[] } | null}
+ */
+export function expandFanucCycles(lines, opts = {}) {
+  const info = lines.map(lineInfo);
+  if (!info.some((f) => f.gs.some((g) => g >= 70 && g <= 76))) return null;
+  const xs = opts.xScale ?? 1;
+  const out = [], map = [], warnings = [];
+  const warn = (line, msg) => { if (warnings.length < 30 && !warnings.some((w) => w.msg === msg)) warnings.push({ line, msg }); };
+  const emit = (t, i) => { out.push(t); map.push(i); };
+  /** @type {Record<number, { d: number, e: number }>} */
+  const first = {};
+  let x = null, z = null, feed = null;
+
+  const findN = (n, from = 0) => { for (let k = from; k < info.length; k++) if (info[k].n === n) return k; return -1; };
+  /** Index posledního řádku obrysu ns…nf, nebo null. */
+  const range = (ns, nf, i) => {
+    const a = findN(ns), b = a >= 0 ? findN(nf, a) : -1;
+    if (a < 0 || b < 0) { warn(i, `Obrys N${ns}–N${nf} nenalezen – cyklus vynechán.`); return null; }
+    return [a, b];
+  };
+  /** Obrys N…N ve skutečných souřadnicích (poloměr) z výchozího bodu (zapsané x0, z0). */
+  const contourOf = (a, b, x0, z0, i) => {
+    let cx = x0, cz = z0, g = 1;
+    /** @type {{ x: number, z: number } | null} */
+    let start = null;
+    /** @type {import('./heidenhainCorner.js').El[]} */
+    const els = [];
+    for (let k = a; k <= b; k++) {
+      const { w, gs, code } = info[k];
+      if (!code) continue;
+      if (/,\s*[CR]/.test(code)) warn(k, 'Sražení/zaoblení „,C“ / „,R“ v obrysu cyklu simulace nekreslí.');
+      const mg = gs.find((v) => v <= 3);
+      if (mg != null) g = mg;
+      const nx = w.X != null ? w.X : w.U != null ? cx + w.U : cx;
+      const nz = w.Z != null ? w.Z : w.W != null ? cz + w.W : cz;
+      if (nx === cx && nz === cz) continue;
+      const p = { x: cx * xs, z: cz }, e = { x: nx * xs, z: nz };
+      if (!start) start = e;
+      else if (g >= 2) {
+        const ccw = g === 3;
+        let c = null;
+        if (w.I != null || w.K != null) c = { x: p.x + (w.I ?? 0), z: p.z + (w.K ?? 0) };
+        else if (w.R != null) { const ap = getArcParams(p, e, w.R, ccw ? 'G3' : 'G2'); if (!ap.error) c = { x: ap.cx, z: ap.cz }; }
+        if (!c) { warn(i, `Oblouk v obrysu (řádek ${k + 1}) nejde dopočítat – cyklus vynechán.`); return null; }
+        els.push({ type: /** @type {'arc'} */ ('arc'), p, e, c, ccw });
+      } else els.push({ type: /** @type {'line'} */ ('line'), p, e });
+      cx = nx; cz = nz;
+    }
+    if (!start || !els.length) { warn(i, 'Obrys cyklu je prázdný – cyklus vynechán.'); return null; }
+    return { start, els };
+  };
+  /** Za řádkem i následuje obrys a..b (jen prázdné/komentáře mezi) → vrátí b, jinak i. */
+  const skipContour = (i, a, b) => {
+    if (a <= i) return i;                      // obrys před cyklem (typicky G70) – nic nepřeskakovat
+    for (let k = i + 1; k < a; k++) if (info[k].code) return i;
+    return b;
+  };
+
+  for (let i = 0; i < info.length; i++) {
+    const { w, gs, code } = info[i];
+    const cyc = gs.find((g) => g >= 70 && g <= 76);
+    if (cyc == null) {
+      emit(lines[i], i);
+      if (!code) continue;
+      if (w.F != null && !gs.includes(4)) feed = w.F;
+      if (gs.some((g) => g === 28 || g === 30 || g === 50 || g === 53)) { if (gs.some((g) => g === 28 || g === 30)) { x = null; z = null; } continue; }
+      if (gs.includes(4)) continue;
+      if (w.X != null) x = w.X; else if (w.U != null && x != null) x += w.U;
+      if (w.Z != null) z = w.Z; else if (w.W != null && z != null) z += w.W;
+      continue;
+    }
+    emit('; ' + lines[i].trim(), i);         // řádek cyklu sám nic nepohne
+    const pq = w.P != null && w.Q != null;
+    if ((cyc === 71 || cyc === 72) && !pq) {
+      // 1. blok: G71 U(d) R(e) / G72 W(d) R(e)
+      first[cyc] = { d: Math.abs((cyc === 71 ? w.U : w.W) ?? 0), e: Math.abs(w.R ?? 0) };
+      continue;
+    }
+    if ((cyc === 71 || cyc === 72 || cyc === 73) && pq) {
+      const r = range(w.P, w.Q, i);
+      if (!r) continue;
+      const [a, b] = r;
+      const nextI = skipContour(i, a, b);
+      if (cyc === 73) { warn(i, 'Cyklus G73 (opakování tvaru) se nesimuluje – v náhledu chybí hrubování.'); i = nextI; continue; }
+      if (x == null || z == null) { warn(i, `G${cyc}: neznámá poloha nástroje před cyklem – vynecháno.`); i = nextI; continue; }
+      // Jednoblokový zápis (starší řízení): D = hloubka; bez desetinné tečky v µm
+      const dm = new RegExp(`D\\s*${NUM}`).exec(code);
+      const d = dm ? (dm[1].includes('.') ? Math.abs(+dm[1]) : Math.abs(+dm[1]) / 1000) : first[cyc]?.d;
+      if (!(d > 0)) { warn(i, `G${cyc}: chybí hloubka třísky (blok G${cyc} ${cyc === 71 ? 'U' : 'W'}… R…) – vynecháno.`); i = nextI; continue; }
+      const ct = contourOf(a, b, x, z, i);
+      if (!ct) { i = nextI; continue; }
+      const f = w.F ?? feed;
+      if (w.F != null) feed = w.F;
+      const Q = { Q215: 1, Q463: d, Q460: first[cyc]?.e || 1, Q483: Math.abs(w.U ?? 0) * xs * 2, Q484: Math.abs(w.W ?? 0), Q478: f ?? undefined };
+      const res = expandContourCycle(cyc === 71 ? 810 : 820, (n) => Q[n], { x, z, xScale: xs }, ct);
+      if (res.warn) warn(i, res.warn.replace(/Cyklus 8[12]0/, `G${cyc}`));
+      for (const l of res.lines) emit(l, i);
+      i = nextI;                               // řízení obrys při hrubování jen čte
+      continue;
+    }
+    if (cyc === 70 && pq) {
+      const r = range(w.P, w.Q, i);
+      if (!r) continue;
+      if (x == null || z == null) warn(i, 'G70: neznámá poloha nástroje – bez návratu do výchozího bodu.');
+      const [a, b] = r;
+      for (let k = a; k <= b; k++) emit(lines[k], k);
+      if (x != null && z != null) { emit(`G0 X${fmt(x)}`, i); emit(`G0 Z${fmt(z)}`, i); }
+      i = skipContour(i, a, b);
+      continue;
+    }
+    if (cyc === 74 || cyc === 75 || cyc === 76) {
+      warn(i, `Cyklus G${cyc} (${cyc === 76 ? 'závit' : cyc === 74 ? 'vrtání / čelní zápich' : 'zápich'}) se nesimuluje – v náhledu chybí.`);
+      continue;
+    }
+    warn(i, `G${cyc}: neúplný zápis cyklu – vynecháno.`);
+  }
+  return { lines: out, map, warnings };
+}
+
+/**
+ * Fanuc: makra/podprogramy (fanucMacro.js) a pak cykly G70–G76.
+ * @param {string} code
+ * @param {{ resolveSub?: (name: string) => string | null }} subOpts
+ * @param {number} xScale
+ */
+export function expandFanucAll(code, subOpts, xScale) {
+  const fx = expandFanuc(code, subOpts);
+  const cy = expandFanucCycles(fx ? fx.lines : code.split('\n'), { xScale });
+  if (!cy) return fx;
+  const back = (k) => (fx && k >= 0 ? fx.map[k] : k);
+  return {
+    lines: cy.lines,
+    map: cy.map.map(back),
+    warnings: [...(fx ? fx.warnings : []), ...cy.warnings.map((w) => ({ ...w, line: back(w.line) }))],
+  };
+}
