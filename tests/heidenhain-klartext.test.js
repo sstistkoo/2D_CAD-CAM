@@ -62,7 +62,7 @@ describe('interpret Klartextu', () => {
     expect(ex(['1 CALL LBL 9', '2 M30']).warnings[0].msg).toMatch(/LBL 9 nenalezen/);
     expect(ex(['1 CALL PGM NIC', '2 M30']).warnings[0].msg).toMatch(/NIC nenalezen/);
     expect(ex(['1 L X+Q7 FMAX', '2 M30']).warnings[0].msg).toMatch(/Q7 není/);
-    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 883 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
+    expect(ex(['1 L X+5 Z+1 FMAX', '2 CYCL DEF 882 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/nesimuluje/);
     expect(ex(['1 LBL 1', '2 L X+1 FMAX', '3 FN 9: IF +0 EQU +0 GOTO LBL 1']).warnings[0].msg).toMatch(/zacyklil/);
   });
 });
@@ -176,7 +176,7 @@ describe('cykly CYCL DEF / CYCL CALL, posunutí nulového bodu, APPR/DEP', () =>
       '3 CYCL CALL', '4 M30'], { xScale: 0.5 }));
     expect(f).toContain('G0 Z3');
     expect(f).toContain('G1 X20 G95 F0.2');
-    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 883 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/883 se nesimuluje/);
+    expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL DEF 882 SIMULTAN', '3 CYCL CALL', '4 M30']).warnings[0].msg).toMatch(/882 se nesimuluje/);
     expect(ex(['1 L X+50 Z+5 FMAX', '2 CYCL CALL', '3 M30']).warnings[0].msg).toMatch(/bez CYCL DEF/);
     expect(ex(['1 CYCL DEF 800 NATOCENI', '2 CYCL CALL', '3 M30']).warnings).toEqual([]);
   });
@@ -227,6 +227,13 @@ describe('obrysové cykly 810 / 815 / 820', () => {
     expect(c).toContain('G1 X0 Z2 G95 F0.3');
     expect(c).toContain('G1 X24 Z-14.1716 G95 F0.3');
     expect(c).toContain('G1 X44 Z-24.1716 G95 F0.3');
+  });
+
+  it('883 simultánní dokončování: jeden průchod po obrysu, upozornění na osu B a přídavky', () => {
+    const r = prog('883 SIMULTAN Q460=+2 Q505=+0.1 Q565=+0.2');
+    expect(code(r).slice(1)).toEqual(['G0 X4 Z0', 'G1 X0 Z0 G95 F0.1', 'G1 X16 Z0', 'G3 X20 Z-2 I0 K-2',
+      'G1 X20 Z-15', 'G1 X40 Z-25', 'G1 X40 Z-40', 'G0 X44 Z-40', 'G0 X50', 'G0 Z3', 'M30']);
+    expect(r.warnings[0].msg).toMatch(/osy B.*Q565/);
   });
 
   it('820 se SEL CONTOUR: čelní třísky rovnoměrně, plocha čela Z0 projetá', () => {

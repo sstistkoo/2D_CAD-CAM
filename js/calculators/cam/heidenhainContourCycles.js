@@ -91,6 +91,22 @@ export function expandContourCycle(num, Q, ctx, contour) {
   const ox = q('Q483', 0) / 2, oz = q('Q484', 0);
   const pts = tessellate(start, els);
 
+  if (num === 883) {
+    // Simultánní dokončování: jeden průchod po obrysu posuvem Q505. Naklápění osy B
+    // (Q556/Q557), prodloužení obrysu Q558/Q559 a zbylé přídavky Q565/Q566 se nekreslí.
+    const sx = Math.sign(P0.x - start.x) || 1, e = els.at(-1).e;
+    const ex = Math.sign(P0.x - e.x) || sx;
+    g0({ x: start.x + sx * sc, z: start.z }); g1(start, ff);
+    for (const el of els) {
+      if (el.type === 'arc' && el.c) out.push(`${el.ccw ? 'G3' : 'G2'} ${xz(el.e)} I${fmt(el.c.x - el.p.x)} K${fmt(el.c.z - el.p.z)}`);
+      else g1(el.e, null);
+    }
+    g0({ x: e.x + ex * sc, z: e.z });
+    out.push(`G0 X${fmt(P0.x / ctx.xScale + ox0)}`, `G0 Z${fmt(P0.z + oz0)}`);
+    const left = q('Q565', 0) || q('Q566', 0) ? ' Přídavky Q565/Q566 se nekreslí (dráha jde na hotový obrys).' : '';
+    return { lines: out, warn: `Cyklus 883: simultánní dokončování – simulace kreslí jen dráhu po obrysu, naklápění osy B se nesimuluje.${left}` };
+  }
+
   if (num === 860 || num === 870) {
     // Zapichování po obrysu: 860 radiálně (zápich v X, krok v Z), 870 axiálně (zápich v Z, krok v X).
     // Šířku nože simulace nezná → krok = Q463 (výchozí 2 mm); každý zápich končí tam, kde

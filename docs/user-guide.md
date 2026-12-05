@@ -3012,7 +3012,7 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
   `841`/`842` zápich radiálně, `851`/`852` axiálně, `831`/`832` závit podélně (`G33`, třísky
   do hloubky `Q473`, jalové průchody `Q476`). U rozšířených cyklů se úhly, sražení a zaoblení
   obrysu nekreslí. Řízení dělí třísky a počítá se šířkou nože po svém – náhled je orientační.
-  `800`/`801` se tiše přeskočí, ostatní (např. `883`) se nesimulují (⚠ varování).
+  `800`/`801` se tiše přeskočí, ostatní (např. `882`) se nesimulují (⚠ varování).
 - **Obrysové cykly** `810` (obrys podélně), `820` (obrys čelně), `815` (paralelně s obrysem):
   obrys hotového dílu se bere z `CYCL DEF 14.0` / `14.1 CONTOUR LABEL n` (úsek `LBL n` …
   `LBL 0`) nebo `SEL CONTOUR "…"` (program z CAM Editoru); v obrysu platí `L`, `C`, `CR`, `CT`,
@@ -3030,6 +3030,9 @@ simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte ja
   od `Q551` do `Q552`. Hlava zubu = `Q542` (bez něj modul `Q540` × zuby `Q541` / cos `Q544` + 2·modul),
   pata = hlava − 2·modul − vůle `Q543`; třísky po `Q463` s přídavkem `Q483`, dokončení `Q505`,
   `Q550 = 1` = záporná strana. Rotace obrobku a frézy ani tvar zubu se nekreslí (⚠ upozornění).
+- **Simultánní dokončování** `883`: obrys stejně jako u 810, jeden průchod po obrysu posuvem
+  `Q505` (`Q499` obrací), nájezd a odjezd o `Q460`, návrat. Naklápění osy B (`Q556`/`Q557`),
+  prodloužení obrysu `Q558`/`Q559` ani zbylé přídavky `Q565`/`Q566` se nekreslí (⚠ upozornění).
 - **Nulový bod:** `CYCL DEF 7.0` + `7.1 X…`/`7.2 Z…` (i přírůstkově `IZ`), `TRANS DATUM AXIS
   X… Z…`, `TRANS DATUM RESET`.
 - **Nájezd/odjezd:** `APPR …` = přímka do zadaného bodu, `DEP … X Z` do bodu, `DEP LT LEN…`

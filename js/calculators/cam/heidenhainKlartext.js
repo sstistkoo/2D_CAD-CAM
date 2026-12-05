@@ -40,7 +40,7 @@ function lineInfo(raw) {
   return { code: s, label: lbl ? (lbl[1] ?? lbl[2] ?? String(+lbl[3])) : null };
 }
 
-const CONTOUR_CYCLES = new Set([810, 815, 820, 860, 870]);
+const CONTOUR_CYCLES = new Set([810, 815, 820, 860, 870, 883]);
 const MOTION = new Set(['L', 'C', 'CR', 'CT', 'LP', 'CP', 'CTP']);
 /** @type {Record<string, string>} */
 const POLAR = { LP: 'L', CP: 'C', CTP: 'CT' };
