@@ -132,13 +132,15 @@ const fmt = (v) => String(Number(v.toFixed(5)) + 0);
  * Projede program jako řízení Sinumerik.
  * @param {string} code
  * @param {{ resolveSub?: (name: string) => string | null }} [opts]
- * @returns {{ lines: string[], map: number[], warnings: { line: number, msg: string }[] } | null}
+ * @returns {{ lines: string[], map: number[], warnings: { line: number, msg: string }[], cycles: { name: string, args: number[], contour: string[] }[] } | null}
  *   null = program nic z toho nepoužívá, čte se tak, jak je
  */
 export function expandSinumerik(code, opts = {}) {
   const main = prepare(code.split('\n'));
   const mainSec = main.sections.find((s) => s.type === 'MPF' && s.hasCode) || main.sections.find((s) => s.hasCode) || main.sections[0];
   const out = [], map = [], warnings = [];
+  /** CYCLE93/95/97: argumenty (+ obrys u CYCLE95); rozvine je sinumerikCycles.js. @type {{ name: string, args: number[], contour: string[] }[]} */
+  const cycles = [];
   const R = new Map(), warnedR = new Set();
   const extCache = new Map();
   let steps = 0, halted = false, endAt = -1;   // endAt = řádek M30 hlavního programu
@@ -269,6 +271,30 @@ export function expandSinumerik(code, opts = {}) {
       return true;
     };
 
+    /** Obrys CYCLE95: úsek `ANF:END` nebo podprogram, projetý interpretem (R-parametry dosazené). */
+    const captureContour = (npp, i) => {
+      if (depth >= MAX_DEPTH) { warn(origOf(i), `CYCLE95: obrys ${npp} – překročeno vnoření.`); return null; }
+      let go;
+      const lm = /^([A-Z_][A-Z0-9_]*)\s*:\s*([A-Z_][A-Z0-9_]*)$/.exec(npp);
+      if (lm) {
+        const a = src.info.findIndex((f) => f.label === lm[1]);
+        const b = a >= 0 ? src.info.findIndex((f, k) => k >= a && f.label === lm[2]) : -1;
+        if (a < 0 || b < 0) { warn(origOf(i), `CYCLE95: obrys ${npp} – návěští nenalezeno.`); return null; }
+        go = () => run(src, a, b + 1, frame, fixed, depth + 1, false);
+      } else {
+        const t = findSub(npp, src);
+        if (!t) { warn(origOf(i), `CYCLE95: obrys ${npp} nenalezen (načti ho v CAM Editoru nebo přidej za program).`); return null; }
+        const nf = fixed ?? (t.src === main ? null : i);
+        go = () => run(t.src, t.sec.start, t.sec.end, { vars: new Map(), forOn: new Set() }, nf, depth + 1, false);
+      }
+      const n0 = out.length, h0 = halted;
+      go();
+      const lines = out.splice(n0);
+      map.splice(n0);
+      halted = h0;
+      return lines;
+    };
+
     let pc = from;
     while (pc < to && !halted) {
       if (++steps > MAX_STEPS) { halted = true; warn(origOf(pc), 'Program se zřejmě zacyklil – simulace zastavena.'); break; }
@@ -348,6 +374,19 @@ export function expandSinumerik(code, opts = {}) {
       // ── přiřazení a volání podprogramu ──
       const c = doAssignments(c0, i);
       if (!c) continue;
+      if ((m = /^(CYCLE9[357])\s*\((.*)\)\s*$/.exec(c))) {
+        // Soustružnické cykly: tu se dosadí argumenty (a u CYCLE95 najde obrys), dráhu počítá sinumerikCycles.js
+        const args = splitTop(m[2]);
+        const num = (a) => (a === '' || a == null ? NaN : evalSin(a, lookup));
+        let cap = null;
+        if (m[1] === 'CYCLE95') {
+          cap = captureContour((args[0] || '').replace(/^"|"$/g, '').trim(), i);
+          if (!cap) { emit(raw, i); continue; }    // parser ho ohlásí jako nesimulovaný
+        }
+        cycles.push({ name: m[1], args: (m[1] === 'CYCLE95' ? args.slice(1) : args).map(num), contour: cap ?? [] });
+        emit(`;@CYC ${cycles.length - 1}`, i);
+        continue;
+      }
       if ((m = /^P?CALL\s+"?([A-Z_][A-Z0-9_]*)"?\s*$/.exec(c))) {
         if (!callSub(m[1], [], 1, i)) warn(origOf(i), `Podprogram ${m[1]} nenalezen – v simulaci chybí.`);
         continue;
@@ -382,7 +421,7 @@ export function expandSinumerik(code, opts = {}) {
   if (endAt >= 0) for (let k = endAt + 1; k < mainSec.end; k++) if (!main.info[k].code) { out.push(main.lines[k]); map.push(k); }
 
   const changed = out.length !== main.lines.length || out.some((t, k) => t !== main.lines[k] || map[k] !== k);
-  return changed || warnings.length ? { lines: out, map, warnings } : null;
+  return changed || warnings.length || cycles.length ? { lines: out, map, warnings, cycles } : null;
 }
 
 /**

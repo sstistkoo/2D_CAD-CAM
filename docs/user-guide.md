@@ -2964,6 +2964,27 @@ Simulace je čte takto:
   Nenalezený podprogram ⚠ varování vypíše (kromě výměny nástroje `L6`). Řádky dráhy
   z podprogramu v jiném souboru se v editoru zvýrazní na řádku s voláním.
 - `G91` – X/Z jako přírůstky až do `G90` (Sinumerik, Heidenhain; u Fanucu je `G90` cyklus).
+- **Hrubování po obrysu `CYCLE95(NPP, MID, FALZ, FALX, FAL, FF1, FF2, FF3, VARI, DT, DAM, _VRT)`:**
+  obrys `NPP` = podprogram (`"KONTUR"`, hledá se jako ostatní podprogramy) nebo úsek mezi
+  návěštími v témže programu (`"ANF:END"`); první blok obrysu je jeho počáteční bod.
+  Třísky jdou z polohy nástroje před cyklem po nejvýš `MID` (rozdělené rovnoměrně), končí na
+  obrysu + přídavky `FALX` (poloměr) / `FALZ` (nebo `FAL`), posuv `FF1`, odskok `_VRT`.
+  `VARI` 1–12: liché podélně, sudé čelně; 1–4 hrubování, 5–8 dokončení (posuv `FF3`), 9–12
+  obojí; vnější/vnitřní se pozná z polohy nástroje. Parametry smí být R-parametry.
+  Zápichy (`FF2`), přerušení třísky `DT`/`DAM` a sražení `RND`/`CHR` v obrysu se nekreslí (⚠).
+  Nenalezený obrys ⚠ ohlásí a cyklus zůstane nesimulovaný.
+- **Zápich `CYCLE93(SPD, SPL, WIDG, DIAG, STA1, …, FAL1, FAL2, IDEP, DTB, VARI)`:** zápichy vedle
+  sebe po nejvýš 2 mm (šířku nože simulace nezná) do hloubky `DIAG` (poloměr) s přídavky `FAL1`
+  (dno) a `FAL2` (boky), pak dokončení boků a dna a návrat. `STA1` 0° = zápich do válce (v X),
+  90° = do čela (v Z); vnější/vnitřní podle polohy nástroje. `VARI` určuje jen stranu, na kterou
+  se šířka od `SPL`/`SPD` odměří (1–4 ke kladné ose, 5–8 k záporné) – ⚠ na stroji neověřeno,
+  tabulka je v příručce jen obrázkem. Úhly boků a sražení `RCO`/`RCI` se nekreslí.
+- **Závit `CYCLE97(PIT, MPIT, SPL, FPL, DM1, DM2, APP, ROP, TDEP, FAL, IANG, NSP, NRC, NID, VARI, NUMT)`:**
+  `NRC` hrubovacích průchodů do `TDEP − FAL` (poloměr), dokončovací na `TDEP`, `NID` jalových;
+  náběh `APP` před `SPL`, výběh `ROP` za `FPL`, odjezd 1 mm nad průměr závitu. `VARI` 1/3 vnější,
+  2/4 vnitřní, 1–2 konstantní přísuv, 3–4 konstantní průřez. Stoupání `PIT`, nebo z velikosti
+  `MPIT` (M20 → 2,5). Kužel `DM1` ≠ `DM2` ano, čelní závit (nad 45°) ne; vícechodý se kreslí jednou.
+- Ostatní cykly stroje se jen ohlásí jako nesimulované.
 - Výše uvedené platí pro řídicí systém **Sinumerik**.
 
 **Fanuc (makro B)** – při řídicím systému Fanuc simulace stejně „projede“:
