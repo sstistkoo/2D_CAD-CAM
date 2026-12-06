@@ -59,9 +59,30 @@ describe('Fanuc G71 / G70', () => {
     expect(bad.warnings[0].msg).toMatch(/G76: chybí/);
   });
 
-  it('G73 se ohlásí bez falešného pohybu; chybějící obrys a hloubka se ohlásí', () => {
-    const t = sim(['G0 X30 Z5', 'G73 U2 W2 R3', 'G73 P1 Q2 U0.2 W0.1', 'N1 G1 X20', 'N2 Z-10', 'M30']);
-    expect(t.ncWarnings[0].msg).toMatch(/G73 .*nesimuluje/);
+  it('G73 opakování tvaru: d průchodů obrysu posunutých od Δi/Δk + přídavek po přídavek, návrat po každém', () => {
+    const t = sim(['G0 X30 Z5', 'G73 U2 W2 R3', 'G73 P1 Q2 U0.2 W0.1 F0.3', 'N1 G1 X20', 'N2 Z-10', 'M30']);
+    const cuts = t.filter((q) => q.type === 'G1' && q.originalLineIdx === 2);
+    // obrys r10 do Z-10; posun 2·t + 0,1 (Δu 0,2 průměr) a 2·t + 0,1, t = 1; 0,5; 0
+    expect(cuts.map((q) => [+q.x.toFixed(3), +q.z.toFixed(3)])).toEqual([[12.1, -7.9], [11.1, -8.9], [10.1, -9.9]]);
+    expect(cuts.every((q) => q.feed === 0.3)).toBe(true);
+    expect(t.filter((q) => q.originalLineIdx === 2).at(-1)).toMatchObject({ x: 15, z: 5 });
+    expect(t.filter((q) => q.originalLineIdx === 3 || q.originalLineIdx === 4).length).toBe(0);   // obrys se jen čte
+    expect(t.ncWarnings).toBeUndefined();
+  });
+
+  it('G75 radiální zápichy po kroku Q, záběr P s odskokem e; G74 vrtání s lomem třísky', () => {
+    const g = sim(['G0 X52 Z-20', 'G75 R0.5', 'G75 X40 Z-26 P3000 Q2000 F0.08', 'M30']).filter((q) => q.originalLineIdx === 2);
+    expect(g.filter((q) => q.type === 'G1').map((q) => [q.x, q.z])).toEqual(
+      [[23, -20], [20, -20], [23, -22], [20, -22], [23, -24], [20, -24], [23, -26], [20, -26]]);
+    expect(g.filter((q) => q.type === 'G0').slice(0, 2).map((q) => q.x)).toEqual([23.5, 26]);   // odskok 0,5, výjezd
+    expect(g.at(-1)).toMatchObject({ x: 26, z: -20 });
+    const d = sim(['G0 X0 Z3', 'G74 R1', 'G74 Z-12 Q5000 F0.1', 'M30']).filter((q) => q.originalLineIdx === 2);
+    expect(d.map((q) => [q.type, q.z])).toEqual([['G1', -2], ['G0', -1], ['G1', -7], ['G0', -6], ['G1', -12], ['G0', 3], ['G0', 3]]);
+    // Sinumerik `G75 X150` (pevný bod) přečtený jako Fanuc není cyklus
+    expect(expandFanucCycles(['G0 X30 Z5', 'G75 X150', 'M30']).warnings[0].msg).toMatch(/G75: neúplný/);
+  });
+
+  it('chybějící obrys a hloubka se ohlásí', () => {
     const r = expandFanucCycles(['G0 X60 Z2', 'G71 P10 Q20 U0.4', 'M30'], { xScale: 0.5 });
     expect(r.warnings[0].msg).toMatch(/N10–N20 nenalezen/);
     const d = expandFanucCycles(['G0 X60 Z2', 'G71 P10 Q20', 'N10 G0 X20', 'N20 G1 Z-5', 'M30'], { xScale: 0.5 });

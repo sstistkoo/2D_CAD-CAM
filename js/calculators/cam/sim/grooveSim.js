@@ -16,6 +16,7 @@ import { boreGeom, boreHoleLoop } from '../ops/bore.js';
 import { boreChainFromState } from '../boreContour.js';
 import { polyDifference, polyArea } from '../../../geom/geomCore.js';
 import { stockHoleRadiusAt } from '../stockHole.js';
+import { boreStockArgs } from './stockBore.js';
 
 const num = (v, d = 0) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
 
@@ -98,6 +99,8 @@ export function partHoleDiameter(S) {
  * @returns {[Object, Array]}
  */
 export function simStockArgs(S, calc, segs = calc && calc.stockPathSegments) {
+  const bored = boreStockArgs(S.params);      // válec s otvorem (program ze stroje, stockBore.js)
+  if (bored) return bored;
   if (!radialFlip(S.params)) return [S.params, segs];
   try {
     const stock = buildStockLoopRaw(S.params, segs);

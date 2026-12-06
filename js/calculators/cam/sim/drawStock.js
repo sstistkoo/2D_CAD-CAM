@@ -173,7 +173,9 @@ export function drawStockLayer(f) {
     const sRad = (parseFloat(prms.stockDiameter) || 0) / 2;
     const sLen = parseFloat(prms.stockLength) || 0;
     const sFace = parseFloat(prms.stockFace) || 0;
-    const s1 = toScreen(sRad, sFace), s2 = toScreen(sRad, -sLen), s3 = toScreen(0, -sLen), sStart = toScreen(0, sFace);
+    // Otvor (stockBore, jen simulace – sim/stockBore.js): obrys začíná na stěně otvoru
+    const rIn = Math.min(Math.max(0, (parseFloat(prms.stockBore) || 0) / 2), sRad);
+    const s1 = toScreen(sRad, sFace), s2 = toScreen(sRad, -sLen), s3 = toScreen(rIn, -sLen), sStart = toScreen(rIn, sFace);
     // filled area — při aktivním úběru se kreslí jen ZBÝVAJÍCÍ materiál
     ctx.fillStyle = 'rgba(108,112,134,0.12)';
     if (remainPath) {

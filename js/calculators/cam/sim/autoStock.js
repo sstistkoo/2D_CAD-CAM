@@ -26,6 +26,7 @@ export function handleAutoStock({ S, fullUpdate, fitView }) {
   if (ext && (absPts.length === 0 || !contourFitsPath(contourStockExtent(absPts, prms), ext))) {
     Object.assign(S.params, stockFromExtent(ext), { stockMode: 'cylinder' });
     showToast(`🎯 Polotovar z dráhy programu: ⌀${S.params.stockDiameter}, čelo Z${S.params.stockFace}`
+      + (S.params.stockBore > 0 ? `, otvor ⌀${S.params.stockBore}` : '')
       + (absPts.length ? ' (nakreslený obrys k programu nepatří)' : ''));
     fullUpdate();
     fitView();
@@ -36,6 +37,7 @@ export function handleAutoStock({ S, fullUpdate, fitView }) {
   S.params.stockDiameter = Math.ceil(c.maxR * 2);
   S.params.stockLength = Math.ceil(-c.minZ);
   S.params.stockFace = c.maxZ;
+  S.params.stockBore = 0;                    // otvor patří jen k polotovaru z dráhy
   fullUpdate();
   fitView();
 }

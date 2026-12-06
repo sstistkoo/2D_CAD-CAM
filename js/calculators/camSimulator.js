@@ -48,7 +48,7 @@ import { handleAutoStock as _handleAutoStock, generateDefaultStock as _generateD
 import { handleSendToCanvas as _handleSendToCanvas } from './cam/sim/sendToCanvas.js';
 import { openTangentLineModal as _openTangentLineModal } from './cam/sim/tangentLineModal.js';
 import { openInsertSegmentModal as _openInsertSegmentModal } from './cam/sim/insertSegmentModal.js';
-import { createCollisionValidation, createHolderGougeView } from './cam/sim/collisionWarnings.js';
+import { createCollisionValidation, createHolderGougeView } from './cam/sim/collisionWarnings.js'; import { createLeftoverView } from './cam/sim/leftoverCheck.js';
 import { createXzSimView } from './cam/sim/xzSim.js'; import { createLimitMark } from './cam/sim/limitTouchMark.js'; import { hideLimits, showLimits } from './cam/sim/limitsVisibility.js'; import { xzSectionSteps, sectionStepLimits, machinedFor, noSections } from './cam/sim/xzSections.js'; import { humpFirstSteps } from './cam/ops/sections/humpFirst.js'; import { humpFirstOn, refreshBySections } from './cam/sim/humpFirstOption.js';
 import { createSnap } from './cam/sim/snap.js';
 import { dropInsaneSavedProgram } from './cam/sim/programSanity.js';
@@ -1550,6 +1550,7 @@ export function openCamSimulator(initialContour, initialGCode) {
 
   // ── Kolize držáku s materiálem (oranžové varování) ── → cam/sim/collisionWarnings.js
   const { getHolderGouge } = createHolderGougeView({ S, boreSimFor, inPreDrill, borePhases, boreLocalIdx, toolMirrored, xzSim });
+  const { getLeftover } = createLeftoverView({ S, getRemovalModel, xzSim, boreSimFor });   // program ze stroje × výkres (zbytek)
 
   // ── Zajetí do HOTOVÉ KONTURY (červené varování) ────────────────
   // Simulace ubrala materiál i tam, kde má stát hotový díl. Do 1. 9. 2026 to
@@ -1858,7 +1859,7 @@ export function openCamSimulator(initialContour, initialGCode) {
       S, canvas, ctx, getRemovalModel, getRemovalOuterModel, partsActive, _sampleStockOutlineWorld,
       _clipOutlineOutsideContour, getStockPlanOutline, _drawPointsContour, getGNodes,
       _draggingPartOff, motionOverlay, preDrillPhase, showMotionInfo, simTimeProfile, toolMirrored,
-      getHolderGouge, getContourGouge, _draggingStock, _hoverContourSeg, _draggedContourSeg,
+      getHolderGouge, getContourGouge, getLeftover, _draggingStock, _hoverContourSeg, _draggedContourSeg,
       _draggingStockPt, _camAutoSegs, _camAutoRevealCount, getSectionLeftover,
     });
   }
@@ -2422,7 +2423,7 @@ export function openCamSimulator(initialContour, initialGCode) {
       <div class="cam-sim-row"><div class="cam-sim-field"><label>Průměr (D)</label><input type="number" data-cylp="stockDiameter" value="${S.params.stockDiameter}"></div>
       <div class="cam-sim-field"><label>Délka</label><input type="number" data-cylp="stockLength" value="${S.params.stockLength}"></div></div>
       <div class="cam-sim-row"><div class="cam-sim-field"><label>Přídavek čelo</label><input type="number" data-cylp="stockFace" value="${S.params.stockFace}"></div>
-      <div class="cam-sim-field"><label>Přídavek (Auto)</label><input type="number" data-cylp="stockMargin" value="${S.params.stockMargin}"></div></div>
+      <div class="cam-sim-field"><label>Přídavek (Auto)</label><input type="number" data-cylp="stockMargin" value="${S.params.stockMargin}"></div><div class="cam-sim-field"><label title="Otvor v polotovaru (náboj, kroužek) – jen pro simulaci programu, dráhy CAM ho neberou. 0 = plný.">Otvor ⌀</label><input type="number" data-cylp="stockBore" value="${S.params.stockBore || 0}"></div></div>
       <button class="cam-sim-btn cam-sim-btn-indigo" data-act="auto-stock">🎯 Auto-rozměr</button>`;
     } else {
     html += `<div class="cam-sim-point-header"><div style="width:18px">#</div><div style="width:48px">Typ</div><div style="width:32px">Mód</div><div style="width:56px">X/U</div><div style="width:56px">Z/W</div><div style="width:40px">R</div></div>`;

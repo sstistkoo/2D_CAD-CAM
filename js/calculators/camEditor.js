@@ -10,7 +10,7 @@ import { codeToAbsolute as toAbsolute, codeToIncremental as toIncremental } from
 import { headerTitle, headerSettingsHTML, readHeaderInputs as readHeaderForm, buildHeaderLines, insertHeader } from './gcodeEditorHeader.js';
 import { CNCParser, defaultParserConfig } from './gcodeEditorParser.js';
 import { mergePrograms, renumberLines } from './cam/gcodeMerge.js';
-import { G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths, defaultHeaderConfig, esc, extractGCodeFromFile, binaryFileError, programsFromFile, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, numpadHTML, numpadResult, wireNumpadCalc, numpadOn, wireNumpadToggle, wireTapBelow, wireCommentTools, commentClass, wireCurrentLine, wireNoKeyboard, wireKeyboardMode, ensureCaretVisible } from './gcodeEditorShared.js';
+import { G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths, defaultHeaderConfig, esc, extractGCodeFromFile, binaryFileError, programsFromFile, openProgramCompare, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, numpadHTML, numpadResult, wireNumpadCalc, numpadOn, wireNumpadToggle, wireTapBelow, wireCommentTools, commentClass, wireCurrentLine, wireNoKeyboard, wireKeyboardMode, ensureCaretVisible } from './gcodeEditorShared.js';
 import { writeClipboard } from '../clipboard.js';
 
 // ── Konstanty ──────────────────────────────────────────────────
@@ -121,7 +121,7 @@ function buildEditorHTML() {
         <div class="cne-sb-content">
           <button class="cne-sb-btn" data-act="mergeLoad" title="Načíst program (.mpf, .spf, Fanuc .nc/.tap i bez přípony, Heidenhain .h) nebo uložený projekt .camprog (vytáhne se jeho G-kód)">📂 Načíst program</button>
           <div class="cne-merge-list" data-el="mergeList"></div>
-          <button class="cne-sb-btn accent" data-act="mergeJoin" data-el="mergeJoinBtn" disabled>🔗 Spojit do jednoho</button>
+          <button class="cne-sb-btn accent" data-act="mergeJoin" data-el="mergeJoinBtn" disabled>🔗 Spojit do jednoho</button><button class="cne-sb-btn" data-act="compare" title="Porovnat aktuální program s jiným načteným programem nebo souborem (verze upravená na stroji × originál)">⇄ Porovnat programy</button>
         </div>
       </div>
       <div class="cne-sb-section">
@@ -991,6 +991,7 @@ export function openCamEditor(initialCode, jumpLine) {
         case 'toggleSection': ab.closest('.cne-sb-section').classList.toggle('collapsed'); break;
         case 'mergeLoad': mergeFileInput.click(); break;
         case 'mergeJoin': joinMergeQueue(); break;
+        case 'compare': openProgramCompare($('menuModal').parentElement, { programs, currentFile, current: editor.value, jump: jumpToLine, toast: showToast }); break;
         case 'new':       createNew(); closeMenu(); break;
         case 'download':  downloadFile(); closeMenu(); break;
         case 'import':    fileInput.click(); closeMenu(); break;

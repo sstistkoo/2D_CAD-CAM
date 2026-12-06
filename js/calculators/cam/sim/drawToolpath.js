@@ -12,7 +12,7 @@ import { drawHolderProfileLocal, drawThreadingInsert, drawPolygonInsert, parting
 /** @param f snímek kreslení z drawCanvas(): { S, ctx, calc, prms, C, toScreen, getGNodes, _draggingPartOff, motionOverlay, preDrillPhase, showMotionInfo, simTimeProfile, toolMirrored, getHolderGouge, getContourGouge } */
 export function drawToolpathLayer(f) {
   const { S, ctx, calc, prms, C, toScreen } = f;
-  const { getGNodes, _draggingPartOff, motionOverlay, preDrillPhase, showMotionInfo, simTimeProfile, toolMirrored, getHolderGouge, getContourGouge } = f;
+  const { getGNodes, _draggingPartOff, motionOverlay, preDrillPhase, showMotionInfo, simTimeProfile, toolMirrored, getHolderGouge, getContourGouge, getLeftover } = f;
 
   // Vykreslí trasování kontury (G1/G2/G3 segmenty s x1/z1/x2/z2) do
   // aktuální cesty — sdíleno pro contourLeadIn i contourLeadOut.
@@ -261,6 +261,14 @@ export function drawToolpathLayer(f) {
         ctx.save();
         ctx.lineWidth = 1.5;
         paint(partHit, 'rgba(255,45,45,0.6)', '#ff2d2d');
+        ctx.restore();
+      }
+      // ZBYTEK MIMO HOTOVÝ DÍL na konci programu ze stroje (leftoverCheck.js) – žlutě.
+      const left = getLeftover ? getLeftover(calc) : null;
+      if (left) {
+        ctx.save();
+        ctx.lineWidth = 1.5;
+        paint(left.loops, 'rgba(249,226,175,0.55)', '#df8e1d');
         ctx.restore();
       }
       ctx.fillStyle = C.insert; ctx.strokeStyle = C.text; ctx.lineWidth = 1;

@@ -13,14 +13,14 @@
 // třísky počítá stejný kód jako obrysové cykly TNC 810/820
 // (heidenhainContourCycles.js), dokončení G70 = bloky obrysu + návrat.
 // G76 závit (dvoublokový zápis 0i) – průchody G32 s konstantním průřezem třísky,
-// viz thread76(). G73–G75 se nesimulují: řádky se vynechají (žádné falešné
-// pohyby) a ohlásí.
+// viz thread76(). G73 opakování tvaru a zápichy G74/G75 – fanucGrooveCycles.js.
 //
 // Běží PO fanucMacro.js (proměnné už jsou čísla). Program bez G70–G76 → null.
 
 import { expandFanuc } from './fanucMacro.js';
 import { getArcParams } from './camMath.js';
 import { expandContourCycle } from './heidenhainContourCycles.js';
+import { patternRepeat73, peckGroove } from './fanucGrooveCycles.js';
 
 const fmt = (v) => String(Number(v.toFixed(4)) + 0);
 const NUM = '([-+]?(?:\\d+\\.?\\d*|\\.\\d+))';
@@ -106,6 +106,8 @@ export function expandFanucCycles(lines, opts = {}) {
   const first = {};
   /** @type {{ m: number, dmin: number, d: number } | null} */
   let first76 = null;
+  /** @type {{ di: number, dk: number, d: number } | null} */
+  let first73 = null;
   let x = null, z = null, feed = null;
 
   const findN = (n, from = 0) => { for (let k = from; k < info.length; k++) if (info[k].n === n) return k; return -1; };
@@ -175,7 +177,10 @@ export function expandFanucCycles(lines, opts = {}) {
     }
     emit('; ' + lines[i].trim(), i);         // řádek cyklu sám nic nepohne
     const pq = w.P != null && w.Q != null;
-    if (cyc === 73 && !pq) continue;           // 1. blok G73 U… W… R… (ohlásí se 2. blok)
+    if (cyc === 73 && !pq) {                   // 1. blok G73 U(Δi) W(Δk) R(d)
+      first73 = { di: w.U ?? 0, dk: w.W ?? 0, d: w.R ?? 1 };
+      continue;
+    }
     if ((cyc === 71 || cyc === 72) && !pq) {
       // 1. blok: G71 U(d) R(e) / G72 W(d) R(e)
       first[cyc] = { d: Math.abs((cyc === 71 ? w.U : w.W) ?? 0), e: Math.abs(w.R ?? 0) };
@@ -186,8 +191,18 @@ export function expandFanucCycles(lines, opts = {}) {
       if (!r) continue;
       const [a, b] = r;
       const nextI = skipContour(i, a, b);
-      if (cyc === 73) { warn(i, 'Cyklus G73 (opakování tvaru) se nesimuluje – v náhledu chybí hrubování.'); i = nextI; continue; }
       if (x == null || z == null) { warn(i, `G${cyc}: neznámá poloha nástroje před cyklem – vynecháno.`); i = nextI; continue; }
+      if (cyc === 73) {                        // jednoblokový zápis: G73 P Q I(Δi) K(Δk) U W D(d) F
+        const ct = contourOf(a, b, x, z, i);
+        if (ct) {
+          const f = w.F ?? feed;
+          if (w.F != null) feed = w.F;
+          const pr = { di: w.I ?? first73?.di ?? 0, dk: w.K ?? first73?.dk ?? 0, d: w.D ?? first73?.d ?? 1, du: w.U ?? 0, dw: w.W ?? 0, f };
+          for (const l of patternRepeat73(ct, { x, z, xs }, pr)) emit(l, i);
+        }
+        i = nextI;
+        continue;
+      }
       // Jednoblokový zápis (starší řízení): D = hloubka; bez desetinné tečky v µm
       const d = um(code, 'D') ?? first[cyc]?.d;
       if (!(d > 0)) { warn(i, `G${cyc}: chybí hloubka třísky (blok G${cyc} ${cyc === 71 ? 'U' : 'W'}… R…) – vynecháno.`); i = nextI; continue; }
@@ -224,7 +239,24 @@ export function expandFanucCycles(lines, opts = {}) {
       continue;
     }
     if (cyc === 74 || cyc === 75) {
-      warn(i, `Cyklus G${cyc} (${cyc === 74 ? 'vrtání / čelní zápich' : 'zápich'}) se nesimuluje – v náhledu chybí.`);
+      if (w.X == null && w.U == null && w.Z == null && w.W == null) {   // 1. blok: G74 R(e) / G75 R(e)
+        first[cyc] = { d: 0, e: Math.abs(w.R ?? 0) };
+        continue;
+      }
+      // Bez P/Q/R/F to není cyklus (např. Sinumerik `G75 X150` přečtený jako Fanuc)
+      if (w.P == null && w.Q == null && w.R == null && w.F == null && w.I == null && w.K == null) { warn(i, `G${cyc}: neúplný zápis cyklu – vynecháno.`); continue; }
+      if (x == null || z == null) { warn(i, `G${cyc}: neznámá poloha nástroje před cyklem – vynecháno.`); continue; }
+      const xe = w.X != null ? w.X : w.U != null ? x + w.U : null;
+      const ze = w.Z != null ? w.Z : w.W != null ? z + w.W : null;
+      const pi = um(code, 'P') ?? um(code, 'I') ?? 0, qk = um(code, 'Q') ?? um(code, 'K') ?? 0;
+      const f = w.F ?? feed;
+      if (w.F != null) feed = w.F;
+      const res = peckGroove(cyc, { x, z, xs }, {
+        xe, ze, plunge: cyc === 74 ? qk : pi, step: cyc === 74 ? pi : qk,
+        e: first[cyc]?.e || 1, dd: um(code, 'R') ?? um(code, 'D') ?? 0, f,
+      });
+      if (res.warn) warn(i, res.warn);
+      for (const l of res.lines) emit(l, i);
       continue;
     }
     warn(i, `G${cyc}: neúplný zápis cyklu – vynecháno.`);

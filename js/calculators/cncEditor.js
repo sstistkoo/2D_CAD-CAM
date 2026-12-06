@@ -26,7 +26,7 @@ import { createArcModal } from './cncArcModal.js';
 import { resolveExpressions } from './cncExpr.js';
 import { createCanvasPicker } from '../dialogs/canvasPick.js';
 import { mergePrograms, renumberLines } from './cam/gcodeMerge.js';
-import { autoCompleteMotionG, wireAngleCompass, G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths as convertCorners, defaultHeaderConfig, esc, extractGCodeFromFile, binaryFileError, programsFromFile, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, wireTapBelow, wireCommentTools, MARKER_RE, commentClass, numpadOn, wireNumpadToggle, wireCurrentLine, numpadResult, wireNumpadCalc, wireNoKeyboard, openCaret, sameCode, autoRedrawOn, wireAutoRedraw, ensureCaretVisible } from './gcodeEditorShared.js';
+import { autoCompleteMotionG, wireAngleCompass, G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths as convertCorners, defaultHeaderConfig, esc, extractGCodeFromFile, binaryFileError, programsFromFile, openProgramCompare, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, wireTapBelow, wireCommentTools, MARKER_RE, commentClass, numpadOn, wireNumpadToggle, wireCurrentLine, numpadResult, wireNumpadCalc, wireNoKeyboard, openCaret, sameCode, autoRedrawOn, wireAutoRedraw, ensureCaretVisible } from './gcodeEditorShared.js';
 import { shownIntersections } from '../geometry/shownIntersections.js';
 import { writeClipboard } from '../clipboard.js';
 
@@ -1498,6 +1498,7 @@ export function openCncEditor(initialCode, { drawOnClose = false, baseline = nul
         case 'toggleSection': ab.closest('.cne-sb-section').classList.toggle('collapsed'); break;
         case 'mergeLoad': mergeFileInput.click(); break;
         case 'mergeJoin': joinMergeQueue(); break;
+        case 'compare': openProgramCompare($('menuModal').parentElement, { programs, currentFile, current: editor.value, jump: jumpToLine, toast: showToast }); break;
         case 'new':       createNew(); closeMenu(); break;
         case 'download':  downloadFile(); closeMenu(); break;
         case 'import':    fileInput.click(); closeMenu(); break;

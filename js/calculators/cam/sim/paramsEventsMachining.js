@@ -254,7 +254,7 @@ export function attachParamsEventsMachining({ tabBody, S, renderTab, applyChange
       // polotovaru, struktura stroje) se nesmí resetovat na výchozí — jinak
       // by se stávající kontura/polotovar vykreslily špatně (např. přepnutí
       // R↔⌀ změní měřítko X, přepnutí stockMode ztratí vlastní tvar polotovaru).
-      const _preserveKeys = ['mode', 'stockMode', 'stockMargin', 'stockDiameter', 'stockLength', 'stockFace', 'machineStructure', 'controlSystem'];
+      const _preserveKeys = ['mode', 'stockMode', 'stockMargin', 'stockDiameter', 'stockLength', 'stockFace', 'stockBore', 'machineStructure', 'controlSystem'];
       const _defaults = _defaultCamParams();
       _preserveKeys.forEach(k => { _defaults[k] = S.params[k]; });
       S.params = _defaults;

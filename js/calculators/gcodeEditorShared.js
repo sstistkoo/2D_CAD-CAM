@@ -64,6 +64,7 @@ export function extractGCodeFromFile(name, text) {
 }
 
 export { binaryFileError, programsFromFile } from './gcodeFileCheck.js';
+export { openProgramCompare } from './gcodeDiffView.js';
 
 export function defaultHeaderConfig() {
   return {

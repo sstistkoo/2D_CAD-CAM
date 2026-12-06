@@ -8085,6 +8085,23 @@ button.vk-header-btn-green {
 /* ── Validation rows ────────────────────────────────────────── */
 .cne-val-card { min-width: 320px; max-width: 460px; }
 .cne-val-list { display: flex; flex-direction: column; gap: 4px; max-height: 50vh; overflow-y: auto; }
+/* Porovnat programy (gcodeDiffView.js) */
+.cne-im-card.cne-diff-card { max-width: min(900px, calc(100vw - 32px)); width: 900px; max-height: 85vh; display: flex; flex-direction: column; }
+.cne-diff-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--ctp-subtext0); }
+.cne-diff-head b { color: var(--ctp-text); }
+.cne-diff-head select { max-width: 260px; background: var(--ctp-surface0); color: var(--ctp-text); border: 1px solid var(--ctp-surface1); border-radius: 6px; padding: 3px 6px; }
+.cne-diff-sum { font-size: 13px; color: var(--ctp-text); margin: 4px 0 6px; }
+.cne-diff-del-t { color: var(--ctp-red); }
+.cne-diff-add-t { color: var(--ctp-green); }
+.cne-diff-list { flex: 1; min-height: 120px; overflow: auto; font-family: monospace; font-size: 12px; background: var(--ctp-mantle); border-radius: 6px; padding: 4px 0; }
+.cne-diff-row { display: flex; white-space: pre; padding: 0 6px; color: var(--ctp-subtext0); }
+.cne-diff-row .n { width: 4.5em; flex: none; text-align: right; padding-right: 6px; opacity: .6; }
+.cne-diff-row .m { width: 1.4em; flex: none; text-align: center; }
+.cne-diff-row.del { background: color-mix(in srgb, var(--ctp-red) 16%, transparent); color: var(--ctp-text); }
+.cne-diff-row.add { background: color-mix(in srgb, var(--ctp-green) 16%, transparent); color: var(--ctp-text); }
+.cne-diff-row.gap { justify-content: center; font-style: italic; opacity: .7; }
+.cne-diff-row[data-line] { cursor: pointer; }
+.cne-diff-row[data-line]:hover { outline: 1px solid var(--ctp-surface1); }
 .cne-val-ok {
   color: var(--ctp-green); font-weight: 700;
   text-align: center; padding: 20px; font-size: 16px;

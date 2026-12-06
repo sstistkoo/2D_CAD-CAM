@@ -43,7 +43,7 @@ const SHARED_PARAM_KEYS = ['machineStructure', 'controlSystem', 'toolChangeL6', 
 
 // Parametry popisující POLOTOVAR — při zobrazení celého programu se berou
 // z první části (program začíná na původním polotovaru).
-const STOCK_PARAM_KEYS = ['stockMode', 'stockDiameter', 'stockLength', 'stockFace', 'stockMargin'];
+const STOCK_PARAM_KEYS = ['stockMode', 'stockDiameter', 'stockLength', 'stockFace', 'stockMargin', 'stockBore'];
 
 let _idSeq = 0;
 function nextId() { return Date.now() * 1000 + (_idSeq = (_idSeq + 1) % 1000); }

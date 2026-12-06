@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1038';
+const CACHE_NAME = 'skica-v1040';
 const ASSETS = [
   './',
   './index.html',
@@ -46,6 +46,7 @@ const ASSETS = [
   './js/calculators/cam/fanucArcIK.js',
   './js/calculators/cam/fanucCycles.js',
   './js/calculators/cam/fanucExpr.js',
+  './js/calculators/cam/fanucGrooveCycles.js',
   './js/calculators/cam/fanucMacro.js',
   './js/calculators/cam/feedAuto.js',
   './js/calculators/cam/feedRates.js',
@@ -213,6 +214,7 @@ const ASSETS = [
   './js/calculators/cam/sim/insertSegmentModal.js',
   './js/calculators/cam/sim/knifeSlots.js',
   './js/calculators/cam/sim/knives.js',
+  './js/calculators/cam/sim/leftoverCheck.js',
   './js/calculators/cam/sim/limitsVisibility.js',
   './js/calculators/cam/sim/limitTouchMark.js',
   './js/calculators/cam/sim/magazineDialog.js',
@@ -234,6 +236,7 @@ const ASSETS = [
   './js/calculators/cam/sim/sendToCanvas.js',
   './js/calculators/cam/sim/singleBlock.js',
   './js/calculators/cam/sim/snap.js',
+  './js/calculators/cam/sim/stockBore.js',
   './js/calculators/cam/sim/stockFromPath.js',
   './js/calculators/cam/sim/tangentLineModal.js',
   './js/calculators/cam/sim/threadPicker.js',
@@ -311,6 +314,8 @@ const ASSETS = [
   './js/calculators/gcode.js',
   './js/calculators/gcodeAutoMotion.js',
   './js/calculators/gcodeCoordConvert.js',
+  './js/calculators/gcodeDiff.js',
+  './js/calculators/gcodeDiffView.js',
   './js/calculators/gcodeEditorHeader.js',
   './js/calculators/gcodeEditorParser.js',
   './js/calculators/gcodeEditorShared.js',

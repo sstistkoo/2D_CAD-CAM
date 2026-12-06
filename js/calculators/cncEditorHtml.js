@@ -218,7 +218,7 @@ export function buildEditorHTML(drawMode = false) {
           <button class="cne-sb-btn green" data-act="download" title="Uložit aktuální program do zařízení (.MPF)">💾 Uložit G-kód</button>
           <button class="cne-sb-btn" data-act="mergeLoad" title="Načíst program (.mpf, .spf, Fanuc .nc/.tap i bez přípony, Heidenhain .h) nebo uložený projekt .camprog (vytáhne se jeho G-kód) – do fronty pro spojení">📂 Načíst program</button>
           <div class="cne-merge-list" data-el="mergeList"></div>
-          <button class="cne-sb-btn accent" data-act="mergeJoin" data-el="mergeJoinBtn" disabled>🔗 Spojit do jednoho</button>
+          <button class="cne-sb-btn accent" data-act="mergeJoin" data-el="mergeJoinBtn" disabled>🔗 Spojit do jednoho</button><button class="cne-sb-btn" data-act="compare" title="Porovnat aktuální program s jiným načteným programem nebo souborem (verze upravená na stroji × originál)">⇄ Porovnat programy</button>
         </div>
       </div>
       ${drawMode ? '' : `<div class="cne-sb-section">

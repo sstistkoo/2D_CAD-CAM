@@ -2961,6 +2961,25 @@ obrys nebo k programu zjevně nepatří (řeže přes 1,5× dál nebo úplně mi
 nejvzdálenějšího pracovního pohybu + 1 mm, čelo podle nejvyššího, délka pod Z0 podle nejnižšího.
 Najíždění a odjezdy pracovním posuvem nad 2,5 mm/ot (`G1 F35`, `G1 F100 Z280`) se berou jako
 polohování a nepočítají se. Vygenerovaný program se počítá z obrysu jako dřív.
+**Otvor** (náboj kola, kroužek): když program jede **vnitřním nožem** (po třísce odskočí k ose)
+a nic neřeže u osy (vrtání, čelo do středu), dostane polotovar otvor o 1 mm menší než první tříska
+vnitřním nožem, ale aspoň tak velký, aby jím projely rychloposuvy uvnitř. Hodnota je v poli
+**Otvor ⌀** u válce (0 = plný) a jde přepsat ručně. Otvor bere jen simulace (úběr, varování
+rychloposuvu v materiálu, kolize držáku); **dráhy CAM ho nečtou**. Auto-rozměr z obrysu ho vynuluje.
+
+**Kontrola proti výkresu:** je-li v CAM nakreslený díl a program přišel z editoru (ze stroje nebo
+ručně upravený), simulace na konci programu ukáže **žlutě materiál, který zůstal mimo hotový díl**
+(kam program nedojel), a hláškou řekne počet míst a tloušťku. Zbytek tenčí než 0,1 mm (stopa
+rádiusu destičky) a materiál pod spodkem výkresu (upnutí, upíchnutí) se nehlásí. Když program
+z dílu skoro nic neubral, výkres k němu zřejmě nepatří a zbytek se nehlásí. Zajetí **do** dílu
+hlídá simulace červeně jako dřív. Kontrola potřebuje zapnutý úběr ⛏.
+
+**Porovnat programy** (CAM Editor i CNC Editor, sekce **Spoj G-kód → ⇄ Porovnat programy**):
+aktuální program proti jinému načtenému programu nebo souboru (📂 – i HTML přehled, vezme se
+stejnojmenný program). Ukáže řádky jen v aktuálním (červeně, −) a jen v porovnávaném (zeleně, +)
+s dvěma shodnými řádky kolem, souhrn počtu změn. Porovnává se bez mezer a velikosti písmen,
+`X10.0` = `X10`, volitelně **bez čísel bloků N** (výchozí – přečíslování se nehlásí) a **bez
+komentářů**. Klik na řádek skočí na něj v editoru.
 
 Simulace čte příkazy takto:
 
@@ -3040,8 +3059,17 @@ Simulace čte příkazy takto:
   (první dvě číslice `P` z 1. bloku) na plnou hloubku. Každý průchod: rychloposuv do hloubky,
   závit do `Z`, rychloposuv zpět do výchozího bodu. Vnější/vnitřní podle polohy nástroje vůči
   dnu. Sražení na konci závitu (`r` v `P`) se nekreslí. Bez 1. bloku: jeden dokončovací průchod.
-- `G73`, `G74`, `G75` se nesimulují: řádky cyklu se v náhledu vynechají (žádné falešné
-  pohyby z `U`/`W`/`X`/`Z`) a ⚠ varování to řekne. Dřív se `U`/`W` z řádků cyklů četly jako pohyb.
+- **Opakování tvaru `G73`:** `G73 U(Δi) W(Δk) R(d)` + `G73 P10 Q20 U0.4 W0.1 F0.25`. Celý obrys
+  `N10`…`N20` se projede `d`krát, posunutý nejdřív o `Δi` (poloměr) / `Δk` + přídavek, poslední
+  průchod jen o přídavek `U`/`W`; po každém průchodu rychloposuv do výchozího bodu. Starší
+  jednoblokový zápis `G73 P Q I K U W D F` taky projde.
+- **Čelní zápich / vrtání `G74`:** `G74 R(e)` + `G74 X Z P(Δi) Q(Δk) R(Δd) F` – záběry po `Q` (µm)
+  v Z s odskokem `e`, na dně odjetí `Δd`, zpět na začátek; s `X` další zápichy po kroku `P` (µm)
+  v X. Bez `X` = vrtání s lomem třísky.
+- **Radiální zápich `G75`:** `G75 R(e)` + `G75 X Z P(Δi) Q(Δk) R(Δd) F` – totéž s prohozenými
+  osami: záběry po `P` v X, zápichy vedle sebe po kroku `Q` v Z. Šířku nože simulace nezná
+  (krok `Q` musí odpovídat noži). Řádek `G75 X150` bez `P`/`Q`/`F` (pevný bod Sinumeriku) se
+  jako cyklus nebere.
 
 **Heidenhain Klartext (TNC 640)** – program v Klartextu (`0 BEGIN PGM …`, `7 L X+50 Z-5 FMAX`)
 simulace převede na pohyby; program v ISO / DIN PLUS (výstup SKICA) se čte jako dřív.
