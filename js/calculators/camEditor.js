@@ -10,7 +10,7 @@ import { codeToAbsolute as toAbsolute, codeToIncremental as toIncremental } from
 import { headerTitle, headerSettingsHTML, readHeaderInputs as readHeaderForm, buildHeaderLines, insertHeader } from './gcodeEditorHeader.js';
 import { CNCParser, defaultParserConfig } from './gcodeEditorParser.js';
 import { mergePrograms, renumberLines } from './cam/gcodeMerge.js';
-import { G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths, defaultHeaderConfig, esc, extractGCodeFromFile, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, numpadHTML, numpadResult, wireNumpadCalc, numpadOn, wireNumpadToggle, wireTapBelow, wireCommentTools, commentClass, wireCurrentLine, wireNoKeyboard, wireKeyboardMode, ensureCaretVisible } from './gcodeEditorShared.js';
+import { G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths, defaultHeaderConfig, esc, extractGCodeFromFile, binaryFileError, programsFromFile, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, numpadHTML, numpadResult, wireNumpadCalc, numpadOn, wireNumpadToggle, wireTapBelow, wireCommentTools, commentClass, wireCurrentLine, wireNoKeyboard, wireKeyboardMode, ensureCaretVisible } from './gcodeEditorShared.js';
 import { writeClipboard } from '../clipboard.js';
 
 // ── Konstanty ──────────────────────────────────────────────────
@@ -86,7 +86,7 @@ function buildEditorHTML() {
       <button class="cne-tb-btn cne-hide-m" data-act="search" title="Hledat v kódu (Ctrl+F)">🔍</button>
       <button class="cne-tb-btn cne-hide-m" data-act="copy" title="Kopírovat do schránky">📋</button>
       <button class="cne-tb-btn cne-hide-m" data-act="download" title="Stáhnout soubor">⬇</button>
-      <button class="cne-tb-btn cne-hide-m" data-act="import" title="Import balíčku">📂</button>
+      <button class="cne-tb-btn cne-hide-m" data-act="import" title="Import balíčku nebo programu ze stroje (.mpf, .spf, .nc, .tap, .h, bez přípony)">📂</button>
       <button class="cne-tb-btn cne-hide-m" data-act="export" title="Export balíčku">📦</button>
       <button class="cne-tb-btn cne-hide-m" data-act="renum" title="Přečíslovat N-bloky">N</button>
       <button class="cne-tb-btn cne-conv cne-hide-m" data-act="convMode" data-el="convModeBtn" title="Přepnout G90 (absolutní) / G91 (přírůstkové)">G90</button>
@@ -119,7 +119,7 @@ function buildEditorHTML() {
       <div class="cne-sb-section collapsed">
         <div class="cne-sb-title" data-act="toggleSection"><span class="cne-sb-arrow">▾</span> Spoj G-kód</div>
         <div class="cne-sb-content">
-          <button class="cne-sb-btn" data-act="mergeLoad" title="Načíst .MPF/.SPF nebo uložený projekt .camprog (vytáhne se jeho G-kód)">📂 Načíst program</button>
+          <button class="cne-sb-btn" data-act="mergeLoad" title="Načíst program (.mpf, .spf, Fanuc .nc/.tap i bez přípony, Heidenhain .h) nebo uložený projekt .camprog (vytáhne se jeho G-kód)">📂 Načíst program</button>
           <div class="cne-merge-list" data-el="mergeList"></div>
           <button class="cne-sb-btn accent" data-act="mergeJoin" data-el="mergeJoinBtn" disabled>🔗 Spojit do jednoho</button>
         </div>
@@ -180,7 +180,7 @@ function buildEditorHTML() {
         <button class="cne-menu-item" data-act="search"><span class="cne-mi-icon">🔍</span><span class="cne-mi-text"><b>Hledat v kódu</b><small>Rychlé vyhledávání textu</small></span></button>
         <button class="cne-menu-item" data-act="copy"><span class="cne-mi-icon">📋</span><span class="cne-mi-text"><b>Kopírovat</b><small>Zkopírovat kód do schránky</small></span></button>
         <button class="cne-menu-item" data-act="download"><span class="cne-mi-icon">⬇</span><span class="cne-mi-text"><b>Stáhnout</b><small>Stáhnout aktuální soubor</small></span></button>
-        <button class="cne-menu-item" data-act="import"><span class="cne-mi-icon">📂</span><span class="cne-mi-text"><b>Import balíčku</b><small>Načíst soubory z balíčku</small></span></button>
+        <button class="cne-menu-item" data-act="import"><span class="cne-mi-icon">📂</span><span class="cne-mi-text"><b>Import balíčku</b><small>Balíček nebo program (.mpf, .nc, .h…)</small></span></button>
         <button class="cne-menu-item" data-act="export"><span class="cne-mi-icon">📦</span><span class="cne-mi-text"><b>Export balíčku</b><small>Exportovat všechny soubory</small></span></button>
         <div class="cne-menu-sep"></div>
         <button class="cne-menu-item" data-act="renum"><span class="cne-mi-icon">🔢</span><span class="cne-mi-text"><b>Přečíslovat N-bloky</b><small>Přečíslování bloků N10, N20…</small></span></button>
@@ -249,7 +249,7 @@ function buildEditorHTML() {
     </div>
   </div>
 
-  <input type="file" data-el="fileInput" style="display:none">
+  <input type="file" data-el="fileInput" style="display:none" multiple>
   <input type="file" data-el="mergeFileInput" style="display:none" multiple>
 </div>`;
 }
@@ -442,7 +442,7 @@ export function openCamEditor(initialCode, jumpLine) {
           persistMerge();
         }
       };
-      reader.onload = () => { results[i] = { name: f.name, code: extractGCodeFromFile(f.name, reader.result) }; done(); };
+      reader.onload = () => { const bin = binaryFileError(f.name, reader.result); if (bin) showToast(bin); results[i] = bin ? null : { name: f.name, code: extractGCodeFromFile(f.name, reader.result) }; done(); };
       reader.onerror = () => { showToast('Soubor ' + f.name + ' se nepodařilo načíst'); done(); };
       reader.readAsText(f);
     });
@@ -746,32 +746,28 @@ export function openCamEditor(initialCode, jumpLine) {
   }
 
   // ── Import / Export ────────────────────────────────────────
+  // Víc souborů najednou (MPF + jeho SPF), HTML přehled programů, balíček i obyčejný
+  // program – rozdělení obsahu na programy je v gcodeFileCheck.js (programsFromFile).
   function handleImport(ev) {
-    const f = ev.target.files[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = reader.result;
-      const sections = text.split(/^={5,}$/m);
-      let count = 0, cName = '', cCode = '';
-      for (const sec of sections) {
-        const t = sec.trim();
-        if (!t) continue;
-        const hm = t.match(/(?:HLAVNÍ PROGRAM|PODPROGRAM)[^:]*:\s*(\S+)/i);
-        if (hm) {
-          if (cName && cCode) { programs[cName] = cCode.trim(); count++; }
-          cName = hm[1].trim(); cCode = '';
-        } else { cCode += t + '\n'; }
-      }
-      if (cName && cCode) { programs[cName] = cCode.trim(); count++; }
-      if (!count && text.trim()) {
-        const nm = f.name || 'IMPORT.MPF';
-        programs[nm] = text; count = 1; cName = nm;
-      }
-      if (count) { displayFile(cName || Object.keys(programs)[0]); persist(); }
-      fileInput.value = '';
-    };
-    reader.readAsText(f);
+    const files = [...ev.target.files];
+    fileInput.value = '';
+    if (!files.length) return;
+    let pending = files.length, show = '';
+    const done = () => { if (--pending === 0 && show) { displayFile(show); persist(); } };
+    files.forEach((f) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const r = programsFromFile(f.name, String(reader.result));
+        if (r.error) showToast(r.error);
+        else {
+          Object.assign(programs, r.programs);
+          if (!show || (/\.MPF$/i.test(r.first) && !/\.MPF$/i.test(show))) show = r.first;   // hlavní program napřed
+        }
+        done();
+      };
+      reader.onerror = () => { showToast('Soubor ' + f.name + ' se nepodařilo načíst'); done(); };
+      reader.readAsText(f);
+    });
   }
 
   function handleExport() {

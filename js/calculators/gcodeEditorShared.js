@@ -63,6 +63,8 @@ export function extractGCodeFromFile(name, text) {
   return text;
 }
 
+export { binaryFileError, programsFromFile } from './gcodeFileCheck.js';
+
 export function defaultHeaderConfig() {
   return {
     gear:    { name: 'Převod (M4x)',       active: true, val: '41' },

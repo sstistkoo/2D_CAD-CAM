@@ -39,10 +39,29 @@ describe('Fanuc G71 / G70', () => {
     for (const q of ends) expect(Math.abs(Math.hypot(q.x - 20, q.z + 10) - 10)).toBeLessThan(0.05);
   });
 
-  it('G76 a G73 se ohlásí bez falešného pohybu; chybějící obrys a hloubka se ohlásí', () => {
+  it('G76 vnější závit: přísuvy Δd·√n do k − d, dokončení na plnou hloubku, návrat po každém průchodu', () => {
     const t = sim(['G0 X30 Z5', 'G76 P010060 Q100 R0.05', 'G76 X18 Z-20 P1300 Q400 F2', 'G0 X50', 'M30']);
-    expect(t.map((q) => [q.x, q.z])).toEqual([[50, 10], [15, 5], [25, 5]]);
-    expect(t.ncWarnings[0].msg).toMatch(/G76 \(závit\) se nesimuluje/);
+    const cuts = t.filter((q) => q.type === 'G1' && q.originalLineIdx === 2);
+    // vrchol r10,3 (dno r9 + výška 1,3); přísuvy 0,4·√n, od 5. průchodu aspoň o Δdmin 0,1,
+    // hrubování do k − d = 1,25, pak dokončení na 1,3
+    expect(cuts.map((q) => +(10.3 - q.x).toFixed(3))).toEqual([0.4, 0.566, 0.693, 0.8, 0.9, 1, 1.1, 1.2, 1.25, 1.3]);
+    expect(cuts.every((q) => q.z === -20 && q.feed === 2)).toBe(true);
+    expect(t.filter((q) => q.originalLineIdx === 2).at(-1)).toMatchObject({ x: 15, z: 5 });
+    expect(t.some((q) => q.originalLineIdx === 1)).toBe(false);            // 1. blok nic nepohne
+    expect(t.ncWarnings).toBeUndefined();
+  });
+
+  it('G76 vnitřní kuželový (R i) jde ven; bez 1. bloku jeden dokončovací průchod; neúplný zápis se ohlásí', () => {
+    const c = sim(['G0 X20 Z5', 'G76 X24 Z-15 R-0.5 P1000 Q500 F1.5', 'M30']).filter((q) => q.type === 'G1');
+    expect(c.map((q) => +q.x.toFixed(3))).toEqual([11.5, 11.707, 11.866, 12, 12]);   // od r11 ven do dna r12
+    expect(c.every((q) => q.z === -15)).toBe(true);
+    const bad = expandFanucCycles(['G0 X30 Z5', 'G76 X18 Z-20 F2', 'M30'], { xScale: 0.5 });
+    expect(bad.warnings[0].msg).toMatch(/G76: chybí/);
+  });
+
+  it('G73 se ohlásí bez falešného pohybu; chybějící obrys a hloubka se ohlásí', () => {
+    const t = sim(['G0 X30 Z5', 'G73 U2 W2 R3', 'G73 P1 Q2 U0.2 W0.1', 'N1 G1 X20', 'N2 Z-10', 'M30']);
+    expect(t.ncWarnings[0].msg).toMatch(/G73 .*nesimuluje/);
     const r = expandFanucCycles(['G0 X60 Z2', 'G71 P10 Q20 U0.4', 'M30'], { xScale: 0.5 });
     expect(r.warnings[0].msg).toMatch(/N10–N20 nenalezen/);
     const d = expandFanucCycles(['G0 X60 Z2', 'G71 P10 Q20', 'N10 G0 X20', 'N20 G1 Z-5', 'M30'], { xScale: 0.5 });

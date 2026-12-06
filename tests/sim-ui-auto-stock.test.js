@@ -40,6 +40,26 @@ describe('simulátor — polotovar', () => {
     expect(S.past.length).toBe(past + 1);
   });
 
+  it('🎯 Auto-rozměr u programu z editoru: obrys k němu nepatří → válec z dráhy; vygenerovaný program dál z obrysu', async () => {
+    const { S } = sim;
+    S.params.mode = 'DIAMON';
+    S.params.stockMargin = 3;
+    S.contourPoints = structuredClone(CONTOUR);
+    const prog = S.manualGCode, dirty = S.gcodeDirty;
+    S.manualGCode = 'G0 X900 Z200\nG0 X800 Z154\nG1 X616 F0.8\nG0 Z300\nM30';
+    S.gcodeDirty = true;                                        // program přišel z CAM Editoru
+    await click('[data-tab="editor"]');
+    await click('[data-edit="stock"]');
+    await click('[data-smode="cylinder"]');
+    await click('[data-act="auto-stock"]');
+    expect({ D: S.params.stockDiameter, L: S.params.stockLength, F: S.params.stockFace })
+      .toEqual({ D: 802, L: 0, F: 154 });                       // (400 + 1) · 2, řez jen nad Z0, čelo Z154
+    S.gcodeDirty = false;                                       // stejný program jako vygenerovaný → z obrysu
+    await click('[data-act="auto-stock"]');
+    expect(S.params.stockDiameter).toBe(66);
+    S.manualGCode = prog; S.gcodeDirty = dirty;
+  });
+
   // Výchozí obrys bere jen koncové body (R20 + 5 → Ø50), oblouk ne.
   it('Vlastní tvar bez bodů → výchozí obrys 5 mm kolem kontury', async () => {
     const { S } = sim;

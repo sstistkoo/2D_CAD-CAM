@@ -125,7 +125,7 @@ function menuItemsHTML(drawMode = false) {
         <button class="cne-menu-item" data-act="copy"><span class="cne-mi-icon">📋</span><span class="cne-mi-text"><b>Kopírovat</b><small>Zkopírovat kód do schránky</small></span></button>
         <button class="cne-menu-item" data-act="download"><span class="cne-mi-icon">⬇</span><span class="cne-mi-text"><b>Stáhnout</b><small>Stáhnout aktuální soubor</small></span></button>
 ${drawMode ? '' : `
-        <button class="cne-menu-item" data-act="import"><span class="cne-mi-icon">📂</span><span class="cne-mi-text"><b>Import balíčku</b><small>Načíst soubory z balíčku</small></span></button>
+        <button class="cne-menu-item" data-act="import"><span class="cne-mi-icon">📂</span><span class="cne-mi-text"><b>Import balíčku</b><small>Balíček nebo program (.mpf, .nc, .h…)</small></span></button>
         <button class="cne-menu-item" data-act="export"><span class="cne-mi-icon">📦</span><span class="cne-mi-text"><b>Export balíčku</b><small>Exportovat všechny soubory</small></span></button>`}
         <div class="cne-menu-sep"></div>
         <button class="cne-menu-item" data-act="renum"><span class="cne-mi-icon">🔢</span><span class="cne-mi-text"><b>Přečíslovat N-bloky</b><small>Přečíslování bloků N10, N20…</small></span></button>
@@ -181,7 +181,7 @@ export function buildEditorHTML(drawMode = false) {
       <button class="cne-tb-btn cne-hide-m" data-act="search" title="Hledat v kódu (Ctrl+F)">🔍</button>
       <button class="cne-tb-btn cne-hide-m" data-act="copy" title="Kopírovat do schránky">📋</button>
       <button class="cne-tb-btn cne-hide-m" data-act="download" title="Stáhnout soubor">⬇</button>
-      <button class="cne-tb-btn cne-hide-m" data-act="import" title="Import balíčku">📂</button>
+      <button class="cne-tb-btn cne-hide-m" data-act="import" title="Import balíčku nebo programu ze stroje (.mpf, .spf, .nc, .tap, .h, bez přípony)">📂</button>
       <button class="cne-tb-btn cne-hide-m" data-act="export" title="Export balíčku">📦</button>
       <button class="cne-tb-btn cne-hide-m" data-act="renum" title="Přečíslovat N-bloky">N</button>
       <button class="cne-tb-btn cne-conv cne-hide-m" data-act="convMode" data-el="convModeBtn" title="Přepnout G90 (absolutní) / G91 (přírůstkové)">G90</button>
@@ -216,7 +216,7 @@ export function buildEditorHTML(drawMode = false) {
         <div class="cne-sb-content">
           <div class="cne-file-list" data-el="fileList"></div>
           <button class="cne-sb-btn green" data-act="download" title="Uložit aktuální program do zařízení (.MPF)">💾 Uložit G-kód</button>
-          <button class="cne-sb-btn" data-act="mergeLoad" title="Načíst .MPF/.SPF nebo uložený projekt .camprog (vytáhne se jeho G-kód) – do fronty pro spojení">📂 Načíst program</button>
+          <button class="cne-sb-btn" data-act="mergeLoad" title="Načíst program (.mpf, .spf, Fanuc .nc/.tap i bez přípony, Heidenhain .h) nebo uložený projekt .camprog (vytáhne se jeho G-kód) – do fronty pro spojení">📂 Načíst program</button>
           <div class="cne-merge-list" data-el="mergeList"></div>
           <button class="cne-sb-btn accent" data-act="mergeJoin" data-el="mergeJoinBtn" disabled>🔗 Spojit do jednoho</button>
         </div>
@@ -386,7 +386,7 @@ export function buildEditorHTML(drawMode = false) {
     </div>
   </div>
 
-  <input type="file" data-el="fileInput" style="display:none">
+  <input type="file" data-el="fileInput" style="display:none" multiple>
   <input type="file" data-el="mergeFileInput" style="display:none" multiple>
 </div>`;
 }

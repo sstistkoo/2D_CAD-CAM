@@ -2944,6 +2944,10 @@ Program nahraný ze stroje (Sinumerik 840D) může obsahovat příkazy a cykly v
 
 **Otevření souboru:** CAM Editor i CNC Editor (📂) otevřou soubor s libovolnou příponou –
 `.mpf`, `.spf`, `.txt`, Fanuc `.nc` / `.tap` / bez přípony (`O1234`), Heidenhain `.h`, projekt `.camprog`.
+Vybrat jde **víc souborů najednou** (hlavní program `.MPF` i všechny jeho `.SPF` – zobrazí se hlavní
+program). Umí i **HTML přehled programů** (výpis se všemi programy v jednom souboru: nadpis se jménem
+souboru a pod ním text programu) – rozdělí se na jednotlivé programy, podprogramy pak simulace najde.
+Binární soubor (obrázek, `.zip`) se neotevře a ohlásí se.
 
 **Dialekt programu:** simulace pozná, pro které řízení je program napsaný. Nese-li znaky jiného
 systému (Fanuc `O1234`, `#1=`, `M98 P`, `G71 P… Q…`; Sinumerik `R1=`, `CYCLE95(`, `DIAMON`;
@@ -2951,9 +2955,16 @@ Heidenhain `BEGIN PGM`) a žádný znak nastaveného, čte se interpretem svého
 to oznámí. **Řídicí systém v aplikaci kvůli tomu nepřepínej** – přepnutí program převede na
 syntaxi nového systému. Program bez rozlišovacích znaků (i vygenerovaný SKICA) se čte podle nastavení.
 
+**Polotovar:** program ze stroje obvykle polotovar nedefinuje. **🎯 Auto-rozměr** (Editor → Polotovar →
+Válec) u programu z CAM Editoru dopočítá válec z **dráhy programu**, když v CAM není nakreslený
+obrys nebo k programu zjevně nepatří (řeže přes 1,5× dál nebo úplně mimo v Z): průměr podle
+nejvzdálenějšího pracovního pohybu + 1 mm, čelo podle nejvyššího, délka pod Z0 podle nejnižšího.
+Najíždění a odjezdy pracovním posuvem nad 2,5 mm/ot (`G1 F35`, `G1 F100 Z280`) se berou jako
+polohování a nepočítají se. Vygenerovaný program se počítá z obrysu jako dřív.
+
 Simulace čte příkazy takto:
 
-- `G75 …`, `G0 SUPA …`, `GO_HOME_Z1` / `GO_HOME_X1` – rychloposuv na **Bezpečnou polohu**
+- `G75 …`, `G0 SUPA …`, `G0 G53 X1050`, `GO_HOME_Z1` / `GO_HOME_X1` – rychloposuv na **Bezpečnou polohu**
   v uvedených osách (skutečný pevný bod / strojní souřadnice simulace nezná).
 - `L6("…")`, `L_TOOL_PRECALL`, `GETD`, `SETMS`, `STOPRE`, návěští
   (`CUT_MEM_10:`), `H_CUT_MEM(…)`, `NAME_…=…` – bez pohybu, přeskočí se.
@@ -3022,7 +3033,14 @@ Simulace čte příkazy takto:
   řízení dělá na konci G71, simulace vynechá. Starší jednoblokový zápis `G71 P Q U W D F`
   (D bez tečky = µm) taky projde.
 - **Dokončení `G70 P10 Q20`:** projede bloky obrysu (s jejich posuvem) a vrátí se do výchozího bodu.
-- `G73`, `G74`, `G75`, `G76` se nesimulují: řádky cyklu se v náhledu vynechají (žádné falešné
+- **Závit `G76` (dvoublokový zápis 0i):** `G76 P010060 Q100 R0.05` + `G76 X18 Z-20 R0 P1300 Q400 F2`.
+  `X` = průměr dna závitu, `Z` konec, `P` výška závitu a `Q` první přísuv v µm (poloměr), `F`
+  stoupání, `R` kužel (rozdíl poloměrů začátek − konec). Přísuv n-tého průchodu `Q·√n` (aspoň
+  o `Q` z 1. bloku víc než minule) až na výšku − přídavek `R` z 1. bloku, pak `m` průchodů
+  (první dvě číslice `P` z 1. bloku) na plnou hloubku. Každý průchod: rychloposuv do hloubky,
+  závit do `Z`, rychloposuv zpět do výchozího bodu. Vnější/vnitřní podle polohy nástroje vůči
+  dnu. Sražení na konci závitu (`r` v `P`) se nekreslí. Bez 1. bloku: jeden dokončovací průchod.
+- `G73`, `G74`, `G75` se nesimulují: řádky cyklu se v náhledu vynechají (žádné falešné
   pohyby z `U`/`W`/`X`/`Z`) a ⚠ varování to řekne. Dřív se `U`/`W` z řádků cyklů četly jako pohyb.
 
 **Heidenhain Klartext (TNC 640)** – program v Klartextu (`0 BEGIN PGM …`, `7 L X+50 Z-5 FMAX`)

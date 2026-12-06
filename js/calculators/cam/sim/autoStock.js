@@ -1,9 +1,11 @@
-// Polotovar z kontury v CAM simulátoru: „🎯 Auto-rozměr" válce a výchozí
+// Polotovar z kontury (nebo z dráhy programu) v CAM simulátoru: „🎯 Auto-rozměr" válce a výchozí
 // obrys „Vlastní tvar". Vyňato z camSimulator.js (blok „auto stock",
 // docs/plan-rozdeleni-cam-simulatoru.md) — stav simulátoru `S` a jeho akce
 // se předávají parametrem.
 import { getArcParams } from '../camMath.js';
 import { resolvePointsToAbsolute } from '../contourBuild.js';
+import { toolpathExtent, contourFitsPath, stockFromExtent } from './stockFromPath.js';
+import { showToast } from '../../../state.js';
 
 /**
  * 🎯 Auto-rozměr: průměr, délka a čelo válcového polotovaru tak, aby obalil
@@ -16,8 +18,33 @@ import { resolvePointsToAbsolute } from '../contourBuild.js';
  */
 export function handleAutoStock({ S, fullUpdate, fitView }) {
   const absPts = resolvePointsToAbsolute(S.contourPoints);
-  if (absPts.length === 0) return;
   const prms = S.params;
+  // Program z editoru (ze stroje) nebo žádný obrys → případně válec z dráhy programu
+  // (cam/sim/stockFromPath.js). Vygenerovaný program se počítá z obrysu jako dřív.
+  const ext = absPts.length === 0 || S.gcodeDirty ? toolpathExtent(S.manualGCode, prms) : null;
+  if (absPts.length === 0 && !ext) return;
+  if (ext && (absPts.length === 0 || !contourFitsPath(contourStockExtent(absPts, prms), ext))) {
+    Object.assign(S.params, stockFromExtent(ext), { stockMode: 'cylinder' });
+    showToast(`🎯 Polotovar z dráhy programu: ⌀${S.params.stockDiameter}, čelo Z${S.params.stockFace}`
+      + (absPts.length ? ' (nakreslený obrys k programu nepatří)' : ''));
+    fullUpdate();
+    fitView();
+    return;
+  }
+  const c = contourStockExtent(absPts, prms);
+  // stockDiameter is always diameter
+  S.params.stockDiameter = Math.ceil(c.maxR * 2);
+  S.params.stockLength = Math.ceil(-c.minZ);
+  S.params.stockFace = c.maxZ;
+  fullUpdate();
+  fitView();
+}
+
+/**
+ * Válec z obrysu (i vrcholy oblouků) s přídavkem `stockMargin`: poloměr, spodek
+ * (−délka) a čelo – před zaokrouhlením délky a průměru, čelo už zaokrouhlené.
+ */
+function contourStockExtent(absPts, prms) {
   let minZ = Infinity, maxZ = -Infinity, maxR = 0;
   // Convert to radius for consistent comparison
   absPts.forEach(p => {
@@ -42,12 +69,7 @@ export function handleAutoStock({ S, fullUpdate, fitView }) {
     }
   }
   const margin = parseFloat(prms.stockMargin) || 5;
-  // stockDiameter is always diameter
-  S.params.stockDiameter = Math.ceil((maxR + margin) * 2);
-  S.params.stockLength = Math.ceil(Math.abs(minZ) + margin);
-  S.params.stockFace = Math.ceil(maxZ) + 2;
-  fullUpdate();
-  fitView();
+  return { maxR: maxR + margin, minZ: -(Math.abs(minZ) + margin), maxZ: Math.ceil(maxZ) + 2 };
 }
 
 /** Výchozí obrys „Vlastní tvar": 5 mm kolem koncových bodů kontury → `S.stockPoints`. */

@@ -122,7 +122,9 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
     // `G75 X1=0` = na X1, SUPA bral strojní souřadnice jako obrobku.
     const home = new Set();
     clean = clean.replace(/\bGO_HOME_([XZ])\d*\b/g, (m, ax) => { home.add(ax); return ' '; });
-    if (/\b(G75|SUPA)\b/.test(clean)) {
+    // `G53 X1050` (Sinumerik i Fanuc) = strojní souřadnice v tomto bloku – dřív jel na
+    // X1050 v obrobku; samotné `G53` (volba v hlavičce) bez osy zůstává bez pohybu.
+    if (/\b(G75|SUPA)\b/.test(clean) || (/\bG53\b/.test(clean) && /\b[XZ][-+]?\d*\.?\d/.test(clean))) {
       for (const m of clean.matchAll(/\b([XZ])\d*\s*=?\s*[-+]?\d*\.?\d+/g)) home.add(m[1]);
       clean = '';
     }

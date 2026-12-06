@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1034';
+const CACHE_NAME = 'skica-v1037';
 const ASSETS = [
   './',
   './index.html',
@@ -234,6 +234,7 @@ const ASSETS = [
   './js/calculators/cam/sim/sendToCanvas.js',
   './js/calculators/cam/sim/singleBlock.js',
   './js/calculators/cam/sim/snap.js',
+  './js/calculators/cam/sim/stockFromPath.js',
   './js/calculators/cam/sim/tangentLineModal.js',
   './js/calculators/cam/sim/threadPicker.js',
   './js/calculators/cam/sim/toolFiles.js',
@@ -313,6 +314,7 @@ const ASSETS = [
   './js/calculators/gcodeEditorHeader.js',
   './js/calculators/gcodeEditorParser.js',
   './js/calculators/gcodeEditorShared.js',
+  './js/calculators/gcodeFileCheck.js',
   './js/calculators/heidenhainAlarms.js',
   './js/calculators/heidenhainHub.js',
   './js/calculators/heidenhainRefCycles.js',

@@ -26,7 +26,7 @@ import { createArcModal } from './cncArcModal.js';
 import { resolveExpressions } from './cncExpr.js';
 import { createCanvasPicker } from '../dialogs/canvasPick.js';
 import { mergePrograms, renumberLines } from './cam/gcodeMerge.js';
-import { autoCompleteMotionG, wireAngleCompass, G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths as convertCorners, defaultHeaderConfig, esc, extractGCodeFromFile, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, wireTapBelow, wireCommentTools, MARKER_RE, commentClass, numpadOn, wireNumpadToggle, wireCurrentLine, numpadResult, wireNumpadCalc, wireNoKeyboard, openCaret, sameCode, autoRedrawOn, wireAutoRedraw, ensureCaretVisible } from './gcodeEditorShared.js';
+import { autoCompleteMotionG, wireAngleCompass, G_CODES, M_CODES, TOKEN_RE, convertCornersToPaths as convertCorners, defaultHeaderConfig, esc, extractGCodeFromFile, binaryFileError, programsFromFile, getChamferPrefix, getControlSystem, getRoundPrefix, storageLoad, storageSave, spacedPrefix, wireTapBelow, wireCommentTools, MARKER_RE, commentClass, numpadOn, wireNumpadToggle, wireCurrentLine, numpadResult, wireNumpadCalc, wireNoKeyboard, openCaret, sameCode, autoRedrawOn, wireAutoRedraw, ensureCaretVisible } from './gcodeEditorShared.js';
 import { shownIntersections } from '../geometry/shownIntersections.js';
 import { writeClipboard } from '../clipboard.js';
 
@@ -369,9 +369,9 @@ export function openCncEditor(initialCode, { drawOnClose = false, baseline = nul
     files.forEach((f, i) => {
       const reader = new FileReader();
       reader.onload = () => {
-        results[i] = { name: f.name, code: extractGCodeFromFile(f.name, reader.result) };
+        const bin = binaryFileError(f.name, reader.result); if (bin) showToast(bin); results[i] = bin ? null : { name: f.name, code: extractGCodeFromFile(f.name, reader.result) };
         if (--pending === 0) {
-          mergeQueue.push(...results);
+          mergeQueue.push(...results.filter(Boolean));
           renderMergeList();
           persistMerge();
         }
@@ -713,32 +713,28 @@ export function openCncEditor(initialCode, { drawOnClose = false, baseline = nul
   }
 
   // ── Import / Export ────────────────────────────────────────
+  // Víc souborů najednou (MPF + jeho SPF), HTML přehled programů, balíček i obyčejný
+  // program – rozdělení obsahu na programy je v gcodeFileCheck.js (programsFromFile).
   function handleImport(ev) {
-    const f = ev.target.files[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = reader.result;
-      const sections = text.split(/^={5,}$/m);
-      let count = 0, cName = '', cCode = '';
-      for (const sec of sections) {
-        const t = sec.trim();
-        if (!t) continue;
-        const hm = t.match(/(?:HLAVNÍ PROGRAM|PODPROGRAM)[^:]*:\s*(\S+)/i);
-        if (hm) {
-          if (cName && cCode) { programs[cName] = cCode.trim(); count++; }
-          cName = hm[1].trim(); cCode = '';
-        } else { cCode += t + '\n'; }
-      }
-      if (cName && cCode) { programs[cName] = cCode.trim(); count++; }
-      if (!count && text.trim()) {
-        const nm = f.name || 'IMPORT.MPF';
-        programs[nm] = text; count = 1; cName = nm;
-      }
-      if (count) { displayFile(cName || Object.keys(programs)[0]); persist(); }
-      fileInput.value = '';
-    };
-    reader.readAsText(f);
+    const files = [...ev.target.files];
+    fileInput.value = '';
+    if (!files.length) return;
+    let pending = files.length, show = '';
+    const done = () => { if (--pending === 0 && show) { displayFile(show); persist(); } };
+    files.forEach((f) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const r = programsFromFile(f.name, String(reader.result));
+        if (r.error) showToast(r.error);
+        else {
+          Object.assign(programs, r.programs);
+          if (!show || (/\.MPF$/i.test(r.first) && !/\.MPF$/i.test(show))) show = r.first;   // hlavní program napřed
+        }
+        done();
+      };
+      reader.onerror = () => { showToast('Soubor ' + f.name + ' se nepodařilo načíst'); done(); };
+      reader.readAsText(f);
+    });
   }
 
   function handleExport() {
