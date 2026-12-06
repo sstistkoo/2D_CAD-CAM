@@ -11,6 +11,7 @@ import { calculateAllIntersections } from '../geometry.js';
 import { bulgeToArc, exportFileName, expandPolylineObjects } from '../utils.js';
 import { parseDXF, exportDXF, exportDXFMaker } from '../dxf.js';
 import { parseSVGPath } from './svgPath.js';
+import { parseSVGDocument } from './svgImport.js';
 import { loadFont, isVectorTextAvailable } from '../lib/fontLoader.js';
 import { autoCenterView } from '../canvas.js';
 import { bridge } from '../bridge.js';
@@ -362,79 +363,12 @@ export function importSVGFile() {
 }
 
 export function parseSVGToObjects(svgText) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(svgText, 'image/svg+xml');
-  const objs = [];
   const typeNames = { line: 'Úsečka', circle: 'Kružnice', arc: 'Oblouk', rect: 'Obdélník', polyline: 'Kontura' };
-
-  function addObj(obj) {
+  return parseSVGDocument(svgText, (obj) => {
     obj.id = state.nextId++;
     obj.layer = state.activeLayer;
     obj.name = `${typeNames[obj.type] || obj.type} ${obj.id}`;
-    objs.push(obj);
-  }
-
-  /** Číselný atribut i s jednotkou („10mm", „5px"); chybějící/neplatný = 0. */
-  const svgNum = (el, name) => {
-    const v = parseFloat(el.getAttribute(name));
-    return Number.isFinite(v) ? v : 0;
-  };
-
-  function processElement(el) {
-    const tag = (el.tagName || '').toLowerCase().replace(/^svg:/, '');
-    switch (tag) {
-      case 'line': {
-        const x1 = svgNum(el, 'x1');
-        const y1 = -(svgNum(el, 'y1'));
-        const x2 = svgNum(el, 'x2');
-        const y2 = -(svgNum(el, 'y2'));
-        if (Math.hypot(x2 - x1, y2 - y1) > 1e-6) addObj({ type: 'line', x1, y1, x2, y2 });
-        break;
-      }
-      case 'circle': {
-        const cx = svgNum(el, 'cx');
-        const cy = -(svgNum(el, 'cy'));
-        const r = svgNum(el, 'r');
-        if (r > 0) addObj({ type: 'circle', cx, cy, r });
-        break;
-      }
-      case 'rect': {
-        const x = svgNum(el, 'x');
-        const y = svgNum(el, 'y');
-        const w = svgNum(el, 'width');
-        const h = svgNum(el, 'height');
-        if (w > 0 && h > 0) addObj({ type: 'rect', x1: x, y1: -(y + h), x2: x + w, y2: -y });
-        break;
-      }
-      case 'polyline':
-      case 'polygon': {
-        const pts = parseSVGPointsList(el.getAttribute('points') || '');
-        if (pts.length >= 2) {
-          const vertices = pts.map(p => ({ x: p.x, y: -p.y }));
-          const closed = tag === 'polygon';
-          addObj({ type: 'polyline', vertices, bulges: new Array(closed ? vertices.length : vertices.length - 1).fill(0), closed });
-        }
-        break;
-      }
-      case 'path':
-        parseSVGPath(el.getAttribute('d') || '').forEach(o => addObj(o));
-        break;
-      case 'g':
-      case 'svg':
-        for (const child of el.children) processElement(child);
-        break;
-    }
-  }
-
-  processElement(doc.documentElement);
-  return objs;
-}
-
-function parseSVGPointsList(str) {
-  const nums = str.trim().split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
-  const pts = [];
-  for (let i = 0; i + 1 < nums.length; i += 2) pts.push({ x: nums[i], y: nums[i + 1] });
-  return pts;
+  });
 }
 
 // Parser atributu d (<path>) žije v storage/svgPath.js; export kvůli testům.

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Import SVG: transformace, elipsy a eliptické oblouky** (kontrola kódu, uživatel 6. 12. 2026). Atribut `transform` (`matrix`, `translate`, `scale`, `rotate` i se středem, `skewX/Y`, vnořený přes `<g>`) se dřív tiše ignoroval, takže vrstvy z Inkscape ležely jinde. Teď se uplatní. Podobnost zachová oblouky a kružnice (u zrcadla se otočí směr a znaménko bulges), nerovnoměrné měřítko nebo zkosení je převede na konturu. `<ellipse>` se dřív vynechala, teď je z ní kontura (kružnice při rx = ry). Oblouk `A` s rx ≠ ry se kreslil jako kruhový o poloměru rx, teď jde po elipse. Kontura z Bézierovy křivky měla o jednu hodnotu bulges víc. Import SVG se přesunul z `fileIO.js` do nového `storage/svgImport.js`. Test `svg-import-transform`.
 - **CAM Simulátor: „⛓ Spojit“ spojí části rovnou** (uživatel 6. 12. 2026). Dřív jen naplnil frontu SPOJ G-KÓD a v editoru bylo třeba ještě kliknout „🔗 Spojit do jednoho“ (případně odpovědět na dotaz o přepsání CAM_PROGRAM.MPF). Teď editor po otevření spojí frontu sám do `SPOJENY_CASTI.MPF` a zobrazí ho; opakované spojení týž soubor přepíše. `openCamEditor(code, line, { autoMerge: true })`.
 
 ### Added

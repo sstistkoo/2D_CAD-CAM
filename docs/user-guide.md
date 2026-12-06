@@ -2864,6 +2864,15 @@ model a poskytovatel zůstanou.
 - **SVG** je vektorové v mm (geometrie 1:1); kóty jsou ve skupině `kóty`, popisky
   jako text (písmo Consolas, náhradní monospace).
 
+### Import SVG
+- ☰ → **🖼 Načíst SVG soubor** – načte úsečky, kružnice, elipsy, obdélníky,
+  lomené čáry a cesty (`<path>`: úsečky, oblouky, Bézierovy křivky jako kontura).
+- Uplatní se atribut `transform` (posun, otočení, měřítko, zrcadlo, zkosení,
+  i vnořený ve skupinách `<g>`). Posun, otočení a stejné měřítko zachovají
+  oblouky a kružnice. Nerovnoměrné měřítko nebo zkosení je převede na konturu
+  z úseček, stejně jako elipsu a eliptický oblouk.
+- Osa Y se obrací (SVG má Y dolů). `viewBox` se neuplatňuje.
+
 ### Souborové typy
 | Přípona | Obsah |
 |---------|-------|

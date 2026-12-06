@@ -10,6 +10,8 @@
 //  • Bézierovy křivky C/S/Q/T se přeskočily BEZ posunu aktuálního bodu, takže
 //    všechny další úsečky začínaly jinde. Teď se rozloží na úsečky (kontura);
 //  • oblouk `A` s rx = 0 je podle SVG úsečka — dřív v obrysu zůstala díra.
+// 6. 12. 2026: `A` s rx ≠ ry (i natočený) = eliptický oblouk → kontura;
+//  Bézierova kontura má n − 1 hodnot bulges (dřív n).
 
 /** Počet úseček na jednu Bézierovu křivku. */
 const BEZIER_STEPS = 16;
@@ -49,7 +51,40 @@ function bezierPolyline(p0, ctrl, p3) {
     }
     vertices.push({ x, y: -y });
   }
-  return { type: 'polyline', vertices, bulges: new Array(vertices.length).fill(0), closed: false };
+  return { type: 'polyline', vertices, bulges: new Array(vertices.length - 1).fill(0), closed: false };
+}
+
+/**
+ * Eliptický oblouk SVG (rx ≠ ry) → otevřená kontura ve světě
+ * (SVG 1.1, F.6.5: převod koncových bodů na střed). null = úsečka.
+ */
+function ellipticArcPolyline(x1, y1, rx, ry, phiDeg, fa, fs, x2, y2) {
+  const phi = phiDeg * Math.PI / 180, cp = Math.cos(phi), sp = Math.sin(phi);
+  const dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
+  const x1p = cp * dx + sp * dy, y1p = -sp * dx + cp * dy;
+  const lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+  if (lam > 1) { const k = Math.sqrt(lam); rx *= k; ry *= k; }
+  const num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+  if (den < 1e-18) return null;
+  const co = (fa !== fs ? 1 : -1) * Math.sqrt(Math.max(0, num / den));
+  const cxp = co * rx * y1p / ry, cyp = -co * ry * x1p / rx;
+  const cx = cp * cxp - sp * cyp + (x1 + x2) / 2;
+  const cy = sp * cxp + cp * cyp + (y1 + y2) / 2;
+  const ang = (ux, uy) => Math.atan2(uy, ux);
+  const t1 = ang((x1p - cxp) / rx, (y1p - cyp) / ry);
+  let dt = ang((-x1p - cxp) / rx, (-y1p - cyp) / ry) - t1;
+  if (fs && dt < 0) dt += 2 * Math.PI;
+  if (!fs && dt > 0) dt -= 2 * Math.PI;
+  const n = Math.max(2, Math.ceil(Math.abs(dt) / (2 * Math.PI) * 4 * BEZIER_STEPS));
+  const vertices = [];
+  for (let k = 0; k <= n; k++) {
+    const t = t1 + dt * k / n, ex = rx * Math.cos(t), ey = ry * Math.sin(t);
+    vertices.push({ x: cx + cp * ex - sp * ey, y: -(cy + sp * ex + cp * ey) });
+  }
+  vertices[0] = { x: x1, y: -y1 };
+  vertices[n] = { x: x2, y: -y2 };
+  return { type: 'polyline', vertices, bulges: new Array(n).fill(0), closed: false };
 }
 
 export function parseSVGPath(d) {
@@ -126,11 +161,17 @@ export function parseSVGPath(d) {
         break;
       }
       case 'A': {
-        const rx = Math.abs(num());
-        num(); num(); // ry, x-rotation (ignored — assume circular)
+        const rx = Math.abs(num()), ry = Math.abs(num()), rot = num();
         const la = Math.round(num()), sw = Math.round(num());
         const nx = ax(num()), ny = ay(num());
-        const arc = svgArcToCenter(px, py, rx, la, sw, nx, ny);
+        // rx ≠ ry = elipsa (dřív se brala jako kružnice o poloměru rx).
+        if (rx > 0 && ry > 0 && Math.abs(rx - ry) > 1e-9 * Math.max(rx, ry)) {
+          const pl = ellipticArcPolyline(px, py, rx, ry, rot || 0, la, sw, nx, ny);
+          if (pl) result.push(pl); else pushLine(nx, ny);
+          px = nx; py = ny;
+          break;
+        }
+        const arc = ry > 0 ? svgArcToCenter(px, py, rx, la, sw, nx, ny) : null;
         if (arc) {
           // Y-flip: world_y = -SVG_y → world angles negated, world center cy = -arc.cy
           result.push({

@@ -24,7 +24,7 @@ const BUDGET = {
   'calculators/cncEditor.js': 1755,   // 13. 11.: přepínače lišty → cncQuickKeys.js, hledání → cncSearch.js; 10. 11.: G90↔G91, hlavička, parser, HTML → gcodeCoordConvert/gcodeEditorHeader/gcodeEditorParser/cncEditorHtml (dřív 2628)
   'geometry.js': 74,   // rozcestník (rozděleno 16. 10. do js/geometry/) — kód sem nepřidávat
   'calculators/vkContour.js': 2336,
-  'storage/fileIO.js': 1811,
+  'storage/fileIO.js': 1680,   // 6. 12.: import SVG → storage/svgImport.js
   'calculators/camEditor.js': 1168,   // 10. 11.: G90↔G91, hlavička, parser → gcodeCoordConvert/gcodeEditorHeader/gcodeEditorParser (dřív 1595)
   'events.js': 1762,
   'calculators/cam/gcodeEmit.js': 1280,

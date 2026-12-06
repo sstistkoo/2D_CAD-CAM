@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1042';
+const CACHE_NAME = 'skica-v1043';
 const ASSETS = [
   './',
   './index.html',
@@ -527,6 +527,7 @@ const ASSETS = [
   './js/storage/settingsStore.js',
   './js/storage/svgCanvasContext.js',
   './js/storage/svgFills.js',
+  './js/storage/svgImport.js',
   './js/storage/svgPath.js',
   './js/toolbarCollapse.js',
   './js/toolLibrary.js',
