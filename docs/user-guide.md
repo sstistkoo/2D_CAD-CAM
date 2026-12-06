@@ -2941,7 +2941,17 @@ model a poskytovatel zůstanou.
 ### Program ze stroje v simulaci
 
 Program nahraný ze stroje (Sinumerik 840D) může obsahovat příkazy a cykly výrobce stroje.
-Simulace je čte takto:
+
+**Otevření souboru:** CAM Editor i CNC Editor (📂) otevřou soubor s libovolnou příponou –
+`.mpf`, `.spf`, `.txt`, Fanuc `.nc` / `.tap` / bez přípony (`O1234`), Heidenhain `.h`, projekt `.camprog`.
+
+**Dialekt programu:** simulace pozná, pro které řízení je program napsaný. Nese-li znaky jiného
+systému (Fanuc `O1234`, `#1=`, `M98 P`, `G71 P… Q…`; Sinumerik `R1=`, `CYCLE95(`, `DIAMON`;
+Heidenhain `BEGIN PGM`) a žádný znak nastaveného, čte se interpretem svého dialektu a ⚠ varování
+to oznámí. **Řídicí systém v aplikaci kvůli tomu nepřepínej** – přepnutí program převede na
+syntaxi nového systému. Program bez rozlišovacích znaků (i vygenerovaný SKICA) se čte podle nastavení.
+
+Simulace čte příkazy takto:
 
 - `G75 …`, `G0 SUPA …`, `GO_HOME_Z1` / `GO_HOME_X1` – rychloposuv na **Bezpečnou polohu**
   v uvedených osách (skutečný pevný bod / strojní souřadnice simulace nezná).

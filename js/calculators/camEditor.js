@@ -249,8 +249,8 @@ function buildEditorHTML() {
     </div>
   </div>
 
-  <input type="file" data-el="fileInput" style="display:none" accept=".txt,.mpf,.spf">
-  <input type="file" data-el="mergeFileInput" style="display:none" accept=".txt,.mpf,.spf,.camprog" multiple>
+  <input type="file" data-el="fileInput" style="display:none">
+  <input type="file" data-el="mergeFileInput" style="display:none" multiple>
 </div>`;
 }
 
@@ -1047,10 +1047,12 @@ export function openCamEditor(initialCode, jumpLine) {
         case 'menuClose': $('menuModal').style.display = 'none'; break;
         case 'cam': {
           // Přenes upravenou dráhu zpět do CAM simulátoru (odkud se kód bral).
-          // Simulátor čte souřadnice absolutně, takže přírůstkový režim (G91)
-          // před odesláním přepočítáme zpět na G90.
-          // Simulátor G91 nečte – převést i G91 napsané ručně (tlačítko mohlo zůstat na G90).
-          if (coordMode === 'inc' || /(?<![A-Z_])G91(?!\d)/i.test(editor.value)) { editor.value = codeToAbsolute(editor.value); coordMode = 'abs'; onInput(); updateModeBtn(); }
+          // Přírůstkový POHLED editoru (přepínač G90/G91) se před odesláním vrátí
+          // na G90. G91 napsané v programu se NEpřevádí: simulace ho čte sama
+          // (od 5. 12. 2026, i v podprogramech a smyčkách). Lineární převod celého
+          // textu rozbil podprogram zápichu `L20 P3` s `G91 G1 Z-1.5` (3× stejné Z)
+          // a přepsal program v editoru (kontrola 6. 12. 2026).
+          if (coordMode === 'inc') { editor.value = codeToAbsolute(editor.value); coordMode = 'abs'; onInput(); updateModeBtn(); }
           // Nepřevedené sražení/zaoblení (CHF=/RND=…) by simulátor nerozpoznal –
           // automaticky ho převedeme na skutečnou dráhu (G1/G2/G3).
           const conv = convertCornersToPaths(editor.value);

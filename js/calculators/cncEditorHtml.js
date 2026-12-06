@@ -386,7 +386,7 @@ export function buildEditorHTML(drawMode = false) {
     </div>
   </div>
 
-  <input type="file" data-el="fileInput" style="display:none" accept=".txt,.mpf,.spf">
-  <input type="file" data-el="mergeFileInput" style="display:none" accept=".txt,.mpf,.spf,.camprog" multiple>
+  <input type="file" data-el="fileInput" style="display:none">
+  <input type="file" data-el="mergeFileInput" style="display:none" multiple>
 </div>`;
 }

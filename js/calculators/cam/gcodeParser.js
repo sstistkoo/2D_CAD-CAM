@@ -8,6 +8,7 @@ import { expandSinumerikAll } from './sinumerikCycles.js';
 import { expandFanucAll } from './fanucCycles.js';
 import { expandHeidenhain } from './heidenhainKlartext.js';
 import { expandDinPlus } from './dinPlusInterp.js';
+import { resolveDialect } from './ncDialect.js';
 
 const TWO_PI = 2 * Math.PI;
 
@@ -23,7 +24,9 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
   // Parametry, skoky, smyčky a podprogramy se nejdřív „projedou" jako na
   // řízení (cam/sinumerikInterp.js, cam/fanucMacro.js, Klartext TNC
   // cam/heidenhainKlartext.js) — dál se čte rozbalený lineární program.
-  const ctrl = prms.controlSystem;
+  // Program ze souboru může být v jiném dialektu, než je nastavený (cam/ncDialect.js)
+  const dialect = resolveDialect(code, prms.controlSystem);
+  const ctrl = dialect.ctrl;
   const subOpts = { resolveSub: opts.resolveSub ?? camEditorSubResolver() };
   const ex = (!ctrl || ctrl === 'sinumerik') ? expandSinumerikAll(code, subOpts, prms.mode === 'DIAMON' ? 0.5 : 1)
     : ctrl === 'fanuc' ? expandFanucAll(code, subOpts, prms.mode === 'DIAMON' ? 0.5 : 1)
@@ -253,8 +256,9 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
     // Řádky rozbaleného programu → řádky původního textu (zvýraznění v editoru).
     for (const pt of path) if (pt.originalLineIdx != null) pt.originalLineIdx = ex.map[pt.originalLineIdx];
     for (const u of unsimulated) u.line = ex.map[u.line];
-    if (ex.warnings.length) path.ncWarnings = ex.warnings;
   }
+  const ncWarnings = [...(dialect.note ? [{ line: -1, msg: dialect.note }] : []), ...(ex ? ex.warnings : [])];
+  if (ncWarnings.length) path.ncWarnings = ncWarnings;
   if (unsimulated.length) path.unsimulated = unsimulated;
   return path;
 }
