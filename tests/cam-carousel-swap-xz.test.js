@@ -11,6 +11,7 @@ import { runCamProg } from './helpers/camHeadless.mjs';
 import { swapGCodeText, swapsXZ, swapPointsIn, swapLimits, swapAxisWords } from '../js/calculators/cam/xzSwap.js';
 import { createXzSimView } from '../js/calculators/cam/sim/xzSim.js';
 import { validateToolpath } from '../js/calculators/cam/collisionValidator.js';
+import { leftoverRegions } from '../js/calculators/cam/sim/leftoverCheck.js';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'cam-cases', 'carousel-face-swap-xz.camprog');
 const load = () => JSON.parse(readFileSync(FIX, 'utf8'));
@@ -134,6 +135,17 @@ describe('karusel po X na dílu uživatele', () => {
     expect(v.removal(c).model.loops.length).toBeGreaterThan(0);
     const cg = v.contourGouge(c) || [];
     for (const l of cg) for (const p of l) expect(Math.abs(p.x - 150)).toBeLessThan(6);
+  });
+
+  it('kontrola zbytku proti výkresu (sim/leftoverCheck.js) ve skutečných osách: celý program ≈ nic, polovina programu = zbytek', () => {
+    const c = on.calcSim;
+    const at = (simProgress) => {
+      const rm = createXzSimView({ S: { params: on.params, simProgress }, toolMirrored: () => false }).removal(c);
+      return leftoverRegions(c.contourSegments, rm.model.loops, rm.baseLoop);
+    };
+    const full = at(1), half = at(0.5);
+    expect('loops' in full && 'loops' in half).toBe(true);
+    expect(half.area).toBeGreaterThan(Math.max(50, full.area * 5));
   });
 
   it('vypnuto: beze změny (žádné prohození)', () => {

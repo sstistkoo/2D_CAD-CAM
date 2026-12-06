@@ -54,17 +54,18 @@ export function leftoverRegions(contourSegments, stockLoops, baseLoop) {
 }
 
 /**
- * @param {{ S: any, getRemovalModel: (calc: any) => any, xzSim: { active: (calc: any) => boolean },
- *           boreSimFor: (calc: any) => any }} ctx
+ * @param {{ S: any, getRemovalModel: (calc: any) => any, boreSimFor: (calc: any) => any }} ctx
  */
-export function createLeftoverView({ S, getRemovalModel, xzSim, boreSimFor }) {
+export function createLeftoverView({ S, getRemovalModel, boreSimFor }) {
   /** @type {{ calc: any, res: any }} */
   let cache = { calc: null, res: null };
   /** Zbytek po celém programu (jen na konci simulace), jinak null. */
   function getLeftover(calc) {
     if (!S.gcodeDirty || !calc || S.simProgress < 1 - 1e-9) return null;
     if (!calc.contourSegments || !calc.contourSegments.length) return null;
-    if (radialFlip(S.params) || xzSim.active(calc) || boreSimFor(calc)) return null;
+    // Karusel po X: getRemovalModel vrací úběr už ve skutečných osách (xzSim.removal),
+    // calc.contourSegments taky → stejný výpočet jako u soustruhu.
+    if (radialFlip(S.params) || boreSimFor(calc)) return null;
     if (cache.calc === calc) return cache.res;
     const rm = getRemovalModel(calc);
     if (!rm || !rm.model) return null;

@@ -1550,7 +1550,7 @@ export function openCamSimulator(initialContour, initialGCode) {
 
   // ── Kolize držáku s materiálem (oranžové varování) ── → cam/sim/collisionWarnings.js
   const { getHolderGouge } = createHolderGougeView({ S, boreSimFor, inPreDrill, borePhases, boreLocalIdx, toolMirrored, xzSim });
-  const { getLeftover } = createLeftoverView({ S, getRemovalModel, xzSim, boreSimFor });   // program ze stroje × výkres (zbytek)
+  const { getLeftover } = createLeftoverView({ S, getRemovalModel, boreSimFor });   // program ze stroje × výkres (zbytek)
 
   // ── Zajetí do HOTOVÉ KONTURY (červené varování) ────────────────
   // Simulace ubrala materiál i tam, kde má stát hotový díl. Do 1. 9. 2026 to

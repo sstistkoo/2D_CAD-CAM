@@ -2972,7 +2972,8 @@ ručně upravený), simulace na konci programu ukáže **žlutě materiál, kter
 (kam program nedojel), a hláškou řekne počet míst a tloušťku. Zbytek tenčí než 0,1 mm (stopa
 rádiusu destičky) a materiál pod spodkem výkresu (upnutí, upíchnutí) se nehlásí. Když program
 z dílu skoro nic neubral, výkres k němu zřejmě nepatří a zbytek se nehlásí. Zajetí **do** dílu
-hlídá simulace červeně jako dřív. Kontrola potřebuje zapnutý úběr ⛏.
+hlídá simulace červeně jako dřív. Kontrola potřebuje zapnutý úběr ⛏. Platí i pro karusel
+po X; nedělá se při vyvrtávání a zapichování v díře.
 
 **Porovnat programy** (CAM Editor i CNC Editor, sekce **Spoj G-kód → ⇄ Porovnat programy**):
 aktuální program proti jinému načtenému programu nebo souboru (📂 – i HTML přehled, vezme se
