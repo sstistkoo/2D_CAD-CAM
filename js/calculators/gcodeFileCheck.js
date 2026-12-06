@@ -58,7 +58,7 @@ export function programsFromFile(name, text) {
   /** @type {Record<string, string>} */
   const programs = {};
   let cName = '', cCode = '';
-  for (const sec of text.split(/^={5,}$/m)) {
+  for (const sec of text.split(/^={5,}\r?$/m)) {
     const t = sec.trim();
     if (!t) continue;
     const hm = t.match(/(?:HLAVNÍ PROGRAM|PODPROGRAM)[^:]*:\s*(\S+)/i);

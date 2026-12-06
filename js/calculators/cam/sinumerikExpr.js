@@ -24,7 +24,7 @@ const FN1 = {
   ABS: Math.abs,
   POT: (v) => v * v,
   TRUNC: Math.trunc,
-  ROUND: Math.round,
+  ROUND: (v) => Math.sign(v) * Math.round(Math.abs(v)),   // půlka od nuly: ROUND(-2.5) = -3
   ROUNDUP: Math.ceil,
   LN: Math.log,
   EXP: Math.exp,

@@ -41,9 +41,13 @@ const MARKS = {
 
 const LABEL = { sinumerik: 'Sinumerik', fanuc: 'Fanuc', heidenhain: 'Heidenhain' };
 
-/** Text bez komentářů (Fanuc `( )`, Sinumerik/Heidenhain `;`) – aby znaky z poznámek neplatily. */
+/**
+ * Text bez komentářů (Fanuc `( )`, Sinumerik/Heidenhain `;`) – aby znaky z poznámek neplatily.
+ * Závorka hned za jménem je volání (`CYCLE95(`, `AC(`, `SIN(`), ne komentář – dřív se mazala
+ * a znaky Sinumeriku `CYCLE…(` a `X=AC(` nikdy neplatily.
+ */
 function stripComments(code) {
-  return code.split('\n').map((l) => l.replace(/\([^)]*\)?/g, ' ').replace(/;.*$/, '')).join('\n').toUpperCase();
+  return code.split('\n').map((l) => l.replace(/;.*$/, '').replace(/(^|[^A-Za-z0-9_])\([^)]*\)?/g, '$1 ')).join('\n').toUpperCase();
 }
 
 /** Počet znaků jednotlivých dialektů v programu. */

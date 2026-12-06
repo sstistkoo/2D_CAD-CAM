@@ -59,7 +59,14 @@ describe('interpret Fanucu', () => {
   it('G65 K je argument #6, ne počet opakování; jméno <…> neobsahuje L ani argumenty', () => {
     expect(code(ex(['G65 P9000 K5 L2', 'M30', 'O9000', 'G1 Z-#6', 'M99']))).toEqual(['G1 Z-5', 'G1 Z-5', 'M30']);
     expect(code(ex(['M98 P<OBL3>', 'M30', '<OBL3>', 'G1 Z-1', 'M99']))).toEqual(['G1 Z-1', 'M30']);
-    expect(code(ex(['G65 <A1> B2', 'M30', '<A1>', 'G1 X#1 Z#2', 'M99']))).toEqual(['G1 X0 Z2', 'M30']);
+    // #1 prázdná (A nepředán) → Fanuc adresu X vynechá (dřív X0)
+    expect(code(ex(['G65 <A1> B2', 'M30', '<A1>', 'G1 X#1 Z#2', 'M99']))).toEqual(['G1  Z2', 'M30']);
+  });
+
+  it('kontrola 6. 12.: M98/M99 za pohybem na řádku, prázdná proměnná vynechá adresu', () => {
+    expect(code(ex(['G0 X10 M98 P1000', 'M30', 'O1000', 'G1 Z-5', 'M99']))).toEqual(['G0X10', 'G1 Z-5', 'M30']);
+    expect(code(ex(['M98 P1000', 'M30', 'O1000', 'G0 X100 M99', 'G1 Z-9', 'M99']))).toEqual(['G0X100', 'M30']);
+    expect(code(ex(['#2=5', 'G0 X#1 Z#2', 'M30']))).toEqual(['G0  Z5', 'M30']);
   });
 
   it('M99 P = návrat na blok volajícího', () => {

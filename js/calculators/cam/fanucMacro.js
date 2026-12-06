@@ -172,7 +172,8 @@ export function expandFanuc(code, opts = {}) {
             const [txt, e] = valueAt(c, j);
             const v = ev(txt, i);
             if (Number.isFinite(v)) { res += ch + fmt(v); k = e; changed = true; continue; }
-            if (v === null) { res += ch + '0'; k = e; changed = true; continue; }
+            // Prázdná proměnná: Fanuc adresu vynechá (G90 X#1 = G90), NE X0.
+            if (v === null) { k = e; changed = true; continue; }
           }
         }
         res += ch; k++;
@@ -237,7 +238,8 @@ export function expandFanuc(code, opts = {}) {
       if (/^G6[67]/.test(cs)) { warn(origOf(i), 'Modální makro G66/G67 simulace neumí.'); continue; }
 
       // Volání podprogramu / makra (pohyb na stejném řádku jede napřed).
-      if ((m = /(?:^|[^\d])(M98|G65)(?!\d)/.exec(cs))) {
+      // `cs` je bez mezer: před M98 smí být číslice (G0X10M98P1000).
+      if ((m = /(M98|G65)(?!\d)/.exec(cs.replace(/<[^>]*>/g, '')))) {
         const isMacro = m[1] === 'G65';
         const pm = /P(<[^>]+>|\d+|#\d+|\[[^\]]*\])/.exec(cs) || /<([^>]+)>/.exec(cs);
         // Počet opakování: G65 jen L (K je argument #6), M98 L nebo K; jméno <…> se neprohledává
@@ -272,14 +274,14 @@ export function expandFanuc(code, opts = {}) {
         if (t >= 0) pc = t;
         continue;
       }
-      if (/(?:^|[^\d])M99(?!\d)/.test(cs)) {
+      if (/M99(?!\d)/.test(cs.replace(/<[^>]*>/g, ''))) {
         const rest = cs.replace(/M99(P\d+)?/, '');
         if (/[XZUW]/.test(rest)) emit(subst(rest, i) ?? rest, i);
         if (isMain) { halted = true; return undefined; }   // M99 v hlavním = opakování programu → konec simulace
         const p = /M99P(\d+)/.exec(cs);
         return { ret: true, p: p ? parseInt(p[1], 10) : undefined };
       }
-      if (/(?:^|[^\d])M(30|0?2)(?!\d)/.test(cs)) {
+      if (/M(30|0?2)(?!\d)/.test(cs.replace(/<[^>]*>/g, ''))) {
         emit(raw, i);
         halted = true;
         if (isMain && fixed == null && src === main) endAt = i;
