@@ -1067,13 +1067,25 @@ async function check(file) {
     const overA = top !== null && ptA !== null ? top - ptA : 0;
     const over = top !== null && pt !== null ? top - pt : 0;
     const ptPL = ptA !== null && reachPL && Number.isFinite(reachPL[k]) ? Math.max(pt ?? ptA, reachPL[k] + 0.1) : pt;
+    let rN = -Infinity;
+    if (reachPL) for (const j of [k - 1, k + 1]) if (Number.isFinite(reachPL[j])) rN = Math.max(rN, reachPL[j]);
+    const nearPL = top !== null && ptA !== null && Number.isFinite(rN) && top - Math.max(ptPL ?? ptA, rN + 0.1) <= TOL_FLOOR;
     const overPL = top !== null && ptPL !== null ? top - ptPL : over;
     if (overA > TOL_FLOOR) {
-      if (!run) run = { z0: z, z1: z, max: over, maxPL: overPL, tLo: ptA, tHi: top, un: [] }; else { run.z1 = z; run.max = Math.max(run.max, over); run.maxPL = Math.max(run.maxPL, overPL); run.tLo = Math.min(run.tLo, ptA); run.tHi = Math.max(run.tHi, top); }
-      if (overPL > TOL_FLOOR) run.un.push(z);
+      if (!run) run = { z0: z, z1: z, max: over, maxPL: overPL, tLo: ptA, tHi: top, un: [], unNear: 0 }; else { run.z1 = z; run.max = Math.max(run.max, over); run.maxPL = Math.max(run.maxPL, overPL); run.tLo = Math.min(run.tLo, ptA); run.tHi = Math.max(run.tHi, top); }
+      if (overPL > TOL_FLOOR) { run.un.push(z); if (nearPL) run.unNear++; }
     } else if (run) { if (run.max > TOL_FLOOR) floors.push(run); run = null; }
   }
   if (run && run.max > TOL_FLOOR) floors.push(run);
+  // OSAMĚLÝ VZOREK U KRAJE HRANICE HRUBOVÁNÍ (audit 6. 12. 2026, počty se
+  // nemění; značí se až níž, jen zbytek bez jiné značky): dosah po hranici
+  // hrubování je v mřížce po 0,25 mm. Když hranice nevysvětlí jen JEDEN vzorek a vysvětlí ho sousední bod mřížky, je to kraj
+  // dosahu mezi body mřížky, ne chybějící vrstva — round-r10-left-full-steps
+  // Z −0,5 (vzorek přesně na svislé hraně čela, materiál nulové šířky),
+  // part-10 Z59,0 (0,22 mm u začátku hranice), carousel-sections3 r345,95
+  // (strmá stěna 1 : 9, svisle 0,19 mm = kolmo ~0,03 mm). Víc vzorků ne:
+  // u svislého schodu sousední bod leží na schodu nad ním a schoval by
+  // skutečný zbytek (schody čelní stěny, pásy držáku 1 mm).
   // TŘÍDĚNÍ 2 (audit 28. 11. 2026, počty se nemění): zbytek, který generátor
   // VĚDOMĚ nechal — varování nese zóny `zones: [{zLo, zHi, x}]`
   // (js/calculators/cam/ops/long/skipZones.js; držák, kapsa bez vjezdu).
@@ -1137,6 +1149,8 @@ async function check(file) {
           if (aIn !== null && aEnd <= 0.05 && aIn - aEnd >= 1 && f.max <= lim) f.axisCorner = true;
         }
       }
+      // Osamělý vzorek u kraje hranice hrubování (viz výš u `unNear`).
+      if (!hit && !f.faceStair && !f.axisCorner && f.un.length === 1 && f.unNear === 1) f.maxPL = TOL_FLOOR;
       continue;
     }
     // Mez čelistí / koníku (pravidlo 16, výjimka pravidla 3 `limitFirst`):
