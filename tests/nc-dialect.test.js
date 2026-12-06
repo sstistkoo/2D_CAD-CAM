@@ -43,6 +43,8 @@ describe('programy ze souboru (programsFromFile)', () => {
     const r = programsFromFile('cnc_report.html', html);
     expect(r.first).toBe('A.MPF');
     expect(r.programs).toEqual({ 'A.MPF': 'N10 L50\nIF R1<5 GOTOF X\nM30', 'L50.SPF': 'G0 X10\nM17' });
+    // Podprogramy v přehledu před hlavním programem → otevře se přesto hlavní
+    expect(programsFromFile('r.html', '<h3>L1.SPF</h3><pre>M17</pre><h3>B.MPF</h3><pre>L1\nM30</pre>').first).toBe('B.MPF');
   });
 
   it('balíček SKICA, obyčejný program a prázdný soubor', () => {

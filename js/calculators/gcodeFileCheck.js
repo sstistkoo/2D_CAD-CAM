@@ -53,7 +53,8 @@ export function programsFromFile(name, text) {
   const bin = binaryFileError(name, text);
   if (bin) return { error: bin };
   const html = programsFromHtmlReport(text);
-  if (html) return { programs: html, first: Object.keys(html)[0] };
+  // Hlavní program napřed, i když je v přehledu až za podprogramy
+  if (html) { const k = Object.keys(html); return { programs: html, first: k.find((n) => /\.MPF$/i.test(n)) ?? k[0] }; }
   /** @type {Record<string, string>} */
   const programs = {};
   let cName = '', cCode = '';
