@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **CAM Simulátor: „⛓ Spojit“ spojí části rovnou** (uživatel 6. 12. 2026). Dřív jen naplnil frontu SPOJ G-KÓD a v editoru bylo třeba ještě kliknout „🔗 Spojit do jednoho“ (případně odpovědět na dotaz o přepsání CAM_PROGRAM.MPF). Teď editor po otevření spojí frontu sám do `SPOJENY_CASTI.MPF` a zobrazí ho; opakované spojení týž soubor přepíše. `openCamEditor(code, line, { autoMerge: true })`.
+
 ### Added
 
 - **Simulace Fanucu: opakování tvaru G73, zápichy G74 a G75** (uživatel 6. 12. 2026). Nový `cam/fanucGrooveCycles.js` (volá `fanucCycles.js`): G73 projede obrys N…N `d`krát posunutý od Δi/Δk + přídavek po přídavek s návratem po každém průchodu; G74 záběry v Z po Q s odskokem `e` (vrtání s lomem třísky, s X víc čelních zápichů po P), G75 totéž v X (zápichy vedle sebe po Q), odjetí Δd na dně. Dvoublokový i starší jednoblokový zápis. `G75 X150` bez P/Q/F (pevný bod Sinumeriku) se jako cyklus nebere. Dřív jen varování a v náhledu nic. Test `fanuc-cycles`.

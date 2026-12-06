@@ -257,7 +257,8 @@ function buildEditorHTML() {
 // ══════════════════════════════════════════════════════════════
 // ██  MAIN EXPORT  ████████████████████████████████████████████
 // ══════════════════════════════════════════════════════════════
-export function openCamEditor(initialCode, jumpLine) {
+// opts.autoMerge → hned spojit frontu SPOJ G-KÓD do SPOJENY_CASTI.MPF (Simulátor „⛓ Spojit").
+export function openCamEditor(initialCode, jumpLine, opts = {}) {
   // ── State ──────────────────────────────────────────────────
   let programs   = {};
   let currentFile = '';
@@ -449,12 +450,12 @@ export function openCamEditor(initialCode, jumpLine) {
     mergeFileInput.value = '';
   }
 
-  function joinMergeQueue() {
+  function joinMergeQueue(fixedName) {
     if (mergeQueue.length < 2) return;
     const merged = mergePrograms(mergeQueue);
     let n = 1;
-    while (programs[`SPOJENY_${n}.MPF`]) n++;
-    const nm = `SPOJENY_${n}.MPF`;
+    while (!fixedName && programs[`SPOJENY_${n}.MPF`]) n++;
+    const nm = fixedName || `SPOJENY_${n}.MPF`;
     programs[nm] = merged;
     displayFile(nm);
     persist();
@@ -1146,6 +1147,8 @@ export function openCamEditor(initialCode, jumpLine) {
   // Je-li uživatel rozkoukaný v jiném souboru (např. po "Nový program"), editor
   // ho při návratu nepřepne pryč ani mu ten soubor nepřepíše.
   const onProgramFile = !programs['CAM_PROGRAM.MPF'] || currentFile === 'CAM_PROGRAM.MPF';
+  // Z Simulátoru „⛓ Spojit": bez dotazu na přepsání; opakované spojení přepíše týž soubor.
+  if (opts.autoMerge && mergeQueue.length >= 2) { renderMergeList(); joinMergeQueue('SPOJENY_CASTI.MPF'); return; }
   if (onProgramFile && initialCode && typeof initialCode === 'string' && initialCode.trim()) {
     const name = 'CAM_PROGRAM.MPF';
     if (!programs[name]) {

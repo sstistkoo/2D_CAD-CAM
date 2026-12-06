@@ -1405,8 +1405,8 @@ export function openCamSimulator(initialContour, initialGCode) {
     const merged = combinedProgram();
     if (!merged.trim()) { alert('Žádná část nemá vygenerované dráhy.'); return; }
     setEditorMergeQueue(partsAsMergeItems(S.opParts));
-    openCamEditor(merged, 0);
-    showToast('Části vloženy do fronty „SPOJ G-KÓD" v CAM Editoru', 4000);
+    openCamEditor(merged, 0, { autoMerge: true });
+    showToast('Části spojeny do SPOJENY_CASTI.MPF v CAM Editoru', 4000);
   }
 
   // ── Výpočetní jádro (calculate) a emise G-kódu jsou v modulech
@@ -2289,7 +2289,7 @@ export function openCamSimulator(initialContour, initialGCode) {
       <div class="cam-op-views">
         <button data-op-view="part" class="${allView ? '' : 'cam-sim-active'}" title="Editace aktivní části — na plátně jen její dráhy nad polotovarem obrobeným předchozími částmi">Část</button>
         <button data-op-view="all" class="${allView ? 'cam-sim-active' : ''}" title="Náhled celého složeného programu od původního polotovaru (G-kód jen ke čtení)">Celý program</button>
-        <button data-op-act="to-editor" title="Vložit všechny části do fronty „SPOJ G-KÓD" v CAM Editoru a otevřít spojený program (tam lze část upravit i vyhodit)">⛓ Spojit</button>
+        <button data-op-act="to-editor" title="Spojit všechny části do jednoho programu (SPOJENY_CASTI.MPF) a otevřít ho v CAM Editoru; části zůstanou i ve frontě „SPOJ G-KÓD&quot;">⛓ Spojit</button>
       </div>`;
   }
   // Vykreslí podkladové řádky pod textarea (1:1 se řádky G-kódu), aby šlo

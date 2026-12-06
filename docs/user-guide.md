@@ -1500,9 +1500,10 @@ Pod lištou tlačítek se objeví **lišta částí**:
 - **Část / Celý program** – přepínač náhledu. „Celý program" ukáže složený
   program všech operací od původního polotovaru (jen ke čtení) a odsimuluje
   ho celý; „Část" se vrátí k editaci aktivní operace.
-- **⛓ Spojit** – vloží všechny části do fronty **SPOJ G-KÓD** v CAM Editoru
-  a otevře tam spojený program (tam se dá část ještě upravit nebo z fronty
-  vyhodit).
+- **⛓ Spojit** – rovnou spojí všechny části do jednoho programu
+  **SPOJENY_CASTI.MPF** a otevře ho v CAM Editoru (opakované spojení soubor
+  přepíše). Části zůstanou i ve frontě **SPOJ G-KÓD**, takže lze část upravit
+  nebo vyhodit a spojit znovu přes „🔗 Spojit do jednoho“.
 - **Na mobilu** jsou místo chipů **rozbalovací pole** (výběr = přepnutí na
   část) a vedle něj **✎** (přejmenovat) a **✕** (smazat) aktivní části —
   celá lišta se vejde do jednoho řádku. Na výšku zabírá spodní panel
