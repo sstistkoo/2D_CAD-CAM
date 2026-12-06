@@ -336,7 +336,19 @@ export function reverseAirLayers({ passes, start = 0, raw, guided, stock, noseR,
   const reverseLayers = (allowFar) => {
   for (let i = start; i < passes.length; i++) {
     const p = passes[i];
-    if (!p || p.type !== 'long' || !Number.isFinite(p.x) || !(p.zStart > p.zEnd + 0.5)) continue;
+    if (!p || p.type !== 'long' || !Number.isFinite(p.x)) continue;
+    // Vrstva BEZ TĚLA ZA KONCEM DÍLU (uživatel 6. 12. 2026, round-r10-face-small-fillet
+    // s úzkým držákem): čára zanoření z rohu dílu sjede pod úhlem zanoření
+    // k ose a vrstvu celou „sní" rampa / nájezd po kontuře — hned za ní končí
+    // polotovar. Blok mezi čelem dílu a koncem odlitku (Z −5…0, až 20 mm)
+    // pak nevzal nikdo. Obrátí se taky (pravidlo 20: ze vzduchu ke stěně), ale
+    // jen za koncem dílu (vlevo od vrstvy už žádná kontura — v údolí mezi hrby
+    // by obrácení nic neubralo a vrstva ve wedge/left-10 jela 39 mm pod
+    // neubraným materiálem: tříska 10,4 mm při ap 8) a jen v prvním kole se
+    // stěnou do 2R + ap (vrstva nad dílem by ve druhém kole jela přes celý díl).
+    const bodyless = !allowFar && (p.ramp || p.contourLeadIn) && p.zStart > p.zEnd - 1e-6
+      && fR(p.zStart - 0.1) === -Infinity;
+    if (!(p.zStart > p.zEnd + 0.5) && !bodyless) continue;
     const X = p.x;
     // Za hrbolem: vpravo od začátku vrstvy stojí kontura (nebo čára zanoření) nad ní.
     const behindHump = fG(p.zStart + 0.3) > X + 0.05 || !!p.ramp || !!p.contourLeadIn;

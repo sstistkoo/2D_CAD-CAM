@@ -537,6 +537,16 @@ stěně vyjede o vrstvu nahoru.**
 - Kde podélné hrubování pod poslední obrácenou vrstvou žádnou vrstvu nemá
   (ořízla ji čára zanoření), přidají se další obrácené vrstvy po ap, dokud
   vpravo stojí materiál a vlevo je volno — až na úroveň polotovaru (S6).
+- **Za koncem dílu** (oprava 6. 12. 2026, round-r10-face-small-fillet
+  s úzkým držákem): za čelem dílu, které sjíždí k ose, zbývá blok odlitku
+  (Z −5…0). Vrstvy pod rohem dílu tam celé „snědla“ rampa po čáře zanoření,
+  takže neměly tělo a blok až 20 mm nevzal nikdo. I taková vrstva se obrátí
+  (ze vzduchu ke stěně čela) a doplní se až k ose. Jen tam, kde vlevo od
+  vrstvy už není kontura (v údolí mezi hrby by vrstva jela pod neubraným
+  materiálem). `ops/zigzagReverse.js`, test `tests/cam-zigzag-behind-part-end.test.js`.
+  Pojistka „vrstva pod hrubovacím offsetem = zajetí do kontury“
+  (`dropUnderOffset`, `ops/zigzagValley.js`) nezahodí vrstvu, která leží přímo
+  na některé větvi offsetu — u úzké drážky offset přemostí i mělké dno vedle ní.
 - Výjezd obrácené vrstvy po stěně jde šikmo po jejím tvaru (oblouk bez
   schodků; tětiva nesmí podříznout offset a nesmí vést ani nad ním — rovná
   plocha a za ní šikmá stěna jede přes roh offsetu, ne zkratkou; jinak se

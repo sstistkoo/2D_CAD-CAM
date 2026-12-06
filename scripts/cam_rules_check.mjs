@@ -692,7 +692,14 @@ async function check(file) {
         // vrstev, nejvýš o ap pod nosem (stock-valley `N2940` 3 mm, left-10 `N1760`).
         const zzEntry = roughing && P.roughingStrategy === 'zigzag' && !face && deg >= 85
           && sp[i - 1] && sp[i - 1].type === 'G0' && worst <= ap + TOL_AP;
-        if (deg > lim + 1 && !finishApproachOk && !zzEntry) found.plunge.push({ i, v: deg, lim, depth, cut, under: worst, line: sp[i].originalLineIdx });
+        // Cik cak — DOKONČENÍ PO VYHRUBOVANÉ STĚNĚ (pravidlo 20, výjimka
+        // z pravidla 15: „strmý kus až po svislé čelo se dokončí, pokud nad
+        // ním stojí nanejvýš přídavek"; `zigzagSteepLimit` v ops/zigzagFloor.js).
+        // Pohyb bere v průměru nejvýš přídavek (úběr ÷ délka) — round-r10-face-
+        // small-fillet s úzkým držákem: čelo za dílem X30 → X0 bere 0,14 mm.
+        const zzFinWall = !roughing && P.roughingStrategy === 'zigzag' && !face
+          && cut / Math.max(Math.hypot(pdx, pdz), 1e-6) <= allow + TOL_AP;
+        if (deg > lim + 1 && !finishApproachOk && !zzEntry && !zzFinWall) found.plunge.push({ i, v: deg, lim, depth, cut, under: worst, line: sp[i].originalLineIdx });
       }
       // P7/P8 — posuzuje se na první vrstvě (posuv v Z) po rychloposuvu.
       // Obrácená vrstva Cik cak (pravidlo 20) jede ze vzduchu za hrbem KE stěně

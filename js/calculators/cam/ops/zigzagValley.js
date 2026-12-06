@@ -492,8 +492,17 @@ export function dropUnderOffset({ passes, start = 0, raw }) {
     if (!p || p.type !== 'long' || !Number.isFinite(p.x) || !Number.isFinite(p.zStart) || !Number.isFinite(p.zEnd)) continue;
     const lo = Math.min(p.zStart, p.zEnd), hi = Math.max(p.zStart, p.zEnd);
     const k = Math.max(2, Math.ceil((hi - lo) / DS));
+    // Vrstva PŘÍMO NA VĚTVI OFFSETU pod ním není (uživatel 6. 12. 2026,
+    // round-r10-face-small-fillet, úzký držák): offset úzké drážky (Z32,5–37,1,
+    // užší než nos) rozhodí odstranění smyček a most X18,403 přeteče přes mělké
+    // dno vedle drážky (X17,987, Z29,9–32,5). Podélná vrstva X18,007 po tom dně
+    // (kapsa po kontuře) se zahodila jako „zajetí" a nad dnem zůstalo 1,75 mm.
+    const onPath = (z) => raw.some((sg) => { const x = maxXAt([sg], z); return x !== null && Math.abs(x - p.x) <= 0.05; });
     let under = 0;
-    for (let j = 0; j <= k; j++) if (fR(lo + (hi - lo) * j / k) > p.x + 0.05) under++;
+    for (let j = 0; j <= k; j++) {
+      const z = lo + (hi - lo) * j / k;
+      if (fR(z) > p.x + 0.05 && !onPath(z)) under++;
+    }
     // Celá vrstva pod offsetem (ne jen dotek u stěny na konci).
     if (under < k) continue;
     // PŘEJEZD HRBU PO PLOŠINĚ (pravidlo 7): průchod bez těla, jehož nájezd
