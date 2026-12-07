@@ -3168,6 +3168,10 @@ stroje s proměnnými simulace projede:
 - Zkontroluj API klíč v Nastavení → AI nastavení
 - Pro Groq/Gemini potřebuješ vlastní API klíč
 - Fotka musí být dostatečně kvalitní
+- Během čekání běží u stavu počítadlo sekund; modely „preview“ (myslící) odpovídají i přes minutu, po 3 minutách se dotaz ukončí
+- **HTTP 429** – model nemá s bezplatným klíčem kvótu (např. Gemini Pro), nebo došel limit za minutu/den → vyber jiný model (Flash Lite) nebo chvíli počkej
+- **HTTP 404** – model je pro tvůj účet vypnutý (např. Gemini 2.5 Flash pro nové účty) → vyber jiný; seznam „free modelů“ u Gemini ukazuje vše, co Google nabízí, i modely, které s free klíčem nejdou
+- Skelet kontury umí jen rohové body, zaoblení, sražení a oblouky – elipsu ani parabolu AI nevrátí, ty dokresli ručně
 
 ---
 

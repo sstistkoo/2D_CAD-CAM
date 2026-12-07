@@ -11,6 +11,7 @@ import { bulgeAroundCenter, signedRadiusBulge } from '../gcodeArcBulge.js';
 import { autoCenterView } from '../canvas.js';
 import { filletTwoLines, chamferTwoLines } from '../geometry.js';
 import { getActiveAIConfig, openAISettings, AI_PROVIDERS } from './aiSettings.js';
+import { aiHttpError, fetchWithTimeout, geminiEmptyReason } from './aiRequest.js';
 
 // ── Prompt pro AI (čtení strojírenských výkresů → řetězec elementů) ──
 export const AI_PROMPT = `Jsi expert na čtení strojírenských výkresů rotačních (soustružených) dílů – hřídele, příruby, knoflíky, čepy.
@@ -702,23 +703,26 @@ export async function analyzeImage(dataUrl, promptText = AI_PROMPT) {
       contents: [{ parts: [{ text: PROMPT }, { inline_data: { mime_type: m[1], data: m[2] } }] }],
       generationConfig: { temperature: temp },
     };
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.apiKey },
       body: JSON.stringify(body),
     });
     if (!res.ok) {
       const d = await readErrDetail(res);
-      throw new Error('Gemini HTTP ' + res.status + (d ? ' – ' + d : ''));
+      throw aiHttpError('Gemini', res.status, d);
     }
     const j = await res.json();
-    return (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+    // Myslící modely (3.x) vracejí i části s myšlenkami (thought: true) – ty ne
+    const text = (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+    if (!text.trim()) throw new Error(geminiEmptyReason(j));
+    return text;
   }
 
   // ── Groq / OpenRouter (OpenAI-kompatibilní chat completions) ──
   const base =
     cfg.provider === 'groq' ? 'https://api.groq.com/openai/v1' : 'https://openrouter.ai/api/v1';
-  const res = await fetch(base + '/chat/completions', {
+  const res = await fetchWithTimeout(base + '/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -740,10 +744,12 @@ export async function analyzeImage(dataUrl, promptText = AI_PROMPT) {
   });
   if (!res.ok) {
     const d = await readErrDetail(res);
-    throw new Error(AI_PROVIDERS[cfg.provider].name + ' HTTP ' + res.status + (d ? ' – ' + d : ''));
+    throw aiHttpError(AI_PROVIDERS[cfg.provider].name, res.status, d);
   }
   const j = await res.json();
-  return j.choices?.[0]?.message?.content || '';
+  const text = j.choices?.[0]?.message?.content || '';
+  if (!text.trim()) throw new Error('AI vrátila prázdnou odpověď – zkus to znovu nebo jiný model.');
+  return text;
 }
 
 function fileToDataUrl(file) {
@@ -992,10 +998,16 @@ export function openAIPanel() {
     }
     const btn = $('#aiAnalyze');
     btn.disabled = true;
-    setStatus('Odesílám obrázek AI…', 'ai-status-busy');
+    // Stará odpověď pryč – jinak po chybě vypadala jako nová (uživatel 7. 12.)
+    $('#aiJson').value = '';
+    const t0 = Date.now();
+    const busy = () => setStatus(`Odesílám obrázek AI… ${Math.round((Date.now() - t0) / 1000)} s`, 'ai-status-busy');
+    busy();
+    const tick = setInterval(busy, 1000);
     try {
       const dataUrl = await fileToDataUrl(file);
       const answer = await analyzeImage(dataUrl, $('#aiPrompt').value);
+      clearInterval(tick);
       $('#aiJson').value = answer.trim();
       pushJsonHistory(answer);
       refreshHistory();
@@ -1004,9 +1016,11 @@ export function openAIPanel() {
       const obj = await drawProfile(vertices, bulges);
       setStatus(obj ? `Hotovo – vykresleno ${vertices.length} bodů.` : 'Analýza hotová – vykreslení zrušeno.', 'ai-status-ok');
     } catch (e) {
+      clearInterval(tick);
       setStatus('Chyba: ' + e.message, 'ai-status-err');
       showToast('AI: ' + e.message);
     } finally {
+      clearInterval(tick);
       btn.disabled = false;
     }
   });

@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1047';
+const CACHE_NAME = 'skica-v1049';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './css/style.css',
   './css/tolerance-gdt.css',
   './js/ai/aiPanel.js',
+  './js/ai/aiRequest.js',
   './js/ai/aiSettings.js',
   './js/app.js',
   './js/arcSense.js',
