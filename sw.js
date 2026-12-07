@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1066';
+const CACHE_NAME = 'skica-v1068';
 const ASSETS = [
   './',
   './index.html',
@@ -108,6 +108,7 @@ const ASSETS = [
   './js/calculators/cam/opParts.js',
   './js/calculators/cam/ops/barOverhang.js',
   './js/calculators/cam/ops/bore.js',
+  './js/calculators/cam/ops/boreCopy.js',
   './js/calculators/cam/ops/boreFinish.js',
   './js/calculators/cam/ops/boreFloor.js',
   './js/calculators/cam/ops/borePreDrill.js',
@@ -200,6 +201,7 @@ const ASSETS = [
   './js/calculators/cam/rapidLift.js',
   './js/calculators/cam/residualHolder.js',
   './js/calculators/cam/residualTracker.js',
+  './js/calculators/cam/roughingKey.js',
   './js/calculators/cam/roughingStrategies.js',
   './js/calculators/cam/sim/autoStock.js',
   './js/calculators/cam/sim/axisHoleUi.js',

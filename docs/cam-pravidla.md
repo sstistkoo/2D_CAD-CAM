@@ -808,6 +808,31 @@ rychloposuvem nad materiálem.**
   Cik cak).
 - Karusel (7. 12. 2026): v prohozených osách (⟲ Po X) beze změny pravidla —
   „osa“ je stůl, nůž jde shora. Bez ⟲ Po X jede karusel podélně.
+- **Uvnitř (předlitá díra)** ✅ schválil uživatel 7. 12. 2026: zrcadlo
+  vnějšího v ose X jako pravidlo 13 — platí pravidlo 23 beze změny, jen
+  „nahoru“ = „k ose“.
+  - Výpočet jako vyvrtávání (`bore.js`): díra se překlopí kolem R_ref,
+    spočítá se vnější kopírovací hrubování, řádky se překlopí zpátky
+    (X, G2↔G3).
+  - Polotovar díry = nakreslený polotovar (obrys předlité díry); není-li,
+    předvrtání (operace Vrtání nebo zadané). Končí na offsetové čáře
+    (pravidlo 9).
+  - Tyč se musí vejít: zadní strana tyče se nedotkne protější stěny —
+    nejužšího místa AKTUÁLNÍHO zbytku díry od ústí po špičku. Kde se
+    nevejde, kus se nevydá a ⚠ nahlásí.
+  - Strmé sjezdy (díra se do hloubky rozšiřuje strměji než úhel
+    zanoření): po mezní čáře zanoření, materiál za ní zůstane a nahlásí se.
+  - Stoupající čelo v zrcadle: osazení, kde se díra do hloubky zužuje
+    strměji než 45° (i dno slepé díry), se ubere napřed, od osy ven ke stěně.
+  - Nájezd/výjezd jako zápich v díře: rychloposuvem před ústí, do díry u
+    osy, pak na Z; po kusu odjezd k ose a ven z díry podél osy; nikdy šikmo
+    přes stěnu díry.
+  - Vyložení tyče: hlášení nad 4 × ⌀ tyče jako u vyvrtávání.
+  - Ověřitelné podmínky: tříska kolmo ke kontuře ≤ ap, žádný posuv
+    vzduchem, žádné zajetí pod mezní čáru, žádný dotyk zadní strany tyče
+    s protější stěnou.
+  - První verze: soustruh, zprava, Hrub. + ◎ Vnitřní; přepínač ≈ Kopírovací
+    výchozí vypnutý. Zleva a karusel další krok.
 
 ---
 

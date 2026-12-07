@@ -1803,6 +1803,14 @@ náhledem destičky a držáku. Pod náhledem je jeden přepínač
   přeruší a ⚠ ohlásí; další kousek dostane vlastní vjezd. Na tyči (polotovar
   daleko od kontury) je víc průchodů než u Podélně — pro tyč volte Podélně
   nebo Čelně. Výchozí strategie se nemění.
+  **Uvnitř (předlitá díra)**: s Hrub. + ◎ Vnitřní (zprava, soustruh) se
+  ≈ Kopírovací nabídne i pro vyvrtávání. Polotovarem díry je nakreslený
+  polotovar (Vlastní tvar) s dírou napojenou na čelo — obrys předlité díry;
+  bez ní předvrtání. Tyč se kontroluje proti aktuální díře (předlitá díra
+  rozšířená předchozími průchody); kde by zadní stranou sáhla na protější
+  stěnu, program se nevydá a ⚠ řekne proč. Předlitá díra mělčí než hotová =
+  tyč by vrtala do plného → nevydá se. Podélné vyvrtávání předlitou díru
+  nebere (jede z předvrtání jako dřív).
   U čtyřstranné (polygon) destičky se úhel ε dá otevřít na dvě strany od
   polárního úhlu — pokud náhled ukáže destičku obráceně, tlačítko **⇄ Přehodit
   stranu** ji překlopí bez nutnosti přepočítávat úhly ručně. **Není to jen

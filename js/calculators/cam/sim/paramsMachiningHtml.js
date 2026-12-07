@@ -13,6 +13,7 @@ import { axisTapHtml } from './axisTapUi.js';
 import { axisSpotHtml, axisReamHtml } from './axisHoleUi.js';
 import { liveDrillFromCad } from '../live/liveModel.js';
 import { paramsBoreHtml } from './paramsBoreHtml.js';
+import { boreCopyAvailable } from '../ops/boreCopy.js';
 import { grooveInnerFieldsHtml, grooveCadRowHtml, grooveOuterCadRowHtml } from './paramsGrooveHtml.js';
 import { SURFACE_TABS, surfaceMode, programInner } from './machSurface.js';
 import { faceGrooveFieldsHtml, faceGrooveCadRowHtml } from './paramsGrooveFaceHtml.js';
@@ -66,7 +67,8 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
         const long = getInsert(prms).longRoughing === false ? '' : `<button data-rough="longitudinal" class="${prms.roughingStrategy === 'longitudinal' ? 'cam-sim-active' : ''}" title="Průchody po ose Z (${_car ? 'na karuselu svisle' : 'vodorovně'})">${_ico.longitudinal} Podélně (Z)</button>`;
         const zig = getInsert(prms).zigzagPockets ? `<button data-rough="zigzag" class="${prms.roughingStrategy === 'zigzag' ? 'cam-sim-active' : ''}" title="Jako Podélně, ale vrstva za hrbolem, která by vyjela do prázdného prostoru, se vezme obráceně — ze vzduchu ke stěně, bez zanoření. Jen kulatá destička v držáku užším než destička (🔧 SRDPN úzký)">${_ico.zigzag} Cik cak</button>` : '';
         // Kopírovací (pravidlo 23): zvenku, plátek, který smí podélně; karusel jen ⟲ Po X.
-        const copy = (_car && prms.carouselAlongX === false) || programInner(prms) || getInsert(prms).longRoughing === false ? '' : `<button data-rough="copy" class="${prms.roughingStrategy === 'copy' ? 'cam-sim-active' : ''}" title="Kopírovací hrubování pro odlitky a výkovky: průchody souběžně s konturou, posunuté o ap zvenku dovnitř — nůž nejezdí vzduchem tam, kde odlitek kopíruje tvar dílu. Strmé sjezdy k ose po mezní čáře zanoření, čela shora dolů">${_ico.copy} Kopírovací</button>`;
+        // Uvnitř jen hrubování díry zprava na soustruhu (boreCopyAvailable).
+        const copy = (_car && prms.carouselAlongX === false) || (programInner(prms) && !boreCopyAvailable(prms)) || getInsert(prms).longRoughing === false ? '' : `<button data-rough="copy" class="${prms.roughingStrategy === 'copy' ? 'cam-sim-active' : ''}" title="Kopírovací hrubování pro odlitky a výkovky: průchody souběžně s konturou, posunuté o ap zvenku dovnitř — nůž nejezdí vzduchem tam, kde odlitek kopíruje tvar dílu. Strmé sjezdy k ose po mezní čáře zanoření, čela shora dolů">${_ico.copy} Kopírovací</button>`;
         return _car ? long + face + zig + copy : face + long + zig + copy;
       })()}
     </div>

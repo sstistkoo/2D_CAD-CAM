@@ -21,7 +21,7 @@
   "js/calculators/cam/live/livePanel.js": 7,
   "js/calculators/cam/live/liveTapTools.js": 1,
   "js/calculators/cam/opParts.js": 2,
-  "js/calculators/cam/ops/bore.js": 9,
+  "js/calculators/cam/ops/bore.js": 7,
   "js/calculators/cam/ops/boreFloor.js": 5,
   "js/calculators/cam/ops/borePreDrill.js": 2,
   "js/calculators/cam/ops/drill.js": 4,

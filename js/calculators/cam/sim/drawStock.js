@@ -9,6 +9,7 @@ import { arcSteps } from '../camMath.js';
 import { drillGeom, drillAutoFaceZ, drillHoleLoop } from '../ops/drill.js';
 import { boreChainFromState } from '../boreContour.js';
 import { boreGeom } from '../ops/bore.js';
+import { drawnStockLoop } from '../ops/boreCopy.js';
 import { grooveOutline } from './grooveSim.js';
 
 /** @param f snímek kreslení z drawCanvas(): { S, ctx, calc, prms, w, h, C, vS, hS, toScreen, getRemovalModel, getRemovalOuterModel, partsActive, _sampleStockOutlineWorld, _clipOutlineOutsideContour, getStockPlanOutline } */
@@ -258,7 +259,7 @@ export function drawStockLayer(f) {
   // ── Vyvrtávání: obrys díry a předvrtání (čárkovaně, ops/bore.js) ──
   if (prms.boreActive) {
     const bsrc = prms.boreSource === 'cad' ? boreChainFromState(S) : null;
-    const bg = boreGeom(prms, bsrc ? bsrc.segs : null);
+    const bg = boreGeom(prms, bsrc ? bsrc.segs : null, drawnStockLoop(S));
     if (bg.D > 0 && bg.L > 0) {
       const line = (pts) => {
         ctx.beginPath();
@@ -282,7 +283,8 @@ export function drawStockLayer(f) {
       } else {
         line([[bg.r, bg.zF], [bg.r, bg.zF - bg.s * bg.L], [Math.min(bg.r0, bg.r), bg.zF - bg.s * bg.L]]);
       }
-      if (bg.r0 > 0 && bg.L0 > 0) { ctx.strokeStyle = '#f9e2af'; line([[bg.r0, bg.zF], [bg.r0, bg.zF - bg.s * bg.L0], [0, bg.zF - bg.s * bg.L0]]); }
+      // Předlitá díra (≈ Kopírovací, ops/boreCopy.js) je v polotovaru — předvrtání se nekreslí.
+      if (!bg.cored && bg.r0 > 0 && bg.L0 > 0) { ctx.strokeStyle = '#f9e2af'; line([[bg.r0, bg.zF], [bg.r0, bg.zF - bg.s * bg.L0], [0, bg.zF - bg.s * bg.L0]]); }
       ctx.restore();
     }
   }

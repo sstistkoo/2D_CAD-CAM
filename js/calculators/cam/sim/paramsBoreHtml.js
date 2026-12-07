@@ -10,13 +10,14 @@ import { boreGeom } from '../ops/bore.js';
 import { preDrillPlan, catalogDrillFor } from '../ops/borePreDrill.js';
 import { boreChainFromState } from '../boreContour.js';
 import { isoBoringBarDiameter } from '../../isoInternalTools.js';
+import { drawnStockLoop } from '../ops/boreCopy.js';
 
 /** @param ctx — { S, escHTML, finish? } */
 export function paramsBoreHtml({ S, escHTML, finish = false }) {
   const prms = S.params;
   let html = '';
   const _bsrc = prms.boreSource === 'cad' ? boreChainFromState(S) : null;
-  const _bg = boreGeom(prms, _bsrc ? _bsrc.segs : null);
+  const _bg = boreGeom(prms, _bsrc ? _bsrc.segs : null, drawnStockLoop(S));
   const _fromCad = prms.boreSource === 'cad';
   const _barD = isoBoringBarDiameter(prms.toolName);
   html += `<div class="cam-sim-row" style="align-items:flex-end">
@@ -84,7 +85,9 @@ export function paramsBoreHtml({ S, escHTML, finish = false }) {
   } else {
     html += `<small class="cam-sim-info-box" style="display:block;margin-top:4px">${finish
       ? `Jen dokončení: díra se bere jako vyhrubovaná s přídavky (stěna ${fmt(allowRad(prms))}, dno ${fmt(allowAx(prms))} mm) · tyč sahá ${_bg.reach.toFixed(1)} mm od špičky k ose · dráhu počítá vnější Hot. v zrcadle (pravidlo 13)`
-      : `Tyč sahá ${_bg.reach.toFixed(1)} mm od špičky k ose — do předvrtání ⌀${_bg.d0} se vejde · dráhy počítá vnější hrubování v zrcadle (pravidla 1–12, pravidlo 13)`} · ${(prms.roughingSide || 'right') === 'left' ? 'zleva (do díry k +Z)' : 'zprava (do díry k −Z)'}.</small>`;
+      : _bg.cored
+        ? `≈ Kopírovací z předlité díry v polotovaru (nejužší ⌀${_bg.d0.toFixed(2)}, předvrtání se nepoužije) · tyč sahá ${_bg.reach.toFixed(1)} mm od špičky k ose · dráhy počítá vnější kopírovací hrubování v zrcadle (pravidlo 23)`
+        : `Tyč sahá ${_bg.reach.toFixed(1)} mm od špičky k ose — do předvrtání ⌀${_bg.d0} se vejde · dráhy počítá vnější hrubování v zrcadle (pravidla 1–12, pravidlo 13)`} · ${(prms.roughingSide || 'right') === 'left' ? 'zleva (do díry k +Z)' : 'zprava (do díry k −Z)'}.</small>`;
   }
   return html;
 }

@@ -48,6 +48,7 @@ import { mirrorZLimits } from '../zMirror.js';
 import { polyDifference, polyUnion } from '../../../geom/geomCore.js';
 import { roughedMaterial, roughedProfile, finishStockPoints, wallMinFrom } from './boreFinish.js';
 import { barOverhangNote } from './barOverhang.js';
+import { boreCopyWanted, drawnStockLoop, coredHoleProfile, profileMinR, coredBarModel } from './boreCopy.js';
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 /** O kolik je R_ref nad stěnou díry — v zrcadle „osa" leží v dílu, mimo obrábění. */
@@ -66,11 +67,13 @@ const sideOf = (prms) => ((prms.roughingSide || 'right') === 'left' ? -1 : 1);
  * Geometrie vyvrtávání z parametrů (sdílí emise, UI i testy).
  * @param chain  tvar díry z výkresu (segmenty od ústí dovnitř, boreChainFromState)
  *               — jen při `boreSource: 'cad'`; jinak válec ⌀ × délka z parametrů
+ * @param stockLoop  nakreslený polotovar (ops/boreCopy.js drawnStockLoop) — při
+ *               kopírovacím hrubování v díře z něj předlitá díra (pravidlo 23)
  * @returns {{ok:boolean, reason?:string, k:number, zF:number, D:number, L:number,
  *   d0:number, L0:number, r:number, r0:number, rRef:number, rIn:number, reach:number,
- *   chain:Array|null}}
+ *   chain:Array|null, cored?:boolean, copy?:boolean, roughed?:Array<{z:number,r:number}>}}
  */
-export function boreGeom(prms, chain = null) {
+export function boreGeom(prms, chain = null, stockLoop = null) {
   const k = prms.mode === 'DIAMON' ? 2 : 1;          // jednotky X v programu (průměr / poloměr)
   const fromCad = prms.boreSource === 'cad';
   const s = sideOf(prms);
@@ -96,6 +99,8 @@ export function boreGeom(prms, chain = null) {
   // Předvrtání se špičkou: podélně jen do hloubky plného ⌀ (viz hlavička).
   // Jen dokončení: díra je už vyhrubovaná celá — falešné dno neplatí.
   const finish = !!prms.finishOnly;
+  // ≈ Kopírovací v díře (pravidlo 23, uvnitř): polotovar = předlitá díra.
+  const copy = !finish && boreCopyWanted(prms);
   const Lcut = !finish && tipL > 0 && L0 + allowZ < L - 1e-6 ? L0 + allowZ : L;
   const reach = boreToolReach(prms);
   // Rychloposuvy v díře: o vůli X od stěny předvrtání — tatáž vůle, o kterou
@@ -103,10 +108,14 @@ export function boreGeom(prms, chain = null) {
   const clr = stockClearances(prms);
   const clrX = Math.max(0.1, clr.x), clrZ = Math.max(0, clr.z);
   const rIn = r0 - clrX;
-  const g = { ok: true, k, s, zF, D, L, Lcut, d0, L0, tipL, r, r0, rRef: r + R_REF_MARGIN, rIn, clrX, clrZ, reach, chain: cad, finish };
+  const g = { ok: true, k, s, zF, D, L, Lcut, d0, L0, tipL, r, r0, rRef: r + R_REF_MARGIN, rIn, clrX, clrZ, reach, chain: cad, finish, copy };
   const fail = (reason) => ({ ...g, ok: false, reason });
   if (!getInsert(prms).canBore) return fail('Nástroj není vyvrtávací tyč (destička polygon nebo kulatá) — vyber ji ve 🔧 Zásobníku.');
   if (fromCad && !cad) return fail('Ve výkresu není díra — nakresli stěnu díry (samostatně, nebo napojenou na čelo dílu), nebo přepni na Válec ⌀ × délka.');
+  if (copy && stockLoop) {
+    const cored = coredBore(g, stockLoop, cad, s, zF);
+    if (cored) return cored.ok === false ? fail(cored.reason) : cored;
+  }
   if (!(D > 0 && L > 0)) return fail(cad ? 'Nakreslená díra neleží mimo předvrtání — není co vyvrtat.' : 'Zadej průměr a délku díry.');
   if (!(d0 > 0 && L0 > 0)) return fail('Zadej předvrtání (průměr a hloubku) — nebo ho převezmi z Vrtání.');
   if (!(D > d0 + 0.01)) return fail(`Díra ⌀${D} není větší než předvrtání ⌀${d0} — není co vyvrtat.`);
@@ -125,6 +134,33 @@ export function boreGeom(prms, chain = null) {
     return fail(`Tyč se do díry nevejde (pravidlo 13): sahá ${reach.toFixed(1)} mm od špičky k ose, ${finish ? `vyhrubovaná díra ⌀${(2 * wallRadius(g, zF)).toFixed(2)}` : `předvrtání ⌀${d0}`} — je potřeba ${finish ? 'tenčí tyč' : 'větší předvrtání nebo tenčí tyč'}.`);
   }
   return g;
+}
+
+/**
+ * Předlitá díra z nakresleného polotovaru (pravidlo 23, uvnitř): profil díry
+ * je polotovar zrcadla, r0 = nejužší místo od ústí po dno díry (rychloposuvy
+ * v díře, kontrola tyče). null = polotovar u ústí díru nemá → předvrtání.
+ */
+function coredBore(g, stockLoop, cad, s, zF) {
+  // Hloubka díry bez předvrtání: nejhlubší bod obrysu mimo osu.
+  let L = g.L;
+  if (cad) {
+    const pts = cad.flatMap(sg => [sg.p1, sg.p2]).filter(p => Number.isFinite(p.x) && p.x > 0.01);
+    L = pts.length ? Math.max(...pts.map(p => s * (zF - p.z))) : 0;
+  }
+  if (!(g.D > 0 && L > 0)) return null;
+  const depth = L + 1;
+  const prof = coredHoleProfile(stockLoop, { s, zF, rRef: g.rRef, depth });
+  if (!prof) return null;
+  const r0 = profileMinR(prof, s * zF, s * zF - L);
+  const base = { ...g, L, Lcut: L, L0: L, tipL: 0, cored: true, roughed: prof };
+  if (!(r0 > 0.5)) return { ok: false, reason: 'Předlitá díra v polotovaru nesahá do hloubky díry — tyč nevrtá do plného (pravidlo 13). Prodluž díru v polotovaru, nebo hrubuj podélně z předvrtání.' };
+  if (!(g.r > r0 + 0.01)) return { ok: false, reason: `Předlitá díra ⌀${(2 * r0).toFixed(2)} není nikde užší než hotová díra ⌀${g.D} — není co hrubovat.` };
+  const cg = { ...base, r0, d0: 2 * r0, rIn: r0 - g.clrX };
+  if (!boreFits(cg.rIn, g.reach, wallRadius(cg, zF))) {
+    return { ok: false, reason: `Tyč se do díry nevejde (pravidlo 13): sahá ${g.reach.toFixed(1)} mm od špičky k ose, předlitá díra ⌀${(2 * r0).toFixed(2)} — je potřeba tenčí tyč.` };
+  }
+  return cg;
 }
 
 /** Jak daleko od špičky (středu nosu) k ose sahá nástroj — tyč i destička [mm]. */
@@ -148,7 +184,7 @@ export function boreFits(rTip, reach, r0) {
  * předvrtání; u jen dokončení nejužší místo vyhrubované díry od ústí po špičku.
  */
 export function wallRadius(g, z) {
-  return g.finish && g.roughed ? wallMinFrom(g.roughed, g.s * z) : g.r0;
+  return (g.finish || g.cored) && g.roughed ? wallMinFrom(g.roughed, g.s * z) : g.r0;
 }
 
 /** Za dnem díry vede kontura o vůli X + tolik UVNITŘ předvrtání [mm]. */
@@ -161,7 +197,7 @@ const BEYOND_BOTTOM_IN = 0.5;
  */
 export function boreStockDepth(g) {
   // Jen dokončení: díra může sahat za plný ⌀ předvrtání (vrtaná se špičkou).
-  if (g.finish) return Math.max(g.L0, g.L + 1);
+  if (g.finish || g.cored) return Math.max(g.L0, g.L + 1);
   return g.Lcut < g.L ? Math.max(g.L0, g.Lcut + 1) : g.L0;
 }
 /** O kolik před pásmem vůle před čelem díry leží bezpečné Z tyče [mm]. */
@@ -262,12 +298,12 @@ export function boreMirrorParams(prms, g) {
     ...prms,
     boreActive: false, borePreDrill: false, drillActive: false, threadActive: false, partOffZ: null,
     carouselAlongX: false,   // zrcadlo díry je svět soustruhu — karusel po X (xzSwap.js) sem nepatří
-    roughingStrategy: 'longitudinal', roughingSide: 'right',
+    roughingStrategy: g.copy ? 'copy' : 'longitudinal', roughingSide: 'right',
     // Jen dokončení (Hot. + ◎ Vnitřní): vnější Hot. v zrcadle nad vyhrubovanou
     // dírou — polotovar jako odlitek (boreMirrorState → stockPoints).
     doFinishing: !!prms.boreFinish || !!g.finish, finishOnly: !!g.finish,
     finishingSlot: null,
-    stockMode: g.finish ? 'casting' : 'cylinder', stockDiameter: 2 * (g.rRef - g.r0), stockFace: g.s * g.zF,
+    stockMode: g.finish || g.cored ? 'casting' : 'cylinder', stockDiameter: 2 * (g.rRef - g.r0), stockFace: g.s * g.zF,
     stockLength: boreStockDepth(g) - g.s * g.zF,
     safeX: +(g.k * (g.rRef - g.rIn)).toFixed(6),
     // Bezpečné Z uvnitř vnitřního světa = PŘED čelem díry (Bezpečná poloha
@@ -368,7 +404,7 @@ const inHole = (g, z) => g.s * (g.zF - z) > 1e-6;
  */
 export function boreMirrorState(S) {
   const src = S.params.boreSource === 'cad' ? boreChainFromState(S) : null;
-  const g = boreGeom(S.params, src ? src.segs : null);
+  const g = boreGeom(S.params, src ? src.segs : null, drawnStockLoop(S));
   if (!g.ok) return { g, S2: null };
   // X max v zrcadle = nos se dotkne stěny předvrtání: dokončení skončí na dně
   // díry a nejede dál po pomocném obrysu uvnitř předvrtání (vzduchem).
@@ -376,7 +412,7 @@ export function boreMirrorState(S) {
   const xMax = g.rRef - g.r0 + Math.max(0, num(S.params.toolRadius, 0));
   const S2 = {
     params: boreMirrorParams(S.params, g), contourPoints: boreMirrorContour(g),
-    stockPoints: g.finish && g.roughed ? finishStockPoints(g.roughed, g) : [],
+    stockPoints: (g.finish || g.cored) && g.roughed ? finishStockPoints(g.roughed, g) : [],
     zLimits: { ...(g.s > 0 ? S.zLimits : mirrorZLimits(S.zLimits || {})), rangeActive: false },
     xLimits: { rangeXMin: null, rangeXMax: xMax, active: false, minActive: false, maxActive: true },
     guideLines: [], flipX: S.flipX, flipZ: S.flipZ, manualGCode: '', errors: [], genNotes: [],
@@ -450,7 +486,9 @@ export function emitBore(ctx) {
   const warn = (msg) => { if (S.genNotes) S.genNotes.push({ type: 'warning', msg }); };
   addCmt(g.finish
     ? `--- VYVRTAVANI - JEN DOKONCENI ⌀${g.D} x ${g.L} (pravidlo 13: zrcadlo vnejsiho Hot., dira vyhrubovana s pridavky) ---`
-    : `--- VYVRTAVANI ⌀${g.D} x ${g.L} z predvrtani ⌀${g.d0} x ${g.L0} (pravidlo 13: zrcadlo vnejsiho hrubovani) ---`);
+    : g.cored
+      ? `--- VYVRTAVANI ⌀${g.D} x ${g.L} KOPIROVACI z predlite diry (nejuzsi ⌀${g.d0.toFixed(2)}) (pravidlo 23: zrcadlo vnejsiho kopirovaciho) ---`
+      : `--- VYVRTAVANI ⌀${g.D} x ${g.L} z predvrtani ⌀${g.d0} x ${g.L0} (pravidlo 13: zrcadlo vnejsiho hrubovani) ---`);
   let body = null;
   if (!g.ok) {
     addCmt(`! ${g.reason}`);
@@ -475,17 +513,24 @@ export function emitBore(ctx) {
     // předvrtání (o vůli X od stěny).
     clampRapidsToSafeRadius(body, g);
     // Pravidlo 13: v díře (Z pod čelem) tyč nesmí sáhnout na protější stěnu.
+    // Předlitá díra (≈ Kopírovací): protější stěna = AKTUÁLNÍ díra, kterou
+    // předchozí řezy rozšířily (ops/boreCopy.js coredBarModel).
+    const bar = g.cored ? coredBarModel(g, Math.max(0, num(prms.toolRadius, 0))) : null;
     let x = null, z = null, bad = null;
     for (const l of body) {
       if (l.simIdx === null || l.simIdx === undefined) continue;
       const code = l.text.split(/[;(]/)[0];
       const mx = code.match(/X=?\+?(-?\d*\.?\d+)/), mz = code.match(/Z=?\+?(-?\d*\.?\d+)/);
+      const x0 = x, z0 = z;
       if (mx) x = parseFloat(mx[1]);
       if (mz) z = parseFloat(mz[1]);
-      if (x !== null && z !== null && inHole(g, z) && !boreFits(x / g.k, g.reach, wallRadius(g, z))) { bad = { x, z }; break; }
+      if (bar && x0 !== null && z0 !== null && x !== null && z !== null && /\bG0?[123]\b/.test(code)) bar.cut(x0 / g.k, z0, x / g.k, z);
+      const wall = bar && z !== null ? bar.wallAt(z) : wallRadius(g, z);
+      if (x !== null && z !== null && inHole(g, z) && !boreFits(x / g.k, g.reach, wall)) { bad = { x, z, wall }; break; }
     }
     if (bad) {
-      const wall = g.finish ? `vyhrubované díry ⌀${(2 * wallRadius(g, bad.z)).toFixed(2)}` : `předvrtání ⌀${g.d0}`;
+      const wall = g.finish ? `vyhrubované díry ⌀${(2 * wallRadius(g, bad.z)).toFixed(2)}`
+        : g.cored ? `předlité díry (tam ⌀${(2 * bad.wall).toFixed(2)})` : `předvrtání ⌀${g.d0}`;
       const msg = `Tyč se do díry nevejde (pravidlo 13): u Z ${bad.z.toFixed(3)} by zadní strana tyče sáhla na protější stěnu ${wall}.`;
       addCmt(`! ${msg}`);
       warn(`Vyvrtávání: ${msg}`);
@@ -522,6 +567,6 @@ export function emitBore(ctx) {
   simCounter += 1; addN(`G0 X${prms.safeX}${note('', 'Bezpečná poloha')}`, simCounter);
   buildControlTailLines(prms.controlSystem).forEach(line => addN(line));
   addCmt('--- DIRA (Pro referenci) ---');
-  addCmt(`⌀${g.D} x ${g.L} od Z${g.zF}, predvrtani ⌀${g.d0} x ${g.L0}`);
+  addCmt(g.cored ? `⌀${g.D} x ${g.L} od Z${g.zF}, predlita dira z polotovaru` : `⌀${g.D} x ${g.L} od Z${g.zF}, predvrtani ⌀${g.d0} x ${g.L0}`);
   return lines;
 }
