@@ -4,6 +4,7 @@
 // ╚══════════════════════════════════════════════════════════════╝
 
 import { makeOverlay, closeOnBackdropClick } from '../dialogFactory.js';
+import { setupPcFloat } from './cncEditorDrag.js';
 import { openCamSimulator } from './camSimulator.js';
 import { showToast } from '../state.js';
 import { codeToAbsolute as toAbsolute, codeToIncremental as toIncremental } from './gcodeCoordConvert.js';
@@ -302,6 +303,7 @@ export function openCamEditor(initialCode, jumpLine, opts = {}) {
   // ── Create overlay ─────────────────────────────────────────
   const overlay = makeOverlay('cam-editor', '🔄 CAM Editor', buildEditorHTML(), 'cnc-editor-window');
   if (!overlay) return;
+  setupPcFloat(overlay);   // PC: úzké okno bez ztmavení, za titulek přetahovat
 
   // ── DOM refs ───────────────────────────────────────────────
   const $ = s => overlay.querySelector(`[data-el="${s}"]`);

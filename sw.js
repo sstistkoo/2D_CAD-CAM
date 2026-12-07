@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1049';
+const CACHE_NAME = 'skica-v1052';
 const ASSETS = [
   './',
   './index.html',
@@ -275,6 +275,7 @@ const ASSETS = [
   './js/calculators/cncDrawPreview.js',
   './js/calculators/cncDrawTools.js',
   './js/calculators/cncEditor.js',
+  './js/calculators/cncEditorDrag.js',
   './js/calculators/cncEditorHtml.js',
   './js/calculators/cncEditorLive.js',
   './js/calculators/cncErrMarks.js',

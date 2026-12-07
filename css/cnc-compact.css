@@ -71,6 +71,46 @@
   .cne-overlay-draw.cne-compact .cne-main { flex: 1 1 auto; height: auto; }
 }
 
+/* ── PC s myší: zmenšený editor jako menší okno vpravo dole, přetahuje se
+   za titulek (js/calculators/cncEditorDrag.js). Uživatel 7. 12. 2026. ── */
+@media (hover: hover) and (pointer: fine) and (min-height: 501px) {
+  .calc-overlay.cne-overlay-draw.cne-compact { justify-content: flex-end; align-items: flex-end; padding: 12px; }
+  .calc-overlay.cne-overlay-draw.cne-compact .cnc-editor-window {
+    width: min(420px, 40vw); max-width: min(420px, 40vw); max-height: 88dvh;
+    border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.5);
+  }
+  .cne-overlay-draw.cne-compact .calc-titlebar { cursor: move; user-select: none; padding-top: 6px; padding-bottom: 6px; }
+  .cne-overlay-draw.cne-compact .calc-titlebar h3 { font-size: 15px; }
+  .cne-overlay-draw.cne-compact .cne-main { height: clamp(160px, 36dvh, 380px); }
+  .cne-overlay-draw.cne-compact .cne-quickbar { gap: 2px; padding: 4px 6px; }
+  .cne-overlay-draw.cne-compact .cne-qb { min-height: 24px; padding: 3px 2px; font-size: 12px; }
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw .cne-qb-big { min-height: 38px; font-size: 16px; gap: 2px; }
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw .cne-qb-big small { font-size: 10px; }
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw .cne-qb-arc { min-height: 26px; font-size: 13px; }
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw .cne-qb-wide { min-height: 26px; font-size: 12px; }
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw .cne-qb-num,
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw [data-act="pickFromCanvas"] { font-size: 15px; }
+  .cne-overlay-draw.cne-compact .cne-quickbar--draw .cne-qb-enter { font-size: 20px; }
+}
+
+/* ── PC: CNC Editor z pravého panelu a CAM Editor – úzké okno vpravo dole,
+   bez ztmavení (plátno za ním jde ovládat), přetahuje se za titulek
+   (setupPcFloat v js/calculators/cncEditorDrag.js). Uživatel 7. 12. 2026. ── */
+.calc-overlay.cne-pc-float {
+  background: none; pointer-events: none;
+  justify-content: flex-end; align-items: flex-end; padding: 12px;
+}
+.calc-overlay.cne-pc-float .cnc-editor-window {
+  pointer-events: auto;
+  width: min(420px, 40vw); max-width: min(420px, 40vw);
+  height: 88dvh; max-height: 88dvh;
+  border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.5);
+}
+.cne-pc-float .calc-titlebar { cursor: move; user-select: none; padding-top: 6px; padding-bottom: 6px; }
+.cne-pc-float .calc-titlebar h3 { font-size: 15px; }
+.cne-pc-float .cne-quickbar { gap: 2px; padding: 4px 6px; }
+.cne-pc-float .cne-qb { min-height: 24px; padding: 3px 2px; font-size: 12px; }
+
 /* ⤢ zarámovat má smysl jen ve zmenšeném režimu (nad editorem je plátno) */
 .cne-overlay-draw:not(.cne-compact) .cne-sn-fit { display: none; }
 
@@ -177,7 +217,8 @@
    utekla pod okraj displeje. Okno nikdy není vyšší než displej (zbytek se roluje).
    Výška i vršek podle viditelné plochy (--vv-top/--vv-h, js/dialogs/innerModalViewport.js):
    na mobilu klávesnice ani lišta prohlížeče tlačítka nepřekryje. */
-.cne-overlay-draw .cne-inner-modal {
+.cne-overlay-draw .cne-inner-modal,
+.cne-pc-float .cne-inner-modal {
   position: fixed; left: 0; right: 0; bottom: auto; z-index: 1000;
   top: var(--vv-top, 0px); height: var(--vv-h, 100dvh);
 }

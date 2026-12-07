@@ -1640,6 +1640,11 @@ programů) to nedělá.
   G0 šedě, řádek s kurzorem žlutě). Plátno jde i posouvat a zoomovat. **⇱** vrátí
   editor přes celý displej. Výkres se tím nemění – přepíše se až po zavření / 🔄
   jako dřív. Volba obou tlačítek se pamatuje.
+  **Na PC (myš)** je zmenšený editor menší okno vpravo dole s menšími tlačítky a dá se
+  **přetáhnout za titulek** „💻 CNC Editor“ kamkoli na obrazovku (titulek nikdy neuteče mimo);
+  ⇱ ho vrátí přes celý displej a posun zruší.
+  Stejně (úzké okno vpravo, přetahování za titulek, plátno za ním volné) se na PC chová
+  i CNC Editor z pravého panelu (✏️ u CNC KÓD) a CAM Editor.
   Ve zmenšeném režimu je navíc **⤢** – zarámuje celý náhled do plátna nad editorem. **Klepnutí
   na čáru náhledu** na plátně skočí kurzorem na její řádek v kódu (na konec souřadnic).
 - **Lupa pro kurzor** (dotyk): podrž prst na kódu – nad prstem se ukáže okénko se

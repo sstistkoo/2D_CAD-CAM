@@ -19,6 +19,7 @@ import { onOverlayRemoved } from '../dialogFactory.js';
 import { storageLoad, storageSave } from './gcodeEditorShared.js';
 import { W, movePoints, movesBounds, segDist } from './cncDrawPreview.js';
 import { setupLoupe } from './cncLoupe.js';
+import { setupCompactDrag } from './cncEditorDrag.js';
 import { contourDefaultColor, stockDefaultColor } from '../drawColorPrefs.js';
 
 const KEY_COMPACT = 'skica-cnc-editor-compact';
@@ -33,6 +34,7 @@ const KEY_BARS = 'skica-cnc-editor-bars';
 export function setupLiveView(overlay, { analysis, caretLine }) {
   const bar = overlay.querySelector('.cne-sn-bar');
   const win = overlay.querySelector('.cnc-editor-window');
+  const drag = setupCompactDrag(overlay, win);   // PC: zmenšené okno za titulek
   let cv = null;                  // canvas.js – načte se až tady (v testech bez DOM plátna)
   let data = null;                // { an, line } pro kreslení
   let compact = storageLoad(KEY_COMPACT) === true;
@@ -119,6 +121,7 @@ export function setupLiveView(overlay, { analysis, caretLine }) {
 
   function apply(refit) {
     overlay.classList.toggle('cne-compact', compact);
+    if (!compact) drag.reset();
     overlay.classList.toggle('cne-bars-open', barsOpen);
     barsBtn.textContent = barsOpen ? '▴' : '▾';
     barsBtn.classList.toggle('on', barsOpen);

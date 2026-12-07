@@ -15,6 +15,7 @@ import { CNCParser, defaultParserConfig as baseParserConfig } from './gcodeEdito
 import { analyzeDrawCode, moveInfo, moveAtOrBefore, moveDirDeg, modeAtLine, polarToXZ, tangentToIK, geometryChecks, angleLineEnd, convertLinesMode, f3 } from './cncDrawTools.js';
 import { drawPreview } from './cncDrawPreview.js';
 import { setupLiveView } from './cncEditorLive.js';
+import { setupPcFloat } from './cncEditorDrag.js';
 import { wireLongDelete } from './cncLongDelete.js';
 import { wireSearch } from './cncSearch.js';
 import { createErrMarks } from './cncErrMarks.js';
@@ -144,6 +145,7 @@ export function openCncEditor(initialCode, { drawOnClose = false, baseline = nul
   if (!overlay) return;
   // Třída pro CSS: editor z Kalkulaček přes celý displej (bez horního odsazení).
   if (drawOnClose) overlay.classList.add('cne-overlay-draw');
+  else setupPcFloat(overlay);   // PC: úzké okno bez ztmavení, za titulek přetahovat
 
   // Editor z Kalkulaček: po zavření (✕, Esc, klik mimo) vykreslí napsaný kód na
   // canvas jako 🔄 u CNC KÓD – po potvrzení, protože 🔄 výkres nahrazuje (jde vrátit Zpět). Tlačítko „do CAD" (toCad) už kreslí samo.
