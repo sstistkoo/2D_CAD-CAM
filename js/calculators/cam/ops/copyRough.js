@@ -545,9 +545,6 @@ function maxStockDistance(loop, flat) {
 export function genCopyPasses(ctx) {
   const { prms, passes, foundErrors, offsetPath, stockPathSegments, step } = ctx;
   const ap = Math.max(0.1, step || 1);
-  // Při vyvrtávání je program díra (ops/bore.js, hlášky z jejího zrcadla mají
-  // předponu „Vyvrtávání:“) — varování vnějších drah by v panelu mátla.
-  const warn = prms.boreActive ? () => {} : (e) => foundErrors.push(e);
   const R = parseFloat(prms.toolRadius) || 0;
   const plan = stockPlanLoop(prms, stockPathSegments);
   if (!plan || plan.length < 3 || typeof ctx.copyOffset !== 'function') return;
@@ -591,7 +588,7 @@ export function genCopyPasses(ctx) {
   const dist = maxStockDistance(plan, base);
   const kMax = Math.min(COPY_MAX_PASSES, Math.ceil(dist / ap) + 1);
   if (Math.ceil(dist / ap) + 1 > COPY_MAX_PASSES) {
-    warn({ type: 'warning', msg: `Kopírovací hrubování: přídavek odlitku by potřeboval víc než ${COPY_MAX_PASSES} průchodů — vnější část polotovaru zůstane. Pro tyč použijte Podélně nebo Čelně.` });
+    foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: přídavek odlitku by potřeboval víc než ${COPY_MAX_PASSES} průchodů — vnější část polotovaru zůstane. Pro tyč použijte Podélně nebo Čelně.` });
   }
   // Sklon mezní čáry zanoření: |ΔX| na mm Z (0° = bez zanořování).
   const s = plungeDisabled(prms) ? 0 : Math.tan(Math.min(89.9, getEffectivePlungeAngle(prms)) * Math.PI / 180);
@@ -758,12 +755,12 @@ export function genCopyPasses(ctx) {
       }
     }
   }
-  if (lost) warn({ type: 'warning', msg: `Kopírovací hrubování: ${lost} kus(ů) průchodu začíná v materiálu a rampa pod úhlem zanoření se k němu nevejde — materiál tam zůstane.` });
-  if (thick) warn({ type: 'warning', msg: `Kopírovací hrubování: na ${thick} místech by tříska byla tlustší než ap (vnější průchod tam nedosáhl) — kus se přerušil, materiál tam zůstane.` });
+  if (lost) foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: ${lost} kus(ů) průchodu začíná v materiálu a rampa pod úhlem zanoření se k němu nevejde — materiál tam zůstane.` });
+  if (thick) foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: na ${thick} místech by tříska byla tlustší než ap (vnější průchod tam nedosáhl) — kus se přerušil, materiál tam zůstane.` });
   if (!count) return;
   // Materiál pod mezní čárou zanoření zůstane (pravidlo 23) — nahlásit.
   const under = plungeGuides(prms, ctx.interferenceGuides).filter((g) => g.offRough || g.offCopy);
   if (under.length) {
-    warn({ type: 'warning', msg: `Kopírovací hrubování: u ${under.length === 1 ? 'strmé stěny jede' : `${under.length} strmých stěn jede`} po mezní čáře zanoření — materiál pod ní zůstane (dokončení nebo jiná operace).` });
+    foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: u ${under.length === 1 ? 'strmé stěny jede' : `${under.length} strmých stěn jede`} po mezní čáře zanoření — materiál pod ní zůstane (dokončení nebo jiná operace).` });
   }
 }

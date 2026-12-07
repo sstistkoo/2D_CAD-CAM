@@ -58,6 +58,9 @@ describe('kopírovací hrubování v díře', () => {
     const r = await runCamProg(state());
     expect(r.gcode).toMatch(/VYVRTAVANI .*KOPIROVACI z predlite diry/);
     expect(r.gcode).not.toMatch(/nevejde/);
+    // Varování vnějšího obrysu se při vyvrtávání neukazují (uživatel 7. 12. 2026).
+    const outer = (r.errors || []).filter((e) => e && e.type === 'warning' && !/^Vyvrtávání/.test(e.msg));
+    expect(outer).toEqual([]);
     const m = moves(r.gcode);
     const cuts = m.filter((q) => q.g === 1 && q.z < -0.5 && q.z > -30);
     expect(cuts.length).toBeGreaterThan(10);

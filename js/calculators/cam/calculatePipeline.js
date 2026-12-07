@@ -993,6 +993,11 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
   if (reachWarn) foundErrors.push({ type: 'warning', msg: reachWarn });
 
   S.errors = mirZ ? unmirrorErrorZones(foundErrors) : foundErrors;   // zóny varování zpátky z zrcadla (ops/long/skipZones.js)
+  // Vyvrtávání: program je díra (ops/bore.js) — varování vnějšího obrysu
+  // (dokončení, tvar destičky, hrubování) by v panelu mátla (uživatel 7. 12.
+  // 2026: „skryj je“). Hlášky díry jdou zvlášť přes genNotes („Vyvrtávání:“),
+  // textové chyby (kolize kontury, rozbitá kontura) zůstávají.
+  if (prms.boreActive) S.errors = S.errors.filter((e) => !(e && e.type === 'warning'));
   // profileModeActive = výpočet drah/hlídání běží po vyřešeném profilu (vždy).
   // profileViewActive = VYKRESLENÍ vyřešeného profilu (ztlumená originál kontura
   //   + zvýrazněný číslovaný profil) — ovládá tlačítko „Auto profil". Bez něj
