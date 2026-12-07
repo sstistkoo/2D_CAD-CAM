@@ -188,6 +188,11 @@ export function _defaultCamParams() {
     drillChipMode: 'clear',  // 'clear' = vyjíždění z díry (G83), 'break' = lámání třísky (G73)
     drillRetract: 1,         // lámání: odskok po záběru; vyjíždění: rychloposuvem zpět až sem nad dno
     drillDwell: 0,           // prodleva na dně [s] (0 = bez prodlevy)
+    // Navrtání před vrtáním a vystružení po něm (ops/drillExtras.js)
+    drillSpot: false,        // navrtávák místo nástroje hlavičky, pak vrták
+    drillSpotChamfer: 0.5,   // sražení hrany díry [mm] → ⌀ navrtání = ⌀ vrtáku + 2·sražení
+    drillReam: false,        // po vrtání výstružník (⌀ vrtáku + 0,05…0,8), výjezd posuvem
+    drillReamDepth: null,    // hloubka vystružení od Z čela; null = válcová část díry
     // Závit závitníkem do díry v ose po vrtání (ops/drillTap.js)
     drillTap: false,         // zapnuto = po vrtání výměna na závitník a závit
     drillTapThread: '',      // 'M10'…; '' = podle ⌀ vrtáku (předvrtání ±0,3 mm)

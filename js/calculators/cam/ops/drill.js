@@ -33,6 +33,8 @@ import { polyIntersect } from '../../../geom/geomCore.js';
 import { liveDrillFromCad } from '../live/liveModel.js';
 import { buildLiveBlock } from '../live/liveGcode.js';
 import { axisTapGeom, emitAxisTap } from './drillTap.js';
+import { dwellLine, axisSpotGeom, axisReamGeom, emitAxisSpot, emitAxisReam, spotToolWord } from './drillExtras.js';
+import { activeToolNumber, parseToolCall } from '../toolCall.js';
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 const f3 = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
@@ -131,12 +133,6 @@ export function drillHoleLoop(prms, g) {
   return [{ x: 0, z: g.zFace }, { x: r, z: g.zFace }, { x: r, z: zCyl }, { x: 0, z: g.zBottom }];
 }
 
-/** Prodleva na dně v dialektu řídicího systému. */
-function dwellLine(ctrl, sec) {
-  if (ctrl === 'fanuc') return `G04 P${Math.round(sec * 1000)}`;   // P = ms (X/U by simulace četla jako pohyb)
-  if (ctrl === 'heidenhain') return `G04 F${sec}`;
-  return `G4 F${sec}`;
-}
 
 /**
  * @param ctx  — { S, calc, prms, lines, addCmt, addN, note, arcR, flipArc }
@@ -171,6 +167,21 @@ export function emitDrill(ctx) {
         S.genNotes.push({ type: 'warning', msg: `Vrtání: díra sahá ${inside.toFixed(1)} mm pod čelo polotovaru, ale vyložení vrtáku je jen ${g.reach.toFixed(1)} mm — do čela narazí sklíčidlo/pouzdro. Prodlužte vyložení nebo zkraťte hloubku.` });
       }
     }
+    // Krok s vlastním nástrojem: hlášky + `add(text, sim)` s čítačem simulace.
+    const stepAdd = (text, sim) => { if (sim) { simCounter += 1; addN(text, simCounter); } else addN(text); };
+    const warnAll = (msgs) => msgs.forEach(msg => { addCmt(`! ${msg}`); if (S.genNotes) S.genNotes.push({ type: 'warning', msg }); });
+    // Navrtání (ops/drillExtras.js): navrtávák místo nástroje hlavičky, pak vrták.
+    const sg = axisSpotGeom(prms, g, S.toolMagazine);
+    if (sg.on && !sg.ok) warnAll([sg.reason]);
+    if (sg.ok) {
+      const ti = lines.findIndex(l => l && typeof l.text === 'string' && !/^\s*[;(]/.test(l.text) && parseToolCall(l.text));
+      const word = spotToolWord(prms, sg);
+      if (ti >= 0) lines[ti].text = `${(lines[ti].text.match(/^N\d+\s*/) || [''])[0]}${word}${note('', 'Navrtávák (vrták až po navrtání)')}`;
+      addCmt(`--- NAVRTANI ⌀${sg.spotD} (hloubka ${f3(sg.depth)}) ---`);
+      if (ti < 0) { if (!['fanuc', 'heidenhain'].includes(prms.controlSystem)) addN('STOPRE'); addN(word); }
+      emitAxisSpot({ prms, g, sg, note, add: stepAdd, drillTool: { name: prms.toolName, num: activeToolNumber(S) } });
+      addCmt('--- VRTANI ---');
+    }
     addN(`G97 S${g.rpm}${note('', 'Konstantní otáčky pro vrtání')}`);
     simCounter += 1; addN(`G0 Z${f3(zR)}${note('', 'R rovina před čelem (mimo polotovar)')}`, simCounter);
     simCounter += 1; addN(`G0 X0${note('', 'Do osy')}`, simCounter);
@@ -193,18 +204,24 @@ export function emitDrill(ctx) {
     // polohu (ta bývá vpravo) vedl skrz díl.
     simCounter += 1; addN(`G0 X${prms.safeX}${note('', 'Bezpečná poloha')}`, simCounter);
     simCounter += 1; addN(`G0 Z${prms.safeZ}`, simCounter);
+    // Vystružení (ops/drillExtras.js): výstružník, výjezd posuvem.
+    const rg = axisReamGeom(prms, g, S.toolMagazine);
+    if (rg.on) {
+      warnAll(rg.warn);
+      if (!rg.ok) warnAll([rg.reason]);
+      else {
+        addCmt(`--- VYSTRUZENI ⌀${rg.ream.D} (hloubka ${f3(rg.depth)}) ---`);
+        emitAxisReam({ prms, g, rg, note, add: stepAdd });
+      }
+    }
     // Závit závitníkem do téže díry (ops/drillTap.js, uživatel 7. 12. 2026)
     const tg = axisTapGeom(prms, g, S.toolMagazine);
     if (tg.on) {
-      tg.warn.forEach(msg => { addCmt(`! ${msg}`); if (S.genNotes) S.genNotes.push({ type: 'warning', msg }); });
-      if (!tg.ok) {
-        addCmt(`! ${tg.reason}`);
-        if (S.genNotes) S.genNotes.push({ type: 'warning', msg: tg.reason });
-      } else {
+      warnAll(tg.warn);
+      if (!tg.ok) warnAll([tg.reason]);
+      else {
         addCmt(`--- ZAVIT ZAVITNIKEM ${tg.t.name} (hloubka ${f3(tg.depth)}, ${tg.rigid ? 'pevne upnuti' : 'plovouci pouzdro'}) ---`);
-        emitAxisTap({ prms, g, tg, note, add: (text, sim) => {
-          if (sim) { simCounter += 1; addN(text, simCounter); } else addN(text);
-        } });
+        emitAxisTap({ prms, g, tg, note, add: stepAdd });
       }
     }
     addN(`G96 S${prms.speed}${note('', 'Zpět konst. řezná rychlost')}`);

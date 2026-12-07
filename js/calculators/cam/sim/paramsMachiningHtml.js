@@ -10,6 +10,7 @@ import { getInsert } from '../inserts/index.js';
 import { computeThreadPassCuts } from '../threadHelpers.js';
 import { drillGeom, drillAutoFaceZ } from '../ops/drill.js';
 import { axisTapHtml } from './axisTapUi.js';
+import { axisSpotHtml, axisReamHtml } from './axisHoleUi.js';
 import { liveDrillFromCad } from '../live/liveModel.js';
 import { paramsBoreHtml } from './paramsBoreHtml.js';
 import { grooveInnerFieldsHtml, grooveCadRowHtml, grooveOuterCadRowHtml } from './paramsGrooveHtml.js';
@@ -391,7 +392,8 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
       <input type="checkbox" id="cam-sim-drill-fulldia" ${prms.drillDepthFullDia ? 'checked' : ''}>
       <span>Hloubka na plný ⌀ (+ špička)</span>
     </div>`;
-    if (_dg.ok) html += axisTapHtml(prms, S, _dg, escHTML);   // Ⓜ závit závitníkem po vrtání (sim/axisTapUi.js)
+    // Kroky kolem vrtání v pořadí programu: ◉ navrtání, ⊘ vystružení, Ⓜ závit (sim/axisHoleUi.js, axisTapUi.js)
+    if (_dg.ok) html += axisSpotHtml(prms, S, _dg, escHTML) + axisReamHtml(prms, S, _dg, escHTML) + axisTapHtml(prms, S, _dg, escHTML);
     if (!_isDrill) {
       html += `<small class="cam-sim-info-box" style="display:block;margin-top:4px;color:#f38ba8">⚠ Aktivní nástroj není vrták — vrtá se jen vrtákem. „Zapnout" ho vybere ze 🔧 Zásobníku (nebo 🧰 Knihovna → 📚 → Vrtáky, Nástroj → Tvar ⌀).</small>`;
     }

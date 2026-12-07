@@ -35,6 +35,9 @@ const HSS_FLUTE = {
 };
 const HM_DIAMETERS = [3, 4, 4.2, 5, 6, 6.8, 8, 8.5, 9, 10, 10.2, 11, 12, 13, 14, 15, 16, 17.5, 18, 19, 20];
 const SPOT_DIAMETERS = [3, 4, 5, 6, 8, 10, 12, 16, 20];
+const REAM_DIAMETERS = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 30];
+/** Výstružník: délka břitu ≈ 2,5×⌀ + 15 mm (DIN 212, orientačně). */
+const reamFlute = (d) => Math.round(2.5 * d + 15);
 /** Vyložení vrtáku = šroubovice + tolik [mm] k upínači (kontrola hloubky — cam/live/liveChecks.js). */
 export const DRILL_FLUTE_GAP = 5;
 /** Navrtávák je krátký a tuhý: šroubovice ≈ 2×⌀ + 6 mm. */
@@ -49,6 +52,10 @@ export const ISO_DRILL_KINDS = [
     desc: 'Navrtávák HSS-Co, vrchol 90° — navrtá střed a sražení před vrtákem (vrták 118° se v důlku nevede po hraně). Krátký, tuhý; na jeden zátah bez výjezdů.' },
   { id: 'spot120', label: 'navrtávák 120°', sigma: 120, vc: 30, spot: true, name: 'Navrtavak 120',
     desc: 'Navrtávák HSS-Co, vrchol 120° — před vrtáky 118–140°; důlek je plošší než u 90°, takže vrták nesedne na hranu. Na jeden zátah bez výjezdů.' },
+  // Výstružník (7. 12. 2026): náběh 45° je krátký — vrchol 140° jen pro náčrt
+  // (≤ 100° by se bral jako navrtávák). Jméno „Vystruznik" ho odliší (cam/holeTools.js).
+  { id: 'ream', label: 'výstružník H7', sigma: 140, vc: 10, ream: true, name: 'Vystruznik H7',
+    desc: 'Strojní výstružník HSS-E H7 — po vrtáku s přídavkem 0,1–0,5 mm na ⌀ (do ⌀5 asi 0,2, do ⌀20 asi 0,3, nad 0,5). Nízké otáčky, větší posuv, výjezd posuvem.' },
 ];
 const kindOf = (id) => ISO_DRILL_KINDS.find((k) => k.id === id) || ISO_DRILL_KINDS[0];
 
@@ -56,6 +63,7 @@ const kindOf = (id) => ISO_DRILL_KINDS.find((k) => k.id === id) || ISO_DRILL_KIN
 export function isoDrillDiameters(kindId) {
   if (kindId === 'hm') return HM_DIAMETERS.slice();
   if (kindOf(kindId).spot) return SPOT_DIAMETERS.slice();
+  if (kindOf(kindId).ream) return REAM_DIAMETERS.slice();
   return Object.keys(HSS_FLUTE).map(Number).sort((a, b) => a - b);
 }
 
@@ -70,7 +78,8 @@ export function isoPreDrillDiameters() {
 
 /** Popisek průměru ve výběru: „⌀10,2 · pod M12" (navrtávák bez předvrtání pod závit). */
 export function isoDrillLabel(d, kindId) {
-  return `⌀${cz(d)}${TAP_DRILL[d] && !kindOf(kindId).spot ? ` · pod ${TAP_DRILL[d]}` : ''}`;
+  const k = kindOf(kindId);
+  return `⌀${cz(d)}${TAP_DRILL[d] && !k.spot && !k.ream ? ` · pod ${TAP_DRILL[d]}` : ''}`;
 }
 
 /** Upínač podle druhu a ⌀: kleštinové pouzdro ER (⌀ matice) / redukce Morse. */
@@ -95,10 +104,12 @@ export function buildIsoDrill(opts = {}) {
   const ds = isoDrillDiameters(kind.id);
   const dDef = kind.spot ? 10 : 20;
   const d = ds.includes(Number(opts.diameter)) ? Number(opts.diameter) : (ds.includes(dDef) ? dDef : ds[ds.length - 1]);
-  const L = kind.id === 'hm' ? Math.round(5.5 * d + 12) : (kind.spot ? spotFlute(d) : HSS_FLUTE[d]) + DRILL_FLUTE_GAP;
+  const L = kind.id === 'hm' ? Math.round(5.5 * d + 12) : (kind.spot ? spotFlute(d) : kind.ream ? reamFlute(d) : HSS_FLUTE[d]) + DRILL_FLUTE_GAP;
   const h = holderFor(kind.id, d);
   const f = kind.spot
     ? Math.min(0.2, Math.max(0.04, r2(0.008 * d + 0.02)))
+    : kind.ream
+    ? Math.min(0.35, Math.max(0.1, r2(0.01 * d + 0.08)))
     : kind.id === 'hm'
     ? Math.min(0.35, Math.max(0.06, r2(0.015 * d + 0.03)))
     : Math.min(0.35, Math.max(0.05, r2(0.012 * d + 0.02)));
@@ -113,7 +124,7 @@ export function buildIsoDrill(opts = {}) {
     name: `${kind.name || (kind.id === 'hm' ? 'Vrtak HM' : 'Vrtak HSS')} D${d}`, vbdCode: '', holderCode: h.code,
     desc: kind.desc, iso: { type: 'DR', kind: kind.id, diameter: d, holder: h.code },
     material: '', tipRadius: d / 2, toolAngle: 0, tipAngle: kind.sigma, clearanceAngle: 0,
-    vc: kind.vc, f, ap: kind.spot ? 0 : r2(kind.id === 'hm' ? 3 * d : d), tool,   // ap = doporučený záběr Q (navrtávák 0 = na jeden zátah)
+    vc: kind.vc, f, ap: kind.spot || kind.ream ? 0 : r2(kind.id === 'hm' ? 3 * d : d), tool,   // ap = doporučený záběr Q (navrtávák 0 = na jeden zátah)
   };
 }
 

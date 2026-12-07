@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1056';
+const CACHE_NAME = 'skica-v1057';
 const ASSETS = [
   './',
   './index.html',
@@ -68,6 +68,7 @@ const ASSETS = [
   './js/calculators/cam/holderFollowsInsert.js',
   './js/calculators/cam/holderGouge.js',
   './js/calculators/cam/holeGrooves.js',
+  './js/calculators/cam/holeTools.js',
   './js/calculators/cam/insertPreview.js',
   './js/calculators/cam/inserts/drill.js',
   './js/calculators/cam/inserts/index.js',
@@ -110,6 +111,7 @@ const ASSETS = [
   './js/calculators/cam/ops/boreFloor.js',
   './js/calculators/cam/ops/borePreDrill.js',
   './js/calculators/cam/ops/drill.js',
+  './js/calculators/cam/ops/drillExtras.js',
   './js/calculators/cam/ops/drillTap.js',
   './js/calculators/cam/ops/face/faceZones.js',
   './js/calculators/cam/ops/face/holderGuard.js',
@@ -196,6 +198,7 @@ const ASSETS = [
   './js/calculators/cam/residualTracker.js',
   './js/calculators/cam/roughingStrategies.js',
   './js/calculators/cam/sim/autoStock.js',
+  './js/calculators/cam/sim/axisHoleUi.js',
   './js/calculators/cam/sim/axisTapUi.js',
   './js/calculators/cam/sim/codeMini.js',
   './js/calculators/cam/sim/collisionWarnings.js',

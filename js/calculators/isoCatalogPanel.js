@@ -118,7 +118,7 @@ export function mountIsoCatalog(root, opts) {
           'Šířka zapichovací destičky; dosah = největší hloubka čelního zápichu');
     }
     if (t.special === 'drill') {
-      return select('kind', ISO_DRILL_KINDS.map((x) => [x.id, x.label]), k.kind, 'Druh — vrták HSS-Co 118° (DIN 338 / 345), tvrdokov 140° (5×D, vnitřní chlazení) nebo navrtávák 90° / 120°')
+      return select('kind', ISO_DRILL_KINDS.map((x) => [x.id, x.label]), k.kind, 'Druh — vrták HSS-Co 118° (DIN 338 / 345), tvrdokov 140° (5×D, vnitřní chlazení) navrtávák 90° / 120° nebo výstružník H7')
         + select('diameter', isoDrillDiameters(k.kind).map((d) => [d, isoDrillLabel(d, k.kind)]), k.diameter, 'Průměr vrtáku (u předvrtání pod závit je napsaný závit)');
     }
     if (isInternal(t)) {

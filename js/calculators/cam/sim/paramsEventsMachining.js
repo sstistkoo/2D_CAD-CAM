@@ -14,11 +14,13 @@ import { camConfirm } from '../camSimulatorDialogs.js';
 import { attachSurfaceEvents } from './machSurface.js';
 import { attachGrooveCadEvents } from './grooveCad.js';
 import { attachAxisTapEvents } from './axisTapUi.js';
+import { attachAxisHoleEvents } from './axisHoleUi.js';
 
 export function attachParamsEventsMachining({ tabBody, S, renderTab, applyChange, draw, saveState, fullUpdate, applyShapeChange, applyTipMirrorToggle, canvas, showMagazineDialog, showThreadPickerDialog, pushHistory, autoPickToolFor, boreHoleSolid, boreEnsurePreDrill, boreTakePreHoleFromDrill, boreEnsureBar, grooveEnsureBar, partsActive, _isoDefaultMagSlots, markGCodeGenerated, _applyMagSlot, _polygonForStrategy }) {
   attachSurfaceEvents({ tabBody, S, applyChange, pushHistory, autoPickToolFor, boreHoleSolid, boreEnsurePreDrill, boreTakePreHoleFromDrill, boreEnsureBar, grooveEnsureBar, _applyMagSlot });
   attachGrooveCadEvents({ tabBody, S, applyChange, pushHistory, autoPickToolFor });   // Upich + ◎ Vnitřní: zápich z výkresu
   attachAxisTapEvents({ tabBody, S, applyChange, pushHistory });   // Vrtání v ose: Ⓜ závit závitníkem
+  attachAxisHoleEvents({ tabBody, S, applyChange, pushHistory });  // Vrtání v ose: ◉ navrtání, ⊘ vystružení
   tabBody.querySelectorAll('[data-tshape]').forEach(btn => {
     btn.addEventListener('click', () => applyShapeChange(btn.dataset.tshape));
   });

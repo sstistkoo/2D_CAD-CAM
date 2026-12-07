@@ -15,6 +15,7 @@ import { strategyKnifeSlot, knifeStrategy } from '../strategyKnife.js';
 import { drillGeom, drillAutoFaceZ } from '../ops/drill.js';
 import { preDrillPlan, catalogDrillFor, applyPreDrillPlan } from '../ops/borePreDrill.js';
 import { _defaultMagSlot, _isoMagSlot } from './magSlots.js';
+import { isPlainDrillSlot } from '../holeTools.js';
 import { partHoleDiameter } from './grooveSim.js';
 import { isoFaceGrooveFromName, buildIsoFaceGroove, FACE_GROOVE_RANGES, isoFaceGrooveWidths } from '../../isoFaceGrooves.js';
 
@@ -240,7 +241,7 @@ export function createKnifeSlots({ S, toolUi, gcodeStale, pathInputsKey, fullUpd
       mag.forEach((s, i) => { if (ok(s.name) && (idx < 0 || isoFaceGrooveFromName(s.name).w > isoFaceGrooveFromName(mag[idx].name).w)) idx = i; });
     } else if (op === 'drill') {
       if (getInsert(S.params).canDrill) return same;
-      idx = mag.findIndex(s => s.shape === 'drill');
+      idx = mag.findIndex(isPlainDrillSlot);   // ne navrtávák / výstružník (holeTools.js)
       missing = 'v zásobníku není vrták — přidej ho z 🧰 Knihovna → 📚 ISO katalog → Vrtáky';
     } else if (op === 'bore') {
       // Vyvrtávací tyč z 📚 katalogu (S20S-…), která se vejde do předvrtání
@@ -360,7 +361,7 @@ export function createKnifeSlots({ S, toolUi, gcodeStale, pathInputsKey, fullUpd
   // (ten si vrtání samo vybere), hloubka NA PLNÝ ⌀ (bez špičky), Z čela.
   // Vrací text do hlášky, nebo '' (žádný vrták).
   function boreTakePreHoleFromDrill() {
-    const slot = S.toolMagazine.find(s => s.shape === 'drill');
+    const slot = S.toolMagazine.find(isPlainDrillSlot);
     if (!slot || !(parseFloat(slot.radius) > 0)) return '';
     const d = Math.round(parseFloat(slot.radius) * 2 * 1000) / 1000;
     const sigma = parseFloat(slot.tipAngle) || 118;

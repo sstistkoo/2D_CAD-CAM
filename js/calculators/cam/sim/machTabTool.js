@@ -26,6 +26,7 @@ import { getLiveOps, liveOpOn, liveKindOf, liveDrillFromCad } from '../live/live
 import { autoDrillTools, addCatalogDrills } from '../live/liveDrillTools.js';
 import { addCatalogTapsSpots } from '../live/liveTapTools.js';
 import { addCatalogMills } from '../live/liveMillTools.js';
+import { isPlainDrillSlot } from '../holeTools.js';
 
 const OWN = { vrt: 'drill', frez: 'drill', zavit: 'threading', upich: 'parting' };
 const NAME = { vrt: 'Vrtání', frez: 'Frézování', zavit: 'Závitování', upich: 'Upichnutí' };
@@ -248,7 +249,7 @@ function pickDrill(ctx, kind = 'drill') {
   }
   // Frézování: nosič části = vrták, který už je aktivní, jinak první v zásobníku.
   if (idx < 0 && mill && S.params.toolShape === 'drill' && (S.toolMagazine[S.activeMagazineSlot] || {}).shape === 'drill') idx = S.activeMagazineSlot;
-  if (idx < 0) idx = S.toolMagazine.findIndex(s => s.shape === 'drill');
+  if (idx < 0) idx = S.toolMagazine.findIndex(isPlainDrillSlot);   // ne navrtávák / výstružník
   if (idx < 0) {
     showToast(mill
       ? '⚠ Frézování z výkresu je blok poháněných nástrojů a jeho část nese vrták — v 🔧 Zásobníku žádný není, přidej ho z 🧰 Knihovna → 📚 ISO katalog → Vrtáky'

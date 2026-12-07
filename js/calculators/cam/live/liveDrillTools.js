@@ -13,15 +13,16 @@
 import { liveOpOn, liveKindOf } from './liveModel.js';
 import { buildIsoDrill, isoDrillDiameters } from '../../isoDrills.js';
 import { autoMillTools, millToolText } from './liveMillTools.js';
-import { autoTapSpotTools, tapSpotToolText, isSpotSlot } from './liveTapTools.js';
+import { autoTapSpotTools, tapSpotToolText } from './liveTapTools.js';
+import { isPlainDrillSlot } from '../holeTools.js';
 import { syncDerivedEnabled, mainIndexOf } from './liveHoleExtras.js';
 
 const D_TOL = 0.01;   // vrták „na Ø díry" [mm]
 
-/** Vrtáky v zásobníku: [{ slot, name, D, vc, f }] seřazené podle T (bez navrtáváků). */
+/** Vrtáky v zásobníku: [{ slot, name, D, vc, f }] seřazené podle T (bez navrtáváků a výstružníků). */
 export function magazineDrills(magazine) {
   return (magazine || [])
-    .filter(s => s && s.shape === 'drill' && parseFloat(s.radius) > 0 && !isSpotSlot(s))
+    .filter(s => isPlainDrillSlot(s) && parseFloat(s.radius) > 0)
     .map(s => ({ slot: s.slot, name: s.name, D: +(2 * parseFloat(s.radius)).toFixed(3), vc: parseFloat(s.vc) || 25, f: parseFloat(s.f) || 0.1 }))
     .sort((a, b) => a.slot - b.slot);
 }

@@ -1381,7 +1381,19 @@ Zásobníku i nůž z 🧰 Knihovny. Závit a upichnutí se pak zapnou v zálož
    jeho vůli — rychloposuv do pásu před polotovarem nevjede.
 5. **Prodleva (s)** na dně: Sinumerik `G4 F…`, Fanuc `G04 P…` (ms),
    Heidenhain `G04 F…`.
-6. **Ⓜ Po vrtání závit závitníkem** – po vyvrtání výměna na závitník ze
+6. **◉ Před vrtáním navrtat** – navrtávák ze 🔧 Zásobníku (nejmenší s ⌀ ≥
+   ⌀ vrtáku + 2 × **Sražení**, výchozí 0,5 mm). Hloubka = ⌀ sražení / 2 /
+   tan(σ/2) od místa, kde vrták vjíždí do materiálu (u odlitku od něj).
+   Jeden zátah, prodleva 0,3 s. Navrtávák nahradí nástroj v hlavičce
+   programu (žádná výměna navíc), po navrtání výměna na vrták.
+   **⊘ Po vrtání vystružit** – výstružník (⌀ o 0,05–0,8 mm větší než vrták,
+   nejbližší), hloubka prázdná = válcová část díry. Posuv dolů i **výjezd
+   posuvem**. Přídavek mimo doporučení (do ⌀5 asi 0,2, do ⌀20 asi 0,3,
+   nad 0,5 mm) ⚠ ohlásí. Pořadí v programu: navrtání → vrtání → vystružení
+   → závit. Chybějící nástroj ➕ přidá z 📚 katalogu (výstružník H7 je nový
+   druh v katalogu vrtáků). Navrtávák ani výstružník se už nevybere jako
+   „první vrták v zásobníku".
+7. **Ⓜ Po vrtání závit závitníkem** – po vyvrtání výměna na závitník ze
    🔧 Zásobníku a závit do téže díry hlavním vřetenem. **Závit** Auto =
    metrický závit, jehož předvrtání sedí na ⌀ vrtáku (±0,3 mm; ⌀8,5 → M10),
    nebo ho vyber. **Hloubka závitu** prázdná = válcová část díry − 2·P
