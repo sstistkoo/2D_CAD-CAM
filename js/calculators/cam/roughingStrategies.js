@@ -13,6 +13,7 @@
 import { genFacePasses } from './ops/roughFace.js';
 import { genLongPasses } from './ops/roughLong.js';
 import { genZigzagPasses } from './ops/zigzagRough.js';
+import { genCopyPasses } from './ops/copyRough.js';
 
 export { genFacePasses, genLongPasses };
 // genPasses(ctx) naplní ctx.passes; label se použije v hlavičce G-kódu.
@@ -38,4 +39,7 @@ export const ROUGHING_STRATEGIES = {
   // Cik cak (1. 11. 2026): podélně + vrstva za hrbolem ze vzduchu ke stěně, jen kulatá v úzkém
   // držáku (ops/zigzagRough.js). Zleva = týž algoritmus v zrcadle.
   zigzag: { genPasses: genZigzagPasses, label: 'PODELNE CIK CAK' },
+  // Kopírovací (7. 12. 2026, pravidlo 23): průchody souběžně s konturou po k × ap,
+  // pro odlitky (ops/copyRough.js). Zleva = týž algoritmus v zrcadle.
+  copy: { genPasses: genCopyPasses, label: 'KOPIROVACI' },
 };

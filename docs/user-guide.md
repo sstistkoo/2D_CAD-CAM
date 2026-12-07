@@ -1790,6 +1790,19 @@ náhledem destičky a držáku. Pod náhledem je jeden přepínač
   vršek hrbolu. V náhledu se čára
   zanoření, kterou obrácené vrstvy nahradily, nekreslí a hranice úseku u nich
   vede až dolů na polotovar. Se širším držákem ⚠ a jede se jen podélně.
+  **≈ Kopírovací** (odlitky a výkovky, 7. 12. 2026; pravidlo 23 v
+  `docs/cam-pravidla.md`; zatím jen soustruh, vnější obrábění): průchody
+  jedou **souběžně s konturou**, posunuté o k × ap zvenku dovnitř; poslední je
+  dráha na přídavek. Kde odlitek kopíruje tvar dílu, nůž nejezdí vzduchem —
+  posuvem jede jen tam, kde pod ním je materiál, jinde rychloposuvem. Kde
+  kontura klesá k ose strměji než úhel zanoření, jede průchod po mezní čáře
+  zanoření (materiál pod ní zůstane a ohlásí se). **Stoupající čelo** (strměji
+  než 45°) se v průchodu vezme napřed shora dolů k ose, zbytek průchodu až po
+  něm. Kde by narazil držák, kde se nevejde vjezd pod úhlem zanoření nebo kde
+  by tříska byla tlustší než ap (vnější průchod tam nedosáhl), se kus
+  přeruší a ⚠ ohlásí; další kousek dostane vlastní vjezd. Na tyči (polotovar
+  daleko od kontury) je víc průchodů než u Podélně — pro tyč volte Podélně
+  nebo Čelně. Výchozí strategie se nemění.
   U čtyřstranné (polygon) destičky se úhel ε dá otevřít na dvě strany od
   polárního úhlu — pokud náhled ukáže destičku obráceně, tlačítko **⇄ Přehodit
   stranu** ji překlopí bez nutnosti přepočítávat úhly ručně. **Není to jen

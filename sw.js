@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1057';
+const CACHE_NAME = 'skica-v1059';
 const ASSETS = [
   './',
   './index.html',
@@ -110,6 +110,9 @@ const ASSETS = [
   './js/calculators/cam/ops/boreFinish.js',
   './js/calculators/cam/ops/boreFloor.js',
   './js/calculators/cam/ops/borePreDrill.js',
+  './js/calculators/cam/ops/copyRough.js',
+  './js/calculators/cam/ops/copyRoughChip.js',
+  './js/calculators/cam/ops/copyRoughIndex.js',
   './js/calculators/cam/ops/drill.js',
   './js/calculators/cam/ops/drillExtras.js',
   './js/calculators/cam/ops/drillTap.js',

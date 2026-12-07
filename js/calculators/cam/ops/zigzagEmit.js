@@ -95,7 +95,9 @@ export function emitZigzagPass(pass, env, simCounter) {
     // se nejede — příjezd míří rovnou na bod na pohybu (`t`), odkud první pohyb
     // pokračuje. Jako rampa podélného hrubování (`emitRampHeadRapid`).
     // Plán posuvu (`zigzagFeedPlan` níž) zůstává z původních bodů.
-    const t = slantHead(mv, env) || mv[0];
+    // Kopírovací průchod (ops/copyRough.js): generátor ověřil volný sloupec
+    // nad začátkem kusu (`exact`) — rychloposuv dojede přímo na něj.
+    const t = (pass.copyPass ? null : slantHead(mv, env)) || mv[0];
     // Rychloposuv se zastaví podle KRUŽNICE NOSU nad skutečným zbytkem
     // (`rapidStopXAt`), ne pevně o Stop rychloposuvu nad začátkem — pravidlo
     // 20 „rychloposuv končí 0,5 nad vrstvou" a pravidlo 5. Dřív se k začátku
@@ -157,7 +159,9 @@ export function emitZigzagPass(pass, env, simCounter) {
   // nejede po přímce) a posledních 0,5 mm posuvem. Jen když obě rychlé dráhy
   // nenarazí ani do zbytku, ani do plánovacího zbytku a nic neuberou.
   const airRun = (j) => {
-    if (j === 0 || typeof env.planCutsAlong !== 'function' || !env.rapidHitsStock || !env.rapidHitsPlan) return null;
+    // Kopírovací průchod (pravidlo 23): i úvodní vzduch za příjezdem (vjezd
+    // zpět po dráze pod převisem) — rychlé dráhy se stejně kontrolují.
+    if ((j === 0 && !pass.copyPass) || typeof env.planCutsAlong !== 'function' || !env.rapidHitsStock || !env.rapidHitsPlan) return null;
     const perMm = env.airPerMm || 0.01;
     let px = cur.x, pz = cur.z, len = 0, q = j;
     for (; q < steps.length; q++) {

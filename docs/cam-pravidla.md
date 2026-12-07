@@ -777,6 +777,36 @@ dokončováním hrubovacím nožem po vrstvách do ap. Co hrubovací nůž nedos
   nad 2× přídavek proto dokončování vynechá a nahlásí; dobrat ho jde jiným
   upnutím/nástrojem.
 
+## Pravidlo 23 — Kopírovací hrubování (odlitky) ✅ schváleno
+
+**Strategie „≈ Kopírovací“: průchody jedou souběžně s konturou, posunuté od
+ní o k × ap (zvenku dovnitř; poslední průchod je dráha na přídavek). Každý
+průchod ubere nejvýš ap měřeno kolmo ke kontuře. Posuvem jede jen tam, kde je
+pod ním materiál (polotovar až po offsetovou čáru, pravidlo 9); přes vzduch
+rychloposuvem nad materiálem.**
+
+- Schválil uživatel 7. 12. 2026 (návrh téhož dne, volby: strmé sjezdy po
+  mezní čáře, nejdřív soustruh zprava i zleva, karusel jako další krok).
+- Kde kontura klesá k ose strměji než úhel zanoření, průchod jede po mezní
+  čáře zanoření (jako pravidlo 15). Materiál pod ní zůstane a nahlásí se.
+- Průchod, který nikde nic neubere, se nevydá.
+- Kde by tříska byla tlustší než ap (vnější průchod tam nedosáhl — držák,
+  vjezd), kus průchodu se přeruší; materiál tam zůstane a nahlásí se.
+- **Stoupající čelo shora dolů** (uživatel 7. 12. 2026): kde dráha stoupá od
+  osy strměji než 45° (přední čelo, osazení), nůž zprava vrstvu směrem nahoru
+  neubere — má ji za sebou a držák do ní najede. Takové čelo se v průchodu
+  ubere napřed, směrem k ose jako čelní soustružení; zbytek průchodu jede až
+  po něm. Na straně +Z je tam vzduch (vrstvu před čelem vzal předchozí
+  průchod), proto tenhle sjezd po čele mezní čárou zanoření omezen není
+  (jako pravidlo 6 u čelního hrubování: kde je vedle vzduch, mez neplatí).
+- Beze změny platí pravidla 2, 5, 6, 9, 12 a 16. Pravidla o vrstvách (1, 3,
+  4, 7, 8, 10, 14, 20) se na kopírovací průchody nevztahují — nejsou to
+  vodorovné vrstvy.
+- Ověřitelné podmínky: tloušťka třísky kolmo ke kontuře ≤ ap (+ tolerance),
+  žádný posuv vzduchem, žádné zajetí pod mezní čáru zanoření.
+- Přepínač strategie, výchozí vypnuto (nová volba vedle Podélně / Čelně /
+  Cik cak).
+
 ---
 
 ## Baseline porušení (brána v testech)

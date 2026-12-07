@@ -60,7 +60,7 @@ const { getEffectivePlungeAngle, plungeDisabled, wallPlungeOn, topXOnLoop } = aw
 const { getInsert } = await imp('js/calculators/cam/inserts/index.js');
 const { stripCodeOwnedParams } = await imp('js/calculators/cam/camDefaults.js');
 const { makePassHelpers } = await imp('js/calculators/cam/passHelpers.js');
-const { polyOffset, pointInLoop, polyUnion, polyArea, polyIntersect } = await imp('js/geom/geomCore.js');
+const { polyOffset, pointInLoop, polyUnion, polyArea, polyIntersect, polyDifference } = await imp('js/geom/geomCore.js');
 const { makeOrderChecks } = await imp('scripts/lib/camRuleOrder.mjs');
 const { chipThickness } = await imp('js/calculators/cam/ops/finishCap22.js');
 const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
@@ -72,6 +72,79 @@ const THIN = 0.3;           // o kolik méně než ap = „tenká vrstva"
 const AIR_MIN_LEN = 3;     // kratší posuvy (odskok 2,8 mm) se za vzduch nepočítají
 const AIR_CUT_PER_MM = 0.01; // mm² na mm dráhy = „nic neubral"
 const SAMPLE = 0.5;         // krok vzorkování podél pohybu [mm]
+
+// ── Kopírovací hrubování (pravidlo 23): tříska kolmo k pohybu ─────────
+/** Délka úsečky P0→P1 uvnitř smyček (sudá–lichá). */
+function lenInLoops(loops, P0, P1) {
+  const ts = [0, 1];
+  const dx = P1.x - P0.x, dz = P1.z - P0.z;
+  const bx0 = Math.min(P0.x, P1.x), bx1 = Math.max(P0.x, P1.x), bz0 = Math.min(P0.z, P1.z), bz1 = Math.max(P0.z, P1.z);
+  for (const l of loops) {
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i], b = l[(i + 1) % l.length];
+      if (Math.max(a.x, b.x) < bx0 || Math.min(a.x, b.x) > bx1 || Math.max(a.z, b.z) < bz0 || Math.min(a.z, b.z) > bz1) continue;
+      const ex = b.x - a.x, ez = b.z - a.z, den = dx * ez - dz * ex;
+      if (Math.abs(den) < 1e-12) continue;
+      const t = ((a.x - P0.x) * ez - (a.z - P0.z) * ex) / den;
+      const u = ((a.x - P0.x) * dz - (a.z - P0.z) * dx) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+    }
+  }
+  ts.sort((p, q) => p - q);
+  const L = Math.hypot(dx, dz);
+  let len = 0;
+  for (let k = 1; k < ts.length; k++) {
+    const t0 = ts[k - 1], t1 = ts[k];
+    if (t1 - t0 < 1e-9) continue;
+    const m = { x: P0.x + dx * (t0 + t1) / 2, z: P0.z + dz * (t0 + t1) / 2 };
+    let n = 0;
+    for (const l of loops) if (pointInLoop(m, l) === 'inside') n++;
+    if (n & 1) len += (t1 - t0) * L;
+  }
+  return len;
+}
+/**
+ * Tříska kopírovacího průchodu: ubraná délka materiálu na kolmici k pohybu
+ * (před − po), po 0,5 mm; konce pohybu (do rádiusu + 0,3) se nepočítají —
+ * tam bere i čepička stopy do všech stran. Nejhorší hodnota, která vydrží
+ * aspoň přes 3 vzorky (jako sloupce u podélného).
+ */
+function perpChip(a, b, before, after, half) {
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  if (len < 1) return 0;
+  const nx = -(b.z - a.z) / len, nz = (b.x - a.x) / len;
+  const skip = Math.min(len / 2, 1.1);
+  const vals = [];
+  for (let d = skip; d <= len - skip + 1e-9; d += 0.5) {
+    const c = { x: a.x + (b.x - a.x) * d / len, z: a.z + (b.z - a.z) * d / len };
+    const P0 = { x: c.x - nx * half, z: c.z - nz * half }, P1 = { x: c.x + nx * half, z: c.z + nz * half };
+    vals.push(lenInLoops(before, P0, P1) - lenInLoops(after, P0, P1));
+  }
+  let m = 0;
+  for (let k = 0; k + 3 <= vals.length; k++) m = Math.max(m, Math.min(vals[k], vals[k + 1], vals[k + 2]));
+  if (vals.length && vals.length < 3) m = Math.max(m, Math.min(...vals));
+  return m;
+}
+
+/**
+ * Pohyb a→b ubral materiál jen na straně volného konce (+Z·dir) od své
+ * dráhy: na druhé straně (dál než `off`) úběr pod PLUNGE_MIN_CUT.
+ */
+function faceSideOnly(a, b, before, after, dir, off) {
+  const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+  if (L < 1e-9) return false;
+  let nx = -dz / L, nz = dx / L;
+  if (nz * dir > 0) { nx = -nx; nz = -nz; }   // n míří od volného konce
+  const ux = dx / L, uz = dz / L, F = 1000;
+  const p1 = { x: a.x - ux * F + nx * off, z: a.z - uz * F + nz * off };
+  const p2 = { x: b.x + ux * F + nx * off, z: b.z + uz * F + nz * off };
+  const half = [p1, p2, { x: p2.x + nx * F, z: p2.z + nz * F }, { x: p1.x + nx * F, z: p1.z + nz * F }];
+  try {
+    const removed = polyDifference(before, after);
+    if (!removed.length) return true;
+    return Math.abs(polyArea(polyIntersect(removed, [half]))) < PLUNGE_MIN_CUT;
+  } catch { return false; }
+}
 
 const args = process.argv.slice(2);
 const FIXTURE_DIRS = ['tests/fixtures/cam', 'tests/fixtures/cam-cases', 'tests/fixtures/cam-xrange'];
@@ -240,6 +313,10 @@ async function check(file) {
   // kódem v prohozených osách — „X" měření = Z stroje (zleva zrcadlo), „Z"
   // měření = X stroje. Model úběru dál běží ve skutečných souřadnicích.
   const face = P.roughingStrategy === 'face';
+  // KOPÍROVACÍ (pravidlo 23): průchody souběžně s konturou — tříska se měří
+  // KOLMO k pohybu (`perpChip`), pravidla o vrstvách (P3 tenká vrstva / dno,
+  // P4, P7, P8, souvislost přes hrb) se na ně nevztahují.
+  const copy = P.roughingStrategy === 'copy';
   // Varování „Koník/Čelisti Z …: první čelní vrstva vezme B mm" (roughFace.js) → výjimka P3 níž.
   const limitBite = (() => {
     for (const e of r.errors || []) {
@@ -576,7 +653,9 @@ async function check(file) {
       // prvního čelního průchodu a jen do tloušťky z varování.
       const limitFirst = () => face && limitBite !== null && faceZ0 !== null
         && Math.abs(b.x - a.x) < 1e-6 && Math.abs(sF * b.x - faceZ0) < 1e-3 && chipV <= limitBite + TOL_AP;
-      if (!finishLine && !partingPlunge && chipV > ap + TOL_AP && cut > 0.05 && !polyFirst() && !roundDescent() && !limitFirst()) found.chip.push({ i, v: chipV, line: sp[i].originalLineIdx });
+      const chipC = copy && !finishLine && cut > 0.05 ? perpChip(a, b, loopsBefore, TL(rm.model.loops), lift + 3 * ap + 6) : 0;
+      if (copy) { if (!finishLine && chipC > ap + TOL_AP) found.chip.push({ i, v: chipC, line: sp[i].originalLineIdx }); }
+      else if (!finishLine && !partingPlunge && chipV > ap + TOL_AP && cut > 0.05 && !polyFirst() && !roundDescent() && !limitFirst()) found.chip.push({ i, v: chipV, line: sp[i].originalLineIdx });
       // Vrstva = navazující vodorovné řádky na tomtéž X (cik cak u stěny dojede
       // kus vrstvy jiným posuvem — v-insert-size `N2590 G1 Z583.210` +
       // `N2600 G1 Z593.410 F0.053`; ten kus sám by vyšel „tenký").
@@ -699,7 +778,13 @@ async function check(file) {
         // small-fillet s úzkým držákem: čelo za dílem X30 → X0 bere 0,14 mm.
         const zzFinWall = !roughing && P.roughingStrategy === 'zigzag' && !face
           && cut / Math.max(Math.hypot(pdx, pdz), 1e-6) <= allow + TOL_AP;
-        if (deg > lim + 1 && !finishApproachOk && !zzEntry && !zzFinWall) found.plunge.push({ i, v: deg, lim, depth, cut, under: worst, line: sp[i].originalLineIdx });
+        // Kopírovací — STOUPAJÍCÍ ČELO SHORA DOLŮ (pravidlo 23, výjimka uživatele
+        // 7. 12. 2026): sjezd po čele, které má na straně volného konce vzduch.
+        // Pohyb smí brát jen materiál na té straně od své dráhy (dál než R + 0,3
+        // na druhé straně nic) — to je čelní soustružení, ne zanoření.
+        const copyFace = copy && roughing && deg > lim + 1 && faceSideOnly(a, b, loopsBeforeR, rm.model.loops,
+          P.roughingSide === 'left' ? -1 : 1, (parseFloat(P.toolRadius) || 0) + 0.3);
+        if (deg > lim + 1 && !finishApproachOk && !zzEntry && !zzFinWall && !copyFace) found.plunge.push({ i, v: deg, lim, depth, cut, under: worst, line: sp[i].originalLineIdx });
       }
       // P7/P8 — posuzuje se na první vrstvě (posuv v Z) po rychloposuvu.
       // Obrácená vrstva Cik cak (pravidlo 20) jede ze vzduchu za hrbem KE stěně
@@ -1173,6 +1258,10 @@ async function check(file) {
   const coll = validateToolpath(spR, P, r.calcSim.stockPathSegments,
     { backside: P.roughingSide === 'left', maxIssues: 200 });
 
+  if (copy) {
+    found.thin = []; found.endMid = []; found.humpBreak = [];
+    floors.length = 0; order.found.hump = []; order.found.order = [];
+  }
   return { name: basename(file), P, ap, found, floors, coll, N, txt, order, carouselXZ };
 }
 

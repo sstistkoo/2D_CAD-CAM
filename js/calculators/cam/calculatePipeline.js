@@ -28,6 +28,7 @@ import { makeHolderClamp, makeFinishTipGuard } from './toolEnvelope.js';
 import { buildFinishPath, clipFinishBand, finishPartingEnvelope } from './ops/finish.js';
 import { floorFinishZHi, floorFinishFace } from './ops/zigzagFloor.js';
 import { extendRoughOffsetBelowStockEnd } from './offsetStockEnd.js';
+import { buildCopyOffset } from './ops/copyRough.js';
 import { mirrorCalcZ, mirrorParamsZ, mirrorPointChain, mirrorZLimits } from './zMirror.js';
 import { swapsXZ, swapState, finishSwappedCalc } from './xzSwap.js';
 import { buildStockLoopRaw, insertExtent, stockPlanLoop } from './materialRemoval.js';
@@ -46,6 +47,7 @@ export function roughingKey(S) {
   const left = (S.params.roughingSide || 'right') === 'left';
   if (type === 'longitudinal') return left ? 'backside' : 'longitudinal';
   if (type === 'zigzag') return 'zigzag';
+  if (type === 'copy') return 'copy';
   return 'face';
 }
 
@@ -70,6 +72,8 @@ export function enforceInsertStrategy(params) {
   // Cik cak umí jen plátek s klíčem `zigzagPockets` (kulatá, ops/zigzagRough.js).
   const type = params && params.roughingStrategy;
   if (type === 'zigzag' && !getInsert(params).zigzagPockets) params.roughingStrategy = 'longitudinal';
+  // Kopírovací (pravidlo 23) zatím jen soustruh — karusel jede podélně.
+  if (type === 'copy' && params.machineStructure === 'carousel') params.roughingStrategy = 'longitudinal';
 }
 
 // VRTÁ JEN VRTÁK — a vrták nic jiného neumí. Operaci Vrtání proto určuje
@@ -724,6 +728,10 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
     // Kotva mřížky hloubek (ops/sections/humpFirst.js): kroky rozdělené podle dna
     // údolí jedou v mřížce spojených úseků, ne každý od svého vrchu.
     gridTopX: S.xLimits && Number.isFinite(S.xLimits.gridTop) ? S.xLimits.gridTop : null,
+    // Kopírovací hrubování (pravidlo 23): hrubovací offset o `extra` dál od dílu.
+    copyOffset: (extra) => buildCopyOffset({ contourSegments, stockPathSegments, guides: interferenceGuides,
+      prms, tipR, allowanceX, allowanceZ, finishAllowance,
+      toAxis: worldPoints.length > 0 && Math.abs(worldPoints[0].xReal) < 1e-3 }, extra),
   };
   // operations[] model: seznam operací hrubování, každá naplní passes
   // přes svou strategii z registru. Zatím odvozeno z prms.roughingStrategy

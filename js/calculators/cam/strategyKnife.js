@@ -13,8 +13,9 @@
 
 import { swapsXZ } from './xzSwap.js';
 
-const STRATEGY_PREFIX = { face: 'PSKNR', longitudinal: 'PSBNR' };
-const PAIR_PREFIXES = Object.values(STRATEGY_PREFIX);
+// Kopírovací (pravidlo 23) jede po kontuře jako podélné — týž nůž.
+const STRATEGY_PREFIX = { face: 'PSKNR', longitudinal: 'PSBNR', copy: 'PSBNR' };
+const PAIR_PREFIXES = ['PSKNR', 'PSBNR'];
 
 /**
  * Index slotu zásobníku, na který se má vyměnit nůž při přepnutí na `strategy`;

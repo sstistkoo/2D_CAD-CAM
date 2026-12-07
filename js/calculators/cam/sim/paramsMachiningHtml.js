@@ -31,7 +31,7 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
   const _car = prms.machineStructure === 'carousel';
   // Karusel po X (xzSwap.js): „zprava" = od obvodu ke středu, „zleva" = od středu.
   const _xz = _car && prms.carouselAlongX !== false;
-  const _ico = _car ? { face: '↔', longitudinal: '↕', zigzag: '⇅' } : { face: '↓', longitudinal: '↔', zigzag: '⇋' };
+  const _ico = _car ? { face: '↔', longitudinal: '↕', zigzag: '⇅' } : { face: '↓', longitudinal: '↔', zigzag: '⇋', copy: '≈' };
   const _stratIcon = _ico[prms.roughingStrategy] || _ico.longitudinal;
   const _sideIcon = prms.roughingSide === 'left' ? '→' : '←';
   const _surfIcon = programInner(prms) ? '◎' : '';
@@ -65,7 +65,9 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
         const face = `<button data-rough="face" class="${prms.roughingStrategy === 'face' ? 'cam-sim-active' : ''}" title="Průchody po ose X (${_car ? 'na karuselu vodorovně' : 'svisle'})">${_ico.face} Čelně (X)</button>`;
         const long = getInsert(prms).longRoughing === false ? '' : `<button data-rough="longitudinal" class="${prms.roughingStrategy === 'longitudinal' ? 'cam-sim-active' : ''}" title="Průchody po ose Z (${_car ? 'na karuselu svisle' : 'vodorovně'})">${_ico.longitudinal} Podélně (Z)</button>`;
         const zig = getInsert(prms).zigzagPockets ? `<button data-rough="zigzag" class="${prms.roughingStrategy === 'zigzag' ? 'cam-sim-active' : ''}" title="Jako Podélně, ale vrstva za hrbolem, která by vyjela do prázdného prostoru, se vezme obráceně — ze vzduchu ke stěně, bez zanoření. Jen kulatá destička v držáku užším než destička (🔧 SRDPN úzký)">${_ico.zigzag} Cik cak</button>` : '';
-        return _car ? long + face + zig : face + long + zig;
+        // Kopírovací (pravidlo 23): zatím jen soustruh zvenku, plátek, který smí podélně.
+        const copy = _car || programInner(prms) || getInsert(prms).longRoughing === false ? '' : `<button data-rough="copy" class="${prms.roughingStrategy === 'copy' ? 'cam-sim-active' : ''}" title="Kopírovací hrubování pro odlitky a výkovky: průchody souběžně s konturou, posunuté o ap zvenku dovnitř — nůž nejezdí vzduchem tam, kde odlitek kopíruje tvar dílu. Strmé sjezdy k ose po mezní čáře zanoření, čela shora dolů">${_ico.copy} Kopírovací</button>`;
+        return _car ? long + face + zig : face + long + zig + copy;
       })()}
     </div>
     ${_car ? `<div class="cam-sim-checkbox-row" data-tooltip="Karusel: hrubování v prohozených osách X ↔ Z — ↔ Čelně a ⇅ Cik cak jedou po X vyladěným podélným algoritmem (úseky kapes, hrby, zanořování, hlídání držáku), nůž svisle dolů ze smykadla. Rozsahy 📐, čelisti (dole) a koník (horní mez) platí jako výšky, ✂ Po úsecích dělí po X; závit, vrtání, vyvrtávání a upich počítají postaru (cam/xzSwap.js).">
