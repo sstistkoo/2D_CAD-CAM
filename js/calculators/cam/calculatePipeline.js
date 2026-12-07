@@ -72,8 +72,9 @@ export function enforceInsertStrategy(params) {
   // Cik cak umí jen plátek s klíčem `zigzagPockets` (kulatá, ops/zigzagRough.js).
   const type = params && params.roughingStrategy;
   if (type === 'zigzag' && !getInsert(params).zigzagPockets) params.roughingStrategy = 'longitudinal';
-  // Kopírovací (pravidlo 23) zatím jen soustruh — karusel jede podélně.
-  if (type === 'copy' && params.machineStructure === 'carousel') params.roughingStrategy = 'longitudinal';
+  // Kopírovací (pravidlo 23) na karuselu jen v prohozených osách (⟲ Po X,
+  // xzSwap.js) — bez nich by nůž ze smykadla jel jako soustruh zvenku.
+  if (type === 'copy' && params.machineStructure === 'carousel' && params.carouselAlongX === false) params.roughingStrategy = 'longitudinal';
 }
 
 // VRTÁ JEN VRTÁK — a vrták nic jiného neumí. Operaci Vrtání proto určuje

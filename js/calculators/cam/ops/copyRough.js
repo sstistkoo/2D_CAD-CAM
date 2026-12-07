@@ -620,24 +620,20 @@ export function genCopyPasses(ctx) {
   // přeruší; další kousek dostane vlastní vjezd, přeskočené zůstane.
   let thick = 0;
   const sweepCut = (l, pts) => polyDifference(l, toolSweep(footV, pts)).filter((q) => q.length >= 3);
-  const thinChip = (run, env, entry) => {
-    // Sjezd shora k začátku kusu jede posuvem napříč tělem destičky: stojí-li
-    // vedle něj tlustší vrstva, tělo by ji vzalo celou (kus odpadne).
-    const steepIn = (p) => {
-      const q = splitThickChip([{ x: p.x + APPROACH_CHK, z: p.z }, p], env.res, footV, ap, sweepCut);
-      return !(q.length === 1 && q[0].first && q[0].pts.length === 2);
-    };
+  // Kousky za přerušením dostanou vjezd až těsně před vydáním (`lazy`), proti
+  // zbytku po kouscích před nimi — jinak by vjezd jel vzduchem, který
+  // předchozí kousek téhož průchodu vybral (karusel wall-steps, 81 mm posuvem).
+  const lazy = (pc) => Object.assign(pc.slice(), { needEntry: true });
+  const thinChip = (run, env) => {
     const parts = splitThickChip(simplifyPts(run), env.res, footV, ap, sweepCut);
-    let bad = parts.length !== 1 || !parts[0].first;
-    const out = [];
-    for (const { pts, first } of parts) {
-      const r = first ? pts : entry(pts);
-      if (!r || r.length < 2) continue;
-      if (steepIn(r[0])) { bad = true; continue; }
-      out.push(r);
-    }
-    if (bad) thick++;
-    return out;
+    if (parts.length !== 1 || !parts[0].first) thick++;
+    return parts.map(({ pts, first }) => (first && !run.needEntry ? pts : lazy(pts)));
+  };
+  // Sjezd shora k začátku kusu jede posuvem napříč tělem destičky: stojí-li
+  // vedle něj tlustší vrstva, tělo by ji vzalo celou (kus odpadne).
+  const steepIn = (p, env) => {
+    const q = splitThickChip([{ x: p.x + APPROACH_CHK, z: p.z }, p], env.res, footV, ap, sweepCut);
+    return !(q.length === 1 && q[0].first && q[0].pts.length === 2);
   };
 
   for (let k = kMax; k >= 0 && residual.length; k--) {
@@ -652,54 +648,65 @@ export function genCopyPasses(ctx) {
       residual = polyDifference(residual, toolSweep(footV, pts)).filter((l) => l.length >= 3);
       count++;
     };
+    // Zbytek se po každém vydaném kusu změní: další kus téhož průchodu se
+    // počítá proti aktuálnímu (vjezd druhého kusu by jinak jel vzduchem,
+    // který první už vybral — karusel wall-steps, sjezd 81 mm posuvem).
+    let envAt = count;
+    const fresh = () => { if (envAt !== count) { env = makeEnv(residual); envAt = count; } return env; };
+    // Vydat kousky kusu: odložený vjezd proti aktuálnímu zbytku, kontrola
+    // sjezdu shora, emise (zbytek se tím změní).
+    const emitPieces = (pieces, entryFn) => {
+      for (const piece of pieces) {
+        for (const part of thinChip(piece, fresh())) {
+          const r = part.needEntry ? entryFn(part, fresh()) : part;
+          if (!r || r.length < 2) { lost++; continue; }
+          if (steepIn(r[0], fresh())) { thick++; continue; }
+          const pts = simplifyPts(r);
+          if (pts.length < 2) continue;
+          // I vjezd (rampa, návrat po dráze) musí brát nejvýš ap.
+          if (part.needEntry || r !== part) {
+            const ok = splitThickChip(pts, env.res, footV, ap, sweepCut);
+            if (!(ok.length === 1 && ok[0].first && ok[0].pts.length === pts.length)) { thick++; continue; }
+          }
+          emit(pts);
+        }
+      }
+    };
     // A. STOUPAJÍCÍ ČELA shora dolů k ose (pravidlo 23, výjimka): napřed,
     // ať zbytek průchodu u paty čela nenarazí do vrstvy celou výškou.
-    const faces = risingFaces(sp);
-    if (faces.length) {
-      const todo = [];
-      for (const [i0, i1] of faces) {
-        const down = sp.slice(i0, i1 + 1).reverse().map((p) => ({ ...p, cut: true }));
-        for (const run0 of cuttingRuns(down, env.touch, env.allowed)) {
+    const faceIn = (pc, en) => faceEntry(pc, en);
+    for (const [i0, i1] of risingFaces(sp)) {
+      const down = sp.slice(i0, i1 + 1).reverse().map((p) => ({ ...p, cut: true }));
+      for (const runA of cuttingRuns(down, fresh().touch, env.allowed)) {
+        for (const run0 of cuttingRuns(runA, fresh().touch, env.allowed)) {
           const ent = faceEntry(run0, env);
           if (!ent) { lost++; continue; }
-          for (const run of trimHolder(ent, env, (pc) => faceEntry(pc, env))) {
-            for (const pc of thinChip(run, env, (q) => faceEntry(q, env))) {
-              const pts = simplifyPts(pc);
-              if (pts.length >= 2) todo.push(pts);
-            }
-          }
+          emitPieces(trimHolder(ent, env, lazy), faceIn);
         }
-        for (let i = i0 + 1; i <= i1; i++) sp[i] = { ...sp[i], cut: false };
       }
-      for (const pts of todo) emit(pts);
-      env = makeEnv(residual);
+      for (let i = i0 + 1; i <= i1; i++) sp[i] = { ...sp[i], cut: false };
     }
     // B. Zbytek dráhy po kontuře.
-    const { touch, allowed: allowedK, colFree } = env;
-    const cutPaths = [];
-    {
-      for (const run0 of cuttingRuns(sp, touch, allowedK)) {
+    const rampIn = (pc, en) => slideEntry(pc, (q) => {
+      const r = withEntryRamp(q, s, en.touch, en.allowed, clearOfPart, en.colFree);
+      return r && en.colFree(r[0]) ? r : null;
+    });
+    for (const runB of cuttingRuns(sp, fresh().touch, env.allowed)) {
+      for (const r of cuttingRuns(runB, fresh().touch, env.allowed)) {
+        const run0 = /** @type {any} */ (r);
+        run0.from = /** @type {any} */ (runB).from + /** @type {any} */ (r).from;
+        const { touch, allowed: allowedK, colFree } = env;
         let run = withEntryRamp(run0, s, touch, allowedK, clearOfPart, colFree);
         // PŘÍJEZD SHORA: rychloposuv přijede nad začátek kusu svisle, takže
         // sloupec nad ním musí být volný. Pod převisem (zbytku nebo dílu) se
         // začátek posune zpět po dráze vzduchem, jinak kus odpadne.
         if (run && !colFree(run[0])) run = run === run0 ? backToFreeColumn(run0, sp, touch, allowedK, colFree) : null;
         if (!run) run = backToFreeColumn(run0, sp, touch, allowedK, colFree);
-        const entryB = (pc) => {
-          const r = withEntryRamp(pc, s, touch, allowedK, clearOfPart, colFree);
-          return r && colFree(r[0]) ? r : null;
-        };
-        if (!run) run = slideEntry(run0, entryB);
+        if (!run) run = rampIn(run0, env);
         if (!run) { lost++; continue; }
-        for (const piece of trimHolder(run, env, (pc) => slideEntry(pc, entryB))) {
-          for (const pc of thinChip(piece, env, (q) => slideEntry(q, entryB))) {
-            const pts = simplifyPts(pc);
-            if (pts.length >= 2) cutPaths.push(pts);
-          }
-        }
+        emitPieces(trimHolder(run, env, lazy), rampIn);
       }
     }
-    for (const pts of cutPaths) emit(pts);
   }
   if (lost) foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: ${lost} kus(ů) průchodu začíná v materiálu a rampa pod úhlem zanoření se k němu nevejde — materiál tam zůstane.` });
   if (thick) foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: na ${thick} místech by tříska byla tlustší než ap (vnější průchod tam nedosáhl) — kus se přerušil, materiál tam zůstane.` });

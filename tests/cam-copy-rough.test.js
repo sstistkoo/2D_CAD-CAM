@@ -33,6 +33,8 @@ describe('kopírovací hrubování — kontrola pravidel', () => {
     'tests/fixtures/cam/holder-casting-slanted-face.camprog',   // držák u šikmého čela
     'tests/fixtures/cam/part-11-zleva-casting.camprog',         // zleva (zrcadlo v Z)
     'tests/fixtures/cam-cases/round-r10-plunge-chain-end.camprog', // kulatá destička
+    'tests/fixtures/cam-cases/carousel-zigzag-wall-steps.camprog',  // karusel po X (prohozené osy)
+    'tests/fixtures/cam-cases/carousel-pocket-buried-corner.camprog', // karusel, polygon, kapsa
   ]) {
     it(rel.split('/').pop(), () => {
       const out = rulesCheck(asCopy(rel));

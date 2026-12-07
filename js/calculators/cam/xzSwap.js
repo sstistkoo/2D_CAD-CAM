@@ -29,7 +29,8 @@ import { resolveRangeX } from './rangeX.js';
 const flipDir = (d) => (d === 'G2' ? 'G3' : d === 'G3' ? 'G2' : d);
 const swA = (a) => (typeof a === 'number' ? Math.PI / 2 - a : a);
 const swPt = (p) => (p ? { ...p, x: p.z, z: p.x } : p);
-const STRATEGY = { face: 'longitudinal', longitudinal: 'face', zigzag: 'zigzag' };
+// Kopírovací (pravidlo 23) jede po kontuře — v prohozeném světě beze změny.
+const STRATEGY = { face: 'longitudinal', longitudinal: 'face', zigzag: 'zigzag', copy: 'copy' };
 
 /** Počítá se v prohozených osách? (karusel + přepínač, ne u operací na ose). */
 export function swapsXZ(S) {

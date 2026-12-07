@@ -1791,7 +1791,7 @@ náhledem destičky a držáku. Pod náhledem je jeden přepínač
   zanoření, kterou obrácené vrstvy nahradily, nekreslí a hranice úseku u nich
   vede až dolů na polotovar. Se širším držákem ⚠ a jede se jen podélně.
   **≈ Kopírovací** (odlitky a výkovky, 7. 12. 2026; pravidlo 23 v
-  `docs/cam-pravidla.md`; zatím jen soustruh, vnější obrábění): průchody
+  `docs/cam-pravidla.md`; vnější obrábění na soustruhu i na karuselu s ⟲ Po X): průchody
   jedou **souběžně s konturou**, posunuté o k × ap zvenku dovnitř; poslední je
   dráha na přídavek. Kde odlitek kopíruje tvar dílu, nůž nejezdí vzduchem —
   posuvem jede jen tam, kde pod ním je materiál, jinde rychloposuvem. Kde

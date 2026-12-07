@@ -806,6 +806,8 @@ rychloposuvem nad materiálem.**
   žádný posuv vzduchem, žádné zajetí pod mezní čáru zanoření.
 - Přepínač strategie, výchozí vypnuto (nová volba vedle Podélně / Čelně /
   Cik cak).
+- Karusel (7. 12. 2026): v prohozených osách (⟲ Po X) beze změny pravidla —
+  „osa“ je stůl, nůž jde shora. Bez ⟲ Po X jede karusel podélně.
 
 ---
 

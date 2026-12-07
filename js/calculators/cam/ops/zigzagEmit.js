@@ -58,6 +58,9 @@ function slantHead(mv, env) {
  * @param {number} simCounter
  * @returns {number} nový simCounter
  */
+/** Odskok kopírovacího kusu posuvem [mm] (pod hranicí P5 3 mm). */
+const COPY_LIFT = 2.5;
+
 export function emitZigzagPass(pass, env, simCounter) {
   const { addN, xDia, cur, setPos, safeRapidTo, noteCutMove, prms, rDist, rDistZ } = env;
   let mv = pass.moves || [];
@@ -234,8 +237,29 @@ export function emitZigzagPass(pass, env, simCounter) {
     simCounter += 1; addN(`G1 X${xDia(fx)} Z${fz.toFixed(3)}`, simCounter); setPos(fx, fz);
   }
   const xOut = Math.max(pass.xSafe, cur.x) + rDist;
-  simCounter += 1;
-  addN(`G0 X${xDia(xOut)}`, simCounter);
-  setPos(xOut, cur.z);
+  // Kopírovací kus může skončit pod materiálem (přerušení před kolizí držáku
+  // nebo tlustou třískou) — výjezd přes zbytek posuvem nad jeho povrch
+  // (karusel sections3: `G0` o 2 mm výš do zbytku, 4,1 mm²).
+  // Tělo destičky u konce kusu může ležet v materiálu i tam, kde nos vidí
+  // vzduch (test rychloposuvu je zúženou stopou) — první odskok (do 2,5 mm,
+  // pod hranicí posuvu vzduchem) proto vždy posuvem.
+  if (pass.copyPass) {
+    const hitF = env.liftHitsStock || env.rapidHitsStock, topF = env.liftTopXAtZ || env.residualTopXAtZ;
+    const hits = typeof hitF === 'function' && hitF(cur.x, cur.z, xOut, cur.z);
+    const top = hits && typeof topF === 'function' ? topF(cur.z) : null;
+    const lift = cur.x + Math.min(rDist, COPY_LIFT);
+    const fTop = Math.min(xOut, hits && top === null ? xOut
+      : Math.max(lift, top === null ? lift : top + (Number.isFinite(env.rapidStopX) ? env.rapidStopX : rDist)));
+    if (fTop > cur.x + 1e-6) {
+      const fx = cur.x, fz = cur.z;
+      simCounter += 1; addN(`G1 X${xDia(fTop)} F${prms.feed} ; Výjezd materiálem posuvem`, simCounter);
+      setPos(fTop, fz); noteCutMove(fx, fz, fTop, fz);
+    }
+  }
+  if (xOut > cur.x + 1e-6) {
+    simCounter += 1;
+    addN(`G0 X${xDia(xOut)}`, simCounter);
+    setPos(xOut, cur.z);
+  }
   return simCounter;
 }

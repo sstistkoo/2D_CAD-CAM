@@ -8,6 +8,7 @@
 // POZOR: ctrlCmt MUSÍ zůstat function declaration (ne const) — headless test
 // harness ho zachytává přes hoisting (viz tests/helpers/camHeadless.mjs).
 
+import { makeCopyLiftModel } from './copyLiftModel.js';
 import { StockModel, polyArea, polyDifference, polyOffset, polySimplify, toolSweep } from '../../geom/geomCore.js';
 import { getEffectivePlungeAngle, intersectVerticalLineArc, intersectVerticalLineSegment, isAngleBetween, quantizeUp, rapidFeedGap, stockClearances, topXOnLoop, topXOnLoopFn } from './camMath.js';
 import { holderWorldLoop } from './collisionValidator.js';
@@ -232,6 +233,7 @@ function generateAutoGCodeRaw(S, calc) {
     if (!rapidStock || !rapidFoot) return null;
     try { return Math.abs(polyArea(rapidStock.collide(toolSweep(rapidFoot, pts)))); } catch { return null; }
   };
+  const lift = makeCopyLiftModel(roughingKey(S) === 'copy', prms, stockLoop0Ref, (...a) => rapidHitsStock(...a), (z) => residualTopXAtZ(z));
   const rapidHitsPlan = (x1, z1, x2, z2) => {
     if (!rapidStockPlan) return false;
     try {
@@ -253,7 +255,6 @@ function generateAutoGCodeRaw(S, calc) {
   // soubor. `stockLoop0Ref` proto slouží už jen jako fallback, když offset
   // (Clipper) selže.
   //
-  // `topXOnLoop` (max X smyčky na daném z) je sdílený v camMath.js.
   // Z-souřadnice, kde smyčka protíná hloubku `x` (přechody vzduch↔materiál na
   // této hloubce), v otevřeném intervalu (zLo, zHi).
   const crossZOnLoop = (loop, x, zLo, zHi) => {
@@ -563,7 +564,7 @@ function generateAutoGCodeRaw(S, calc) {
     if (!rapidStock || pts.length < 2) return;
     try {
       const cut = toolSweep(rapidFoot, pts);
-      rapidStock.cut(cut);
+      rapidStock.cut(cut); lift.cut(pts);   // + model výjezdu ≈ Kopírovací (copyLiftModel.js)
       // Plánovací model se ubírá TÍMŽ ŘEZEM — jinak by zůstal stát celý
       // a po prvních průchodech by zablokoval každý přejezd.
       if (rapidStockPlan) rapidStockPlan.cut(toolSweep(noteCutPts.vis || (noteCutPts.vis = toolFootprintVisual(prms) || rapidFoot), pts));   // plán = CELÁ destička (jako validátor), jinak v něm stojí fantomové schody
@@ -1034,8 +1035,7 @@ function generateAutoGCodeRaw(S, calc) {
   const emitLiftX = (fromX, toX, z, { feedThroughStock = true, rapidNote = '' } = {}) => {
     if (!(toX > fromX + 1e-6)) return;
     const emit = (txt) => { simCounter += 1; addN(txt, simCounter); };
-    const surf = feedThroughStock && rapidStock && rapidHitsStock(fromX, z, toX, z)
-      ? residualTopXAtZ(z) : null;
+    const surf = feedThroughStock && rapidStock && lift.hits(fromX, z, toX, z) ? lift.top(z) : null;
     if (surf !== null && surf > fromX + 1e-6) {
       // Zaokrouhleno NAHORU na setiny jako výšky rychloposuvů (`quantizeUp`):
       // zbytek z Clipperu není pro zrcadlenou geometrii souměrný na µm a výjezd
@@ -1044,7 +1044,7 @@ function generateAutoGCodeRaw(S, calc) {
       emit(`G1 X${xDia(feedTop)} F${motionFeed ?? prms.feed}${note('', 'Výjezd materiálem posuvem')}`);
       if (toX > feedTop + 1e-6) emit(`G0 X${xDia(toX)}${rapidNote ? note('', rapidNote) : ''}`);
     } else if (surf !== null) {
-      const top = ((t) => (toX - t < 1 || rapidHitsStock(t, z, toX, z) ? toX : t))(Math.min(toX, Math.max(fromX, rapidStopXAt(z) ?? toX)));   // zbytek pod středem: posuvem jen nad kružnici nosu, dál G0 (face-cylinder dřív 485 mm posuvem); zbytek < 1 mm dojede posuvem
+      const top = ((t) => (toX - t < 1 || lift.hits(t, z, toX, z) ? toX : t))(Math.min(toX, Math.max(fromX, rapidStopXAt(z) ?? toX)));   // zbytek pod středem: posuvem jen nad kružnici nosu, dál G0 (face-cylinder dřív 485 mm posuvem); zbytek < 1 mm dojede posuvem
       if (top > fromX + 1e-6) emit(`G1 X${xDia(top)} F${motionFeed ?? prms.feed}${note('', 'Výjezd materiálem posuvem')}`);
       if (toX > top + 1e-6) emit(`G0 X${xDia(toX)}${rapidNote ? note('', rapidNote) : ''}`);
     } else {
@@ -1236,7 +1236,7 @@ function generateAutoGCodeRaw(S, calc) {
     rapidStock, rapidStockPlan, rapidBlockers, rapidHitsStock, rapidHitsPlan, rapidCutArea, rapidTopX,
     rapidStopX, rapidStopZ, rapidClrZGc, rapidStopXAt, noseFrontClear,
     holderHitsStock, holderPlanAreaAt,
-    noteCutMove, noteCutArc, noteCutPass, residualTopXAtZ,
+    noteCutMove, noteCutArc, noteCutPass, residualTopXAtZ, liftHitsStock: lift.hits, liftTopXAtZ: lift.top,
     entryAngleDegGc, stepGc, tipRGc, rDist, rDistZ,
     simCounter, holderShallowBodies, feedTrack, setPartingSide: (d) => { partingSideZDir = d; },
   };
