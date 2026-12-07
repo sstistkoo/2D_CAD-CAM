@@ -749,7 +749,7 @@ Výpočetní jádro i čisté helpery jsou vytažené do `calculators/cam/`:
 | `cam/controlDialect.js` | Hlavička/závěr programu a převod mezi Sinumerik/Fanuc/Heidenhain. Importuje jen `toolCall.js` (sám bez importů), aby z něj mohly čerpat i moduly operací (jinak cyklus s `gcodeEmit.js`). Viz „Dialekt řídicího systému" níž |
 | `cam/toolCall.js` | Volání nástroje podle dialektu: Sinumerik `T="jméno" D1 M6`, Fanuc `T0505`, Heidenhain `T5 M6`. Číslo = slot zásobníku (`activeToolNumber(S)`), převod jméno ↔ číslo přes `S.toolMagazine` (`convertToolCallLine`) |
 | `cam/arcSign.js` | `arcSignedR(seg, x1, z1)` — poloměr oblouku se znaménkem pro `CR=`/`R`: záporný nad 180° |
-| `cam/ops/thread.js` | OPERACE závitování — `emitThread()`, celý vlastní program |
+| `cam/ops/thread.js` | OPERACE závitování — `emitThread()`, celý vlastní program. Vícechodý (`threadStarts` n): K/F = zdvih n·P, chod k startuje o k·P dál proti směru řezu, smyčka přísuv → všechny chody; otáčky G97 ≤ rychloposuv / zdvih |
 | `cam/ops/partOff.js` | OPERACE upichnutí — `emitPartOff()`, celý vlastní program |
 | `cam/ops/grooveChamfer.js` | `chamferFinishPath` — dokončení zápichu se sražením 45° (souřadnice u podél osy od boku A, d hloubka od povrchu; roh destičky po posunutých čarách); volá grooveWide i grooveInner |
 | `cam/ops/grooveWide.js` | pravidlo 17 — vnější zápich širší než destička: `grooveWideActive`, `grooveWidePlan(prms, partOffGeom)` (zápichy vedle sebe, dokončení bok → dno → bok); volá `emitPartOff` |

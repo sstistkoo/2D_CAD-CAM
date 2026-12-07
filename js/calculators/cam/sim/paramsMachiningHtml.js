@@ -326,6 +326,7 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
     <div class="cam-sim-row">
       <div class="cam-sim-field"><label title="Počet řezných průchodů; 0 = auto podle hloubky (degresivní přísuv ~0,12 mm průměrně, první záběr ≤ 0,4 mm — např. M20×2,5 → 15 průchodů)">Průchody (0=auto)</label><input type="number" step="1" min="0" data-p="threadPasses" value="${prms.threadPasses}"></div>
       <div class="cam-sim-field"><label title="Jiskřící průchody (ap=0) na konci — vyhlazení boků">Jiskřící</label><input type="number" step="1" min="0" data-p="threadSpringPasses" value="${prms.threadSpringPasses}"></div>
+      <div class="cam-sim-field"><label title="Počet chodů n (vícechodý závit). Do ${_thCmd} jde zdvih n·P; každý další chod začíná o P dál před Z startem (posun v Z — bez SF/Q, na každém řídicím systému). Po každém přísuvu se obrobí všechny chody. Náběh se prodlouží o (n−1)·P.">Chodů n</label><input type="number" step="1" min="1" max="12" data-p="threadStarts" value="${prms.threadStarts ?? 1}"></div>
       <div class="cam-sim-field"><label title="Kuželový závit — kuželovitost 1:k. 0 = válcový; 16 = trubkové BSPT/NPT (1:16, výběr z 🧵 Závity nastaví sám). Kladné = ⌀ roste směrem řezu (k Z konci), záporné = klesá. ⌀ D platí na Z startu; průchody jedou G33/G32 s X i Z.">Kužel 1:k</label><input type="number" step="1" data-p="threadTaperRatio" value="${prms.threadTaperRatio ?? 0}"></div>
     </div>`;
     if (prms.threadActive && prms.toolShape !== 'threading') {
@@ -333,7 +334,9 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
     }
     const _thInfeedTxt = _thInfeed === 'flank' ? 'boční přísuv' : _thInfeed === 'alternate' ? 'střídavý přísuv' : 'radiální přísuv';
     const _thTaper = parseFloat(prms.threadTaperRatio) || 0;
-    html += `<small class="cam-sim-info-box" style="display:block;margin-top:4px">${_thCuts.length} průchodů (1. záběr ${_thCuts[0].toFixed(3)} mm) + ${Math.max(0, Math.round(parseFloat(prms.threadSpringPasses)) || 0)}× jiskřící · ${_thInfeedTxt}${_thTaper !== 0 ? ` · kužel 1:${Math.abs(_thTaper)} (Δ⌀ ${(Math.abs(Math.abs(parseFloat(prms.threadZEnd) - parseFloat(prms.threadZStart)) / _thTaper)).toFixed(2)} mm)` : ''} · ${_thCmd} ${_thCmd === 'G32' ? 'F' : 'K'}${prms.threadPitch} · G97 konst. otáčky${prms.threadActive ? '' : ' — zapni „Aktivní" pro vygenerování drah'}.</small>`;
+    const _thStarts = Math.max(1, Math.min(12, Math.round(parseFloat(prms.threadStarts)) || 1));
+    const _thLead = Math.round((parseFloat(prms.threadPitch) || 0) * _thStarts * 10000) / 10000;
+    html += `<small class="cam-sim-info-box" style="display:block;margin-top:4px">${_thCuts.length} průchodů (1. záběr ${_thCuts[0].toFixed(3)} mm) + ${Math.max(0, Math.round(parseFloat(prms.threadSpringPasses)) || 0)}× jiskřící · ${_thInfeedTxt}${_thTaper !== 0 ? ` · kužel 1:${Math.abs(_thTaper)} (Δ⌀ ${(Math.abs(Math.abs(parseFloat(prms.threadZEnd) - parseFloat(prms.threadZStart)) / _thTaper)).toFixed(2)} mm)` : ''}${_thStarts > 1 ? ` · ${_thStarts} chody × ${_thCuts.length + Math.max(0, Math.round(parseFloat(prms.threadSpringPasses)) || 0)} průchodů` : ''} · ${_thCmd} ${_thCmd === 'G32' ? 'F' : 'K'}${_thStarts > 1 ? _thLead + ' (zdvih)' : prms.threadPitch} · G97 konst. otáčky${prms.threadActive ? '' : ' — zapni „Aktivní" pro vygenerování drah'}.</small>`;
   } else if (_machSubTab === 'vrt') {
     // Díry mimo osu z výkresu (poháněný vrták) — obsah plní cam/live/liveDrillUi.js.
     html += '<div class="cam-livedrill"></div>';

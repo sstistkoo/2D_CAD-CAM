@@ -202,3 +202,46 @@ describe('Závitování (operace Závit)', () => {
     a.passZ0.forEach(z => expect(z).toBeCloseTo(3, 3));
   });
 });
+
+// Vícechodý závit (7. 12. 2026): K/F = zdvih n·P, chod k začíná o k·P dál
+// proti směru řezu, po každém přísuvu všechny chody.
+describe('Závitování – vícechodý závit (threadStarts)', () => {
+  it('2 chody, Sinumerik → K = zdvih 5, starty Z 3 a 5.5 střídavě, každý přísuv 2×', async () => {
+    const { gcode } = await runCamProg(prog({ threadStarts: 2 }));
+    const a = analyze(gcode);
+    expect(a.pitchWord).toBe('K5');
+    expect(a.passX.length).toBe(2 * 6);                       // (5 řezných + 1 jiskřící) × 2 chody
+    a.passZ0.forEach((z, i) => expect(z).toBeCloseTo(i % 2 ? 5.5 : 3, 3));
+    for (let i = 0; i < a.passX.length; i += 2) expect(a.passX[i + 1]).toBeCloseTo(a.passX[i], 3);
+    a.threadZ.forEach(z => expect(z).toBeCloseTo(-20, 3));
+    expect(gcode).toMatch(/2 chody, zdvih 5/);
+  });
+
+  it('3 chody, Fanuc → F = zdvih, starty o P a 2P dál', async () => {
+    const { gcode } = await runCamProg(prog({ threadStarts: 3, threadPitch: 2, controlSystem: 'fanuc' }));
+    const a = analyze(gcode);
+    expect(a.pitchWord).toBe('F6');
+    expect(a.passZ0.slice(0, 3).map(z => +z.toFixed(3))).toEqual([3, 5, 7]);
+  });
+
+  it('1 chod (výchozí) → program beze změny proti bez parametru', async () => {
+    const a = await runCamProg(prog({}));
+    const b = await runCamProg(prog({ threadStarts: 1 }));
+    expect(b.gcode).toBe(a.gcode);
+  });
+
+  it('zdvih × otáčky nad rychloposuvem → otáčky sníženy a hlášení', async () => {
+    // ⌀20, Vc 200 → 2000 ot/min (LIMS); zdvih 4×2,5 = 10 → 20000 mm/min > 6000
+    const { gcode } = await runCamProg(prog({ threadStarts: 4, rapidFeed: 6000 }));
+    expect(gcode).toMatch(/G97 S600\b/);
+    expect(gcode).toMatch(/Otáčky sníženy z 2000 na 600/);
+  });
+
+  it('vnitřní 2 chody → před ústí až za nejvzdálenějším startem', async () => {
+    const { gcode } = await runCamProg(prog({ threadStarts: 2, threadExternal: false }));
+    const a = analyze(gcode);
+    const zOut = parseFloat((gcode.match(/G0 Z([\-0-9.]+)[^\n]*P(?:ř|\u0159)ed ústí/) || gcode.match(/G0 Z([\-0-9.]+).*ústí/) || [])[1]);
+    expect(Math.max(...a.passZ0)).toBeCloseTo(5.5, 3);
+    expect(zOut).toBeGreaterThan(5.5);
+  });
+});

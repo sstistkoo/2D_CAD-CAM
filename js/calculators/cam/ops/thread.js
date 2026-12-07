@@ -16,6 +16,10 @@ import { boreGeom, boreToolReach } from './bore.js';
 import { holeMinRadius } from './grooveInner.js';
 import { stockHoleRadiusAt } from '../stockHole.js';
 import { boreChainFromState } from '../boreContour.js';
+import { rapidFeedMmMin } from '../feedRates.js';
+
+/** Stoupání / zdvih do G-kódu: nejvýš 4 desetinná místa, bez nul navíc. */
+const fmtNum = (v) => String(Math.round(v * 10000) / 10000);
 
 /**
  * @param ctx  — { S, calc, prms, lines, addCmt, addN, note, arcR, flipArc }
@@ -45,6 +49,14 @@ export function emitThread(ctx) {
   // Směr řezu: od zStart k zEnd (typicky zprava doleva, Z klesá).
   const dirZ = zEnd < zStart ? -1 : 1;
   const z0 = zStart - dirZ * runIn;        // start s náběhem (rozběh posuvu)
+  // Vícechodý závit (uživatel 7. 12. 2026): n chodů, zdvih L = n·P jde do K/F.
+  // Chod k (0…n−1) začíná o k·P DÁL proti směru řezu — G33/G32 startuje vždy
+  // na stejné značce vřetena, takže posun startu v Z o P = pootočení o 360°/n.
+  // Funguje na každém řídicím systému (bez SF=/Q). Náběh se tím jen prodlouží.
+  const starts = Math.max(1, Math.min(12, Math.round(parseFloat(prms.threadStarts)) || 1));
+  const lead = P * starts;
+  const zStartShift = (k) => k * P;
+  const z0Far = z0 - dirZ * zStartShift(starts - 1);   // nejvzdálenější start (poslední chod)
   const zCut = zEnd + dirZ * runOut;       // konec s výběhem
   // Kuželový závit 1:k — poloměr povrchu se mění podél dráhy řezu:
   // slopeR = Δr na 1 mm (Δ⌀ = 1/k na 1 mm). Průchod jede G33 s X i Z
@@ -56,13 +68,22 @@ export function emitThread(ctx) {
   const rSurfAt = (z) => rBase + slopeR * distOf(z);
   // Konstantní otáčky pro závit: n = Vc·1000/(π·D), omezeno LIMS.
   const lims = parseInt((prms.machineType || '').match(/LIMS=(\d+)/)?.[1]) || 2000;
-  const rpm = Math.max(10, Math.min(lims, Math.round((parseFloat(prms.speed) || 100) * 1000 / (Math.PI * Dnom))));
+  let rpm = Math.max(10, Math.min(lims, Math.round((parseFloat(prms.speed) || 100) * 1000 / (Math.PI * Dnom))));
+  // Posuv při závitu = zdvih × otáčky [mm/min]; nad rychloposuvem stroje osa
+  // nestačí (u vícechodého závitu je zdvih n× větší) → otáčky snížit.
+  const fMax = rapidFeedMmMin(prms);
+  let rpmNote = null;
+  if (lead * rpm > fMax) {
+    const capped = Math.max(1, Math.floor(fMax / lead));
+    rpmNote = `Otáčky sníženy z ${rpm} na ${capped} ot/min: posuv zdvih ${fmtNum(lead)} × ${rpm} = ${Math.round(lead * rpm)} mm/min je nad rychloposuvem stroje ${Math.round(fMax)} mm/min.`;
+    rpm = capped;
+  }
   const clr = Math.max(0.5, stockClearances(prms).x) + 1;
   const rMinor = Dnom / 2 - H;             // poloměr dna profilu (vnější) / předvrtané díry (vnitřní)
   // Odskok mezi průchody musí minout povrch po CELÉ délce (u kužele
   // rozhoduje větší/menší konec).
-  const rSurfMax = Math.max(rSurfAt(z0), rSurfAt(zCut));
-  const rSurfMin = Math.min(rSurfAt(z0), rSurfAt(zCut));
+  const rSurfMax = Math.max(rSurfAt(z0Far), rSurfAt(zCut));
+  const rSurfMin = Math.min(rSurfAt(z0Far), rSurfAt(zCut));
   let rClear = ext ? rSurfMax + clr : Math.max(0.2, rSurfMin - clr);
   // Vnitřní (pravidlo 13): tyč se musí vejít — na odskoku nesmí protější strana
   // tyče k protější stěně díry (validátor ji v polovičním řezu nevidí). Jen
@@ -90,11 +111,16 @@ export function emitThread(ctx) {
   const thrLine = (z, rTo) => {
     const xWord = taper !== 0 ? ` X${xd(rTo)}` : '';
     return prms.controlSystem === 'fanuc'
-      ? `G32 Z${z.toFixed(3)}${xWord} F${P}`
-      : `G33 Z${z.toFixed(3)}${xWord} K${P}`;
+      ? `G32 Z${z.toFixed(3)}${xWord} F${fmtNum(lead)}`
+      : `G33 Z${z.toFixed(3)}${xWord} K${fmtNum(lead)}`;
   };
   const infeedLabel = { radial: 'radialni prisuv', flank: 'bocni prisuv', alternate: 'stridavy prisuv' }[infeed];
-  addCmt(`--- ZAVITOVANI ${prms.threadName || `⌀${Dnom}×${P}`} (${ext ? 'vnejsi' : 'vnitrni'}, H=${H.toFixed(3)}, ${cuts.length} pruchodu, ${infeedLabel}${taper !== 0 ? `, kuzel 1:${Math.abs(taper)}` : ''}) ---`);
+  const startsLabel = starts > 1 ? `, ${starts} chody, zdvih ${fmtNum(lead)}` : '';
+  addCmt(`--- ZAVITOVANI ${prms.threadName || `⌀${Dnom}×${P}`} (${ext ? 'vnejsi' : 'vnitrni'}, H=${H.toFixed(3)}, ${cuts.length} pruchodu, ${infeedLabel}${taper !== 0 ? `, kuzel 1:${Math.abs(taper)}` : ''}${startsLabel}) ---`);
+  if (rpmNote) {
+    addCmt(`! ${rpmNote}`);
+    if (S.genNotes) S.genNotes.push({ type: 'warning', msg: `Závit: ${rpmNote}` });
+  }
   if (!ext && rMinor <= 0.05) {
     addCmt(`! Vnitrni zavit: prumer diry ⌀${(rMinor * 2).toFixed(3)} <= 0 — zkontroluj ⌀D a hloubku H. Drahy nevygenerovany.`);
   } else if (fitErr) {
@@ -109,7 +135,7 @@ export function emitThread(ctx) {
       let stock = null;
       try { stock = buildStockLoopRaw(prms, calc && calc.stockPathSegments); } catch { stock = null; }
       const zs = (stock || []).map(q => q.z);
-      const zFront = dirZ < 0 ? Math.max(z0, ...zs) : Math.min(z0, ...zs);   // ústí = proti směru řezu
+      const zFront = dirZ < 0 ? Math.max(z0Far, ...zs) : Math.min(z0Far, ...zs);   // ústí = proti směru řezu
       // Vyložení tyče (jen hlášení): konec závitu od čela polotovaru (ústí).
       const zMouth = zs.length ? (dirZ < 0 ? Math.max(...zs) : Math.min(...zs)) : zStart;
       const ovh = barOverhangNote(prms, Math.abs(zCut - zMouth));
@@ -119,7 +145,7 @@ export function emitThread(ctx) {
       // Ústí = čelo DÍLU (kontura), ne polotovaru — přídavek na čele se zarovná.
       const cz = ((calc && calc.contourSegments) || []).flatMap(sg => [sg.p1 && sg.p1.z, sg.p2 && sg.p2.z]).filter(Number.isFinite);
       const zPart = cz.length ? (dirZ < 0 ? Math.max(...cz) : Math.min(...cz)) : zMouth;
-      const runInNote = threadRunInNote(prms, S, { z0, zStart, zMouth: zPart, dirZ, Dnom, rMinor, stock });
+      const runInNote = threadRunInNote(prms, S, { z0: z0Far, zStart, zMouth: zPart, dirZ, Dnom, rMinor, stock });
       if (runInNote) { addCmt(`! ${runInNote}`); if (S.genNotes) S.genNotes.push({ type: 'warning', msg: `Vnitřní závit: ${runInNote}` }); }
       // + kam nástroj sahá za špičku do díry (tyč SNR přečnívá destičku).
       const back = prms.roughingSide === 'left';
@@ -134,8 +160,8 @@ export function emitThread(ctx) {
     let prevCum = 0;
     // Jeden průchod: přejezd na start (Z s bočním posunem), přísuv v X
     // (na kuželu dle povrchu v místě startu), G33 na konec, odskok.
-    const onePass = (cum, zShift, label) => {
-      const z0i = z0 - dirZ * zShift;
+    const onePass = (cum, zShift, label, k = 0) => {
+      const z0i = z0 - dirZ * (zShift + zStartShift(k));
       const rFrom = ext ? rSurfAt(z0i) - cum : rSurfAt(z0i) + cum;
       const rTo = ext ? rSurfAt(zCut) - cum : rSurfAt(zCut) + cum;
       simCounter += 1; addN(`G0 Z${z0i.toFixed(3)}`, simCounter);
@@ -143,14 +169,21 @@ export function emitThread(ctx) {
       simCounter += 1; addN(thrLine(zCut, rTo), simCounter);
       simCounter += 1; addN(`G0 X${xd(rClear)}${note('', 'Odskok')}`, simCounter);
     };
+    // Vícechodý: po každém přísuvu všechny chody (stejné opotřebení a profil
+    // všech chodů), teprve pak další přísuv.
+    const chod = (k) => starts > 1 ? `, chod ${k + 1}/${starts}` : '';
     cuts.forEach((cum, i) => {
-      onePass(cum, zShiftOf(cum, i), `Průchod ${i + 1}/${cuts.length} (ap ${(cum - prevCum).toFixed(3)})`);
+      for (let k = 0; k < starts; k++) {
+        onePass(cum, zShiftOf(cum, i), `Průchod ${i + 1}/${cuts.length}${chod(k)} (ap ${(cum - prevCum).toFixed(3)})`, k);
+      }
       prevCum = cum;
     });
     // Jiskřící průchody na plné hloubce — boční posun jako poslední
     // řezný průchod, ať jedou ve stejné stopě.
     const springShift = zShiftOf(H, cuts.length - 1);
-    for (let s = 0; s < spring; s++) onePass(H, springShift, `Jiskřící průchod ${s + 1}`);
+    for (let s = 0; s < spring; s++) {
+      for (let k = 0; k < starts; k++) onePass(H, springShift, `Jiskřící průchod ${s + 1}${chod(k)}`, k);
+    }
     if (zOut !== null) { simCounter += 1; addN(`G0 Z${zOut.toFixed(3)}${note('', 'Ven z díry')}`, simCounter); }
     addN(`G0 X${prms.safeX} Z${prms.safeZ}${note('', 'Bezpečná poloha')}`);
     addN(`G96 S${prms.speed}${note('', 'Zpět konst. řezná rychlost')}`);

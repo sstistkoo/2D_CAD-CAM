@@ -166,6 +166,7 @@ export function _defaultCamParams() {
     threadRunOut: 0,       // výběh za koncem [mm] (0 = končí přesně na Z konec, např. v zápichu)
     threadPasses: 0,       // počet průchodů (0 = auto podle hloubky, degresivní přísuv)
     threadSpringPasses: 1, // jiskřící průchody (ap=0) na konci
+    threadStarts: 1,       // počet chodů n (vícechodý: K/F = zdvih n·P, chod k start o k·P dál v Z)
     // Kuželový závit: kuželovitost 1:k (0 = válcový; 16 = trubkový BSPT/NPT
     // 1:16; kladné = ⌀ roste směrem řezu k Z konci, záporné = klesá).
     threadTaperRatio: 0,

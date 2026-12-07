@@ -1227,6 +1227,14 @@ tyče (vyvrtávání, zápich v díře, vnitřní závit), program se vydá, ale
 upozorní na chvění — zvol tlustší nebo tvrdokovovou tyč, případně zmenši
 posuv a záběr.
 
+**Vícechodý závit.** V záložce **Závit** pole **Chodů n** (1–12, výchozí 1).
+Do `G33 … K` (Fanuc `G32 … F`) jde **zdvih** n × P a každý další chod začíná
+o P dál před Z startem (posun v Z – bez `SF=`/`Q`, funguje na každém řídicím
+systému); náběh se tím prodlouží o (n − 1) × P. Po každém přísuvu se
+obrobí všechny chody, pak teprve další přísuv. Posuv při závitu je zdvih ×
+otáčky: je-li nad rychloposuvem stroje, otáčky G97 se sníží a ⚠ to oznámí.
+Příklad Tr20×4 P2: Chodů 2, Stoupání P 2 → `K4`, starty Z 4 a Z 6.
+
 **Proč se negenerují hrubovací dráhy?** Pět nastavení hrubování přebíjí, a
 každé sedí v jiné záložce: **Závit** (aktivní závitování), **Upich**
 (naklikané upichnutí), **Vrtání / Frézování** (aktivní nástroj je vrták),
