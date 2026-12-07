@@ -233,7 +233,7 @@ function generateAutoGCodeRaw(S, calc) {
     if (!rapidStock || !rapidFoot) return null;
     try { return Math.abs(polyArea(rapidStock.collide(toolSweep(rapidFoot, pts)))); } catch { return null; }
   };
-  const lift = makeCopyLiftModel(roughingKey(S) === 'copy', prms, stockLoop0Ref, (...a) => rapidHitsStock(...a), (z) => residualTopXAtZ(z));
+  const lift = makeCopyLiftModel(roughingKey(S) === 'copy', prms, stockLoop0Ref, (...a) => rapidHitsStock(...a), (z) => residualTopXAtZ(z), mirrorsWorldZ(S));
   const rapidHitsPlan = (x1, z1, x2, z2) => {
     if (!rapidStockPlan) return false;
     try {
@@ -1236,7 +1236,7 @@ function generateAutoGCodeRaw(S, calc) {
     rapidStock, rapidStockPlan, rapidBlockers, rapidHitsStock, rapidHitsPlan, rapidCutArea, rapidTopX,
     rapidStopX, rapidStopZ, rapidClrZGc, rapidStopXAt, noseFrontClear,
     holderHitsStock, holderPlanAreaAt,
-    noteCutMove, noteCutArc, noteCutPass, residualTopXAtZ, liftHitsStock: lift.hits, liftTopXAtZ: lift.top,
+    noteCutMove, noteCutArc, noteCutPass, residualTopXAtZ, liftHitsStock: lift.hits, liftTopXAtZ: lift.top, liftClear: lift.clear,
     entryAngleDegGc, stepGc, tipRGc, rDist, rDistZ,
     simCounter, holderShallowBodies, feedTrack, setPartingSide: (d) => { partingSideZDir = d; },
   };

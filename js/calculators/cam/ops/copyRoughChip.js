@@ -14,7 +14,7 @@
 import { pointInLoop } from '../../../geom/geomCore.js';
 
 /** Tolerance nad ap [mm] (jako kontrola pravidel). */
-const CHIP_TOL = 0.05;
+const CHIP_TOL = 0.03;   // kontrola dovolí 0,05 — 0,02 rezerva na rozdíl modelů zbytku
 
 /** Délka úsečky P0→P1 uvnitř smyček (sudá–lichá) [mm]. */
 function lenInLoops(loops, P0, P1) {
