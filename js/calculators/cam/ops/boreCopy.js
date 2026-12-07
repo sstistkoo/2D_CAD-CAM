@@ -7,7 +7,9 @@
 // jen strategie v zrcadle je ≈ Kopírovací a polotovar díry je nakreslený
 // polotovar (obrys předlité díry); není-li, předvrtání.
 //
-// První verze: soustruh, zprava, Hrub. + ◎ Vnitřní (ne jen dokončení).
+// Hrub. + ◎ Vnitřní (ne jen dokončení), zprava i zleva (zrcadlo vyvrtávání
+// zleva navíc překlopí Z), soustruh i karusel (díra je na karuselu tentýž
+// svět: X radiálně, Z osa stolu — test karusel-cam-equivalence).
 // Podélné vyvrtávání se nemění — polotovar z výkresu bere jen kopírovací.
 //
 // Čistá geometrie bez importu ops/bore.js (žádný cyklus importů).
@@ -21,8 +23,7 @@ import { roughedProfile } from './boreFinish.js';
 
 /** Dá se v díře hrubovat kopírovacím? (viditelnost přepínače ≈ Kopírovací) */
 export function boreCopyAvailable(prms) {
-  return !!prms && !!prms.boreActive && !prms.finishOnly
-    && (prms.roughingSide || 'right') !== 'left' && prms.machineStructure !== 'carousel';
+  return !!prms && !!prms.boreActive && !prms.finishOnly;
 }
 
 /** Hrubuje se díra kopírovacím? (na druh operace jen přes roughingKey) */

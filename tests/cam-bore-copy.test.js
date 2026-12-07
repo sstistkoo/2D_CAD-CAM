@@ -92,11 +92,32 @@ describe('kopírovací hrubování v díře', () => {
     expect(moves(r.gcode).filter((q) => q.g === 1).length).toBe(0);
   }, 120000);
 
-  it('přepínač ≈ Kopírovací jen pro hrubování díry zprava na soustruhu', () => {
+  it('přepínač ≈ Kopírovací pro hrubování díry (zprava i zleva, soustruh i karusel), ne pro jen dokončení', () => {
     expect(boreCopyAvailable(base)).toBe(true);
+    expect(boreCopyAvailable({ ...base, roughingSide: 'left' })).toBe(true);
+    expect(boreCopyAvailable({ ...base, machineStructure: 'carousel', carouselAlongX: false })).toBe(true);
     expect(boreCopyAvailable({ ...base, finishOnly: true })).toBe(false);
-    expect(boreCopyAvailable({ ...base, roughingSide: 'left' })).toBe(false);
-    expect(boreCopyAvailable({ ...base, machineStructure: 'carousel' })).toBe(false);
     expect(boreCopyAvailable({ ...base, boreActive: false })).toBe(false);
   });
+
+  /** Tělo hrubování (od hlavičky po konec programu) bez čísel bloků. */
+  const roughBody = (g) => g.slice(g.indexOf('HRUBOVANI'), g.indexOf('M30')).split('\n').map((l) => l.replace(/^N\d+\s+/, ''));
+
+  it('zleva = zrcadlo zprava v Z (díl, polotovar i program)', async () => {
+    const fz = (a) => a.map(([z, x]) => [-z, x]);
+    const left = { __camprog: 1, params: { ...base, roughingSide: 'left', safeZ: -5 },
+      contourPoints: P([...[...fz(BORE)].reverse(), ...fz(OUTER)]), stockPoints: P(fz(CORED)) };
+    const r = await runCamProg(state());
+    const l = await runCamProg(left);
+    expect(l.gcode).toMatch(/KOPIROVACI z predlite diry/);
+    const negZ = (s) => s.replace(/Z(-?)(\d*\.?\d+)/g, (_, m, v) => (Number(v) === 0 ? `Z${v}` : `Z${m ? '' : '-'}${v}`));
+    expect(roughBody(l.gcode)).toEqual(roughBody(r.gcode).map(negZ));
+  }, 120000);
+
+  it('karusel bez Po X = tentýž program jako soustruh (díra je tentýž svět)', async () => {
+    const r = await runCamProg(state());
+    const c = await runCamProg(state({ machineStructure: 'carousel', carouselAlongX: false }));
+    expect(c.gcode).toMatch(/KOPIROVACI z predlite diry/);
+    expect(roughBody(c.gcode)).toEqual(roughBody(r.gcode));
+  }, 120000);
 });

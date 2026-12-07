@@ -1803,7 +1803,8 @@ náhledem destičky a držáku. Pod náhledem je jeden přepínač
   přeruší a ⚠ ohlásí; další kousek dostane vlastní vjezd. Na tyči (polotovar
   daleko od kontury) je víc průchodů než u Podélně — pro tyč volte Podélně
   nebo Čelně. Výchozí strategie se nemění.
-  **Uvnitř (předlitá díra)**: s Hrub. + ◎ Vnitřní (zprava, soustruh) se
+  **Uvnitř (předlitá díra)**: s Hrub. + ◎ Vnitřní (zprava i zleva, soustruh
+  i karusel) se
   ≈ Kopírovací nabídne i pro vyvrtávání. Polotovarem díry je nakreslený
   polotovar (Vlastní tvar) s dírou napojenou na čelo — obrys předlité díry;
   bez ní předvrtání. Tyč se kontroluje proti aktuální díře (předlitá díra

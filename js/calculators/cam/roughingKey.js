@@ -44,5 +44,8 @@ export function enforceInsertStrategy(params) {
   if (type === 'zigzag' && !getInsert(params).zigzagPockets) params.roughingStrategy = 'longitudinal';
   // Kopírovací (pravidlo 23) na karuselu jen v prohozených osách (⟲ Po X,
   // xzSwap.js) — bez nich by nůž ze smykadla jel jako soustruh zvenku.
-  if (type === 'copy' && params.machineStructure === 'carousel' && params.carouselAlongX === false) params.roughingStrategy = 'longitudinal';
+  // Díra (vyvrtávání a jeho zrcadlo, `boreWorld`) je na karuselu tentýž svět
+  // jako na soustruhu (X radiálně, Z osa stolu) — kopírovací tam smí i bez Po X.
+  if (type === 'copy' && params.machineStructure === 'carousel' && params.carouselAlongX === false
+    && !params.boreActive && !params.boreWorld) params.roughingStrategy = 'longitudinal';
 }

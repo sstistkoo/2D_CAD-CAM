@@ -831,8 +831,10 @@ rychloposuvem nad materiálem.**
   - Ověřitelné podmínky: tříska kolmo ke kontuře ≤ ap, žádný posuv
     vzduchem, žádné zajetí pod mezní čáru, žádný dotyk zadní strany tyče
     s protější stěnou.
-  - První verze: soustruh, zprava, Hrub. + ◎ Vnitřní; přepínač ≈ Kopírovací
-    výchozí vypnutý. Zleva a karusel další krok.
+  - Hrub. + ◎ Vnitřní; přepínač ≈ Kopírovací výchozí vypnutý. Soustruh
+    zprava (7. 12. 2026), zleva a karusel (uživatel 7. 12. 2026: „udělej i
+    zleva a karusel“): zleva = zrcadlo zprava v Z jako u vyvrtávání; karusel
+    = tentýž svět jako soustruh (X radiálně, Z osa stolu), i bez ⟲ Po X.
 
 ---
 
