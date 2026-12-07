@@ -32,6 +32,7 @@ import { resolvePointsToAbsolute } from '../contourBuild.js';
 import { polyIntersect } from '../../../geom/geomCore.js';
 import { liveDrillFromCad } from '../live/liveModel.js';
 import { buildLiveBlock } from '../live/liveGcode.js';
+import { axisTapGeom, emitAxisTap } from './drillTap.js';
 
 const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
 const f3 = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
@@ -192,6 +193,20 @@ export function emitDrill(ctx) {
     // polohu (ta bývá vpravo) vedl skrz díl.
     simCounter += 1; addN(`G0 X${prms.safeX}${note('', 'Bezpečná poloha')}`, simCounter);
     simCounter += 1; addN(`G0 Z${prms.safeZ}`, simCounter);
+    // Závit závitníkem do téže díry (ops/drillTap.js, uživatel 7. 12. 2026)
+    const tg = axisTapGeom(prms, g, S.toolMagazine);
+    if (tg.on) {
+      tg.warn.forEach(msg => { addCmt(`! ${msg}`); if (S.genNotes) S.genNotes.push({ type: 'warning', msg }); });
+      if (!tg.ok) {
+        addCmt(`! ${tg.reason}`);
+        if (S.genNotes) S.genNotes.push({ type: 'warning', msg: tg.reason });
+      } else {
+        addCmt(`--- ZAVIT ZAVITNIKEM ${tg.t.name} (hloubka ${f3(tg.depth)}, ${tg.rigid ? 'pevne upnuti' : 'plovouci pouzdro'}) ---`);
+        emitAxisTap({ prms, g, tg, note, add: (text, sim) => {
+          if (sim) { simCounter += 1; addN(text, simCounter); } else addN(text);
+        } });
+      }
+    }
     addN(`G96 S${prms.speed}${note('', 'Zpět konst. řezná rychlost')}`);
     buildControlTailLines(prms.controlSystem).forEach(line => addN(line));
   }

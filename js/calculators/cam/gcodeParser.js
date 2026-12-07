@@ -145,8 +145,12 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
     const gMatch = clean.match(/\bG0?([0-3])\b/);
     // Řezání závitu (G33 Sinumerik/Heidenhain, G32 Fanuc) — pro simulaci
     // přímý řezný pohyb jako G1 (K/F na řádku je stoupání, ne oblouk).
-    const thrMatch = !gMatch && /\bG3[23]\b/.test(clean);
-    const type = thrMatch ? 'G1' : (gMatch ? 'G' + gMatch[1] : lastMoveType);
+    // Sinumerik G331/G332 = závitník pevně (ops/drillTap.js) – taky řezný pohyb.
+    const thrMatch = !gMatch && (/\bG3[23]\b/.test(clean) || /\bG33[12]\b/.test(clean));
+    // Fanuc G84 (závitník, M29 = pevně) z bodu R: na Z dna a zpět na výchozí Z.
+    // Ostatní vrtací cykly (G83, G85…) se dál nesimulují.
+    const tapCyc = !gMatch && !thrMatch && /\bG84\b/.test(clean);
+    const type = (thrMatch || tapCyc) ? 'G1' : (gMatch ? 'G' + gMatch[1] : lastMoveType);
     // ── modální posuv / otáčky (rychlost pohybu, viz cam/feedRates.js) ──
     const limsMatch = clean.match(/LIMS\s*=\s*(\d+)/);
     if (limsMatch) modalLims = parseInt(limsMatch[1], 10);
@@ -205,6 +209,7 @@ export function parseManualGCodeToPath(code, prms, unflipArc, opts = {}) {
     if (hasMove) {
       if (type === 'G0' || type === 'G1') {
         pushPt({ x: targetX, z: targetZ, type, originalLineIdx: idx });
+        if (tapCyc) { pushPt({ x: targetX, z: currentZ, type, originalLineIdx: idx }); targetZ = currentZ; }
       } else if (type === 'G2' || type === 'G3') {
         let arcR = rMatch ? parseFloat(rMatch[1]) : 0;
         if (!arcR && (iMatch || kMatch)) {

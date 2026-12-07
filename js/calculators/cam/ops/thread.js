@@ -53,9 +53,18 @@ export function emitThread(ctx) {
   // Chod k (0…n−1) začíná o k·P DÁL proti směru řezu — G33/G32 startuje vždy
   // na stejné značce vřetena, takže posun startu v Z o P = pootočení o 360°/n.
   // Funguje na každém řídicím systému (bez SF=/Q). Náběh se tím jen prodlouží.
+  // Volba „natočením vřetena" (threadStartShift = 'spindle', uživatel 7. 12.):
+  // všechny chody ze stejného Z, chod k s úhlem startu k·360°/n — Sinumerik
+  // `SF=`, Fanuc `Q` (tisíciny stupně). Heidenhain → zůstává posun v Z.
   const starts = Math.max(1, Math.min(12, Math.round(parseFloat(prms.threadStarts)) || 1));
   const lead = P * starts;
-  const zStartShift = (k) => k * P;
+  const ctrl = prms.controlSystem === 'fanuc' ? 'fanuc' : prms.controlSystem === 'heidenhain' ? 'heidenhain' : 'sinumerik';
+  const bySpindle = starts > 1 && prms.threadStartShift === 'spindle' && ctrl !== 'heidenhain';
+  const zStartShift = (k) => bySpindle ? 0 : k * P;
+  const startAngle = (k) => Math.round(k * 360 / starts * 1000) / 1000;   // [°]
+  // Sinumerik SF= platí i po bloku (zapíše se do nastavovacích dat) → chody
+  // natočením jedou od posledního k prvnímu, poslední G33 má vždy SF=0.
+  const chodOrder = Array.from({ length: starts }, (_, k) => bySpindle ? starts - 1 - k : k);
   const z0Far = z0 - dirZ * zStartShift(starts - 1);   // nejvzdálenější start (poslední chod)
   const zCut = zEnd + dirZ * runOut;       // konec s výběhem
   // Kuželový závit 1:k — poloměr povrchu se mění podél dráhy řezu:
@@ -108,14 +117,25 @@ export function emitThread(ctx) {
     : (i % 2 === 0 ? 1 : -1) * cum * infTan;
   // G33/G32: stoupání K (Sinumerik/Heidenhain ISO) vs. F (Fanuc);
   // kuželový průchod má v bloku i cílové X.
-  const thrLine = (z, rTo) => {
+  // Fanuc: zdvih vždy s desetinnou tečkou (`F6.`) — bez parametru DPI by
+  // celé číslo mohl číst v nejmenších přírůstcích (jako X/Z, controlDialect.js).
+  const fanucLead = /[.]/.test(fmtNum(lead)) ? fmtNum(lead) : fmtNum(lead) + '.';
+  const thrLine = (z, rTo, k = 0) => {
     const xWord = taper !== 0 ? ` X${xd(rTo)}` : '';
+    const a = startAngle(k);
     return prms.controlSystem === 'fanuc'
-      ? `G32 Z${z.toFixed(3)}${xWord} F${fmtNum(lead)}`
-      : `G33 Z${z.toFixed(3)}${xWord} K${fmtNum(lead)}`;
+      ? `G32 Z${z.toFixed(3)}${xWord} F${fanucLead}${bySpindle ? ` Q${Math.round(a * 1000)}` : ''}`
+      : `G33 Z${z.toFixed(3)}${xWord} K${fmtNum(lead)}${bySpindle ? ` SF=${fmtNum(a)}` : ''}`;
   };
   const infeedLabel = { radial: 'radialni prisuv', flank: 'bocni prisuv', alternate: 'stridavy prisuv' }[infeed];
-  const startsLabel = starts > 1 ? `, ${starts} chody, zdvih ${fmtNum(lead)}` : '';
+  const startsLabel = starts > 1
+    ? `, ${starts} chody, zdvih ${fmtNum(lead)}, ${bySpindle ? `start natocenim po ${fmtNum(startAngle(1))}°` : `start posunem Z po ${fmtNum(P)}`}`
+    : '';
+  if (starts > 1 && prms.threadStartShift === 'spindle' && !bySpindle) {
+    const msg = 'Heidenhain: chody natočením vřetena program neumí – použit posun startu v Z.';
+    addCmt(`! ${msg}`);
+    if (S.genNotes) S.genNotes.push({ type: 'warning', msg: `Závit: ${msg}` });
+  }
   addCmt(`--- ZAVITOVANI ${prms.threadName || `⌀${Dnom}×${P}`} (${ext ? 'vnejsi' : 'vnitrni'}, H=${H.toFixed(3)}, ${cuts.length} pruchodu, ${infeedLabel}${taper !== 0 ? `, kuzel 1:${Math.abs(taper)}` : ''}${startsLabel}) ---`);
   if (rpmNote) {
     addCmt(`! ${rpmNote}`);
@@ -166,14 +186,14 @@ export function emitThread(ctx) {
       const rTo = ext ? rSurfAt(zCut) - cum : rSurfAt(zCut) + cum;
       simCounter += 1; addN(`G0 Z${z0i.toFixed(3)}`, simCounter);
       simCounter += 1; addN(`G0 X${xd(rFrom)}${note('', label)}`, simCounter);
-      simCounter += 1; addN(thrLine(zCut, rTo), simCounter);
+      simCounter += 1; addN(thrLine(zCut, rTo, k), simCounter);
       simCounter += 1; addN(`G0 X${xd(rClear)}${note('', 'Odskok')}`, simCounter);
     };
     // Vícechodý: po každém přísuvu všechny chody (stejné opotřebení a profil
     // všech chodů), teprve pak další přísuv.
     const chod = (k) => starts > 1 ? `, chod ${k + 1}/${starts}` : '';
     cuts.forEach((cum, i) => {
-      for (let k = 0; k < starts; k++) {
+      for (const k of chodOrder) {
         onePass(cum, zShiftOf(cum, i), `Průchod ${i + 1}/${cuts.length}${chod(k)} (ap ${(cum - prevCum).toFixed(3)})`, k);
       }
       prevCum = cum;
@@ -182,7 +202,7 @@ export function emitThread(ctx) {
     // řezný průchod, ať jedou ve stejné stopě.
     const springShift = zShiftOf(H, cuts.length - 1);
     for (let s = 0; s < spring; s++) {
-      for (let k = 0; k < starts; k++) onePass(H, springShift, `Jiskřící průchod ${s + 1}${chod(k)}`, k);
+      for (const k of chodOrder) onePass(H, springShift, `Jiskřící průchod ${s + 1}${chod(k)}`, k);
     }
     if (zOut !== null) { simCounter += 1; addN(`G0 Z${zOut.toFixed(3)}${note('', 'Ven z díry')}`, simCounter); }
     addN(`G0 X${prms.safeX} Z${prms.safeZ}${note('', 'Bezpečná poloha')}`);

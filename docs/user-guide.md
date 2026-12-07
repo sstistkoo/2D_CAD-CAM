@@ -1235,6 +1235,16 @@ obrobí všechny chody, pak teprve další přísuv. Posuv při závitu je zdvih
 otáčky: je-li nad rychloposuvem stroje, otáčky G97 se sníží a ⚠ to oznámí.
 Příklad Tr20×4 P2: Chodů 2, Stoupání P 2 → `K4`, starty Z 4 a Z 6.
 
+**Posun chodů** (ukáže se při n > 1, Sinumerik a Fanuc): **↔ Posun v Z**
+(výchozí, výše) nebo **⟳ Natočením vřetena** – všechny chody ze stejného Z,
+start pootočený o 360°/n: Sinumerik `G33 Z… K4 SF=180`, Fanuc
+`G32 Z… F4. Q180000` (úhel v tisícinách stupně). Náběh se neprodlužuje –
+hodí se u závitu těsně u čela či osazení. Chody jedou od posledního k
+prvnímu, takže poslední blok má `SF=0` (na Sinumeriku úhel platí dál).
+Fanuc `G32 Q` může být volitelná funkce stroje – ověř. Heidenhain natočení
+nemá, zůstává posun v Z (⚠). Převod systému v editoru převádí `SF=` ↔ `Q`.
+Zdvih pro Fanuc se píše vždy s desetinnou tečkou (`F4.`).
+
 **Proč se negenerují hrubovací dráhy?** Pět nastavení hrubování přebíjí, a
 každé sedí v jiné záložce: **Závit** (aktivní závitování), **Upich**
 (naklikané upichnutí), **Vrtání / Frézování** (aktivní nástroj je vrták),
@@ -1371,6 +1381,17 @@ Zásobníku i nůž z 🧰 Knihovny. Závit a upichnutí se pak zapnou v zálož
    jeho vůli — rychloposuv do pásu před polotovarem nevjede.
 5. **Prodleva (s)** na dně: Sinumerik `G4 F…`, Fanuc `G04 P…` (ms),
    Heidenhain `G04 F…`.
+6. **Ⓜ Po vrtání závit závitníkem** – po vyvrtání výměna na závitník ze
+   🔧 Zásobníku a závit do téže díry hlavním vřetenem. **Závit** Auto =
+   metrický závit, jehož předvrtání sedí na ⌀ vrtáku (±0,3 mm; ⌀8,5 → M10),
+   nebo ho vyber. **Hloubka závitu** prázdná = válcová část díry − 2·P
+   (závitník nesmí do špičky). Otáčky G97 z Vc závitníku, posuv = stoupání.
+   **⟳ Pevně (synchronně)**: Sinumerik `SPOS=0` + `G331 Z… K…` / `G332`,
+   Fanuc `M29 S…` + `G84 Z… R0 F…` + `G80`. **↕ Plovoucí pouzdro**: `G1 Z… F=P`,
+   `M4`, `G1` ven, `M3` (Sinumerik s `G63`); Heidenhain jen takto. Chybí-li
+   závitník v zásobníku, závit se nevygeneruje a **➕** ho přidá z 📚 katalogu.
+   Nesedí-li vrták na předvrtání zvoleného závitu, ⚠ upozorní. Simulace
+   závit přehraje (G331/G332 i G84).
 
 Otáčky jsou konstantní **G97 S = Vc·1000 / (π·⌀)** (omezené LIMS) — v ose by
 G96 vyhnal vřeteno na maximum; na konci se vrátí G96. Cyklus se píše

@@ -9,6 +9,7 @@ import { buildStockLoopRaw } from '../materialRemoval.js';
 import { getInsert } from '../inserts/index.js';
 import { computeThreadPassCuts } from '../threadHelpers.js';
 import { drillGeom, drillAutoFaceZ } from '../ops/drill.js';
+import { axisTapHtml } from './axisTapUi.js';
 import { liveDrillFromCad } from '../live/liveModel.js';
 import { paramsBoreHtml } from './paramsBoreHtml.js';
 import { grooveInnerFieldsHtml, grooveCadRowHtml, grooveOuterCadRowHtml } from './paramsGrooveHtml.js';
@@ -326,9 +327,19 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
     <div class="cam-sim-row">
       <div class="cam-sim-field"><label title="Počet řezných průchodů; 0 = auto podle hloubky (degresivní přísuv ~0,12 mm průměrně, první záběr ≤ 0,4 mm — např. M20×2,5 → 15 průchodů)">Průchody (0=auto)</label><input type="number" step="1" min="0" data-p="threadPasses" value="${prms.threadPasses}"></div>
       <div class="cam-sim-field"><label title="Jiskřící průchody (ap=0) na konci — vyhlazení boků">Jiskřící</label><input type="number" step="1" min="0" data-p="threadSpringPasses" value="${prms.threadSpringPasses}"></div>
-      <div class="cam-sim-field"><label title="Počet chodů n (vícechodý závit). Do ${_thCmd} jde zdvih n·P; každý další chod začíná o P dál před Z startem (posun v Z — bez SF/Q, na každém řídicím systému). Po každém přísuvu se obrobí všechny chody. Náběh se prodlouží o (n−1)·P.">Chodů n</label><input type="number" step="1" min="1" max="12" data-p="threadStarts" value="${prms.threadStarts ?? 1}"></div>
+      <div class="cam-sim-field"><label title="Počet chodů n (vícechodý závit). Do ${_thCmd} jde zdvih n·P; chody se posunou v Z o P nebo natočením vřetena (volba Posun chodů). Po každém přísuvu se obrobí všechny chody.">Chodů n</label><input type="number" step="1" min="1" max="12" data-p="threadStarts" value="${prms.threadStarts ?? 1}"></div>
       <div class="cam-sim-field"><label title="Kuželový závit — kuželovitost 1:k. 0 = válcový; 16 = trubkové BSPT/NPT (1:16, výběr z 🧵 Závity nastaví sám). Kladné = ⌀ roste směrem řezu (k Z konci), záporné = klesá. ⌀ D platí na Z startu; průchody jedou G33/G32 s X i Z.">Kužel 1:k</label><input type="number" step="1" data-p="threadTaperRatio" value="${prms.threadTaperRatio ?? 0}"></div>
     </div>`;
+    // Vícechodý: jak posunout start chodů (jen n > 1; natočení jen Sinumerik/Fanuc)
+    if ((Math.round(parseFloat(prms.threadStarts)) || 1) > 1 && prms.controlSystem !== 'heidenhain') {
+      const _thShift = prms.threadStartShift === 'spindle' ? 'spindle' : 'z';
+      const _thAngWord = _thCmd === 'G32' ? 'Q' : 'SF=';
+      html += `<div style="margin-top:2px"><label style="font-size:10px;color:#6c7086">Posun chodů</label></div>
+    <div class="cam-sim-toggle-row">
+      <button data-thshift="z" class="${_thShift === 'z' ? 'cam-sim-active' : ''}" title="Každý další chod začíná o P dál před Z startem. Funguje na každém řídicím systému; náběh se prodlouží o (n−1)·P.">↔ Posun v Z</button>
+      <button data-thshift="spindle" class="${_thShift === 'spindle' ? 'cam-sim-active' : ''}" title="Všechny chody ze stejného Z, start pootočený o 360°/n slovem ${_thAngWord} na řádku ${_thCmd}. Náběh se neprodlužuje.${_thCmd === 'G32' ? ' Fanuc: G32 Q může být volitelná funkce stroje – ověř.' : ''}">⟳ Natočením vřetena (${_thAngWord})</button>
+    </div>`;
+    }
     if (prms.threadActive && prms.toolShape !== 'threading') {
       html += `<small class="cam-sim-info-box" style="display:block;margin-top:4px;color:#fab387">⚠ Aktivní závitování, ale tvar plátku není závitový (▽) — dráhy se vygenerují, plátek v simulaci nebude odpovídat.</small>`;
     }
@@ -380,6 +391,7 @@ export function paramsMachiningHtml({ S, escHTML, escAttr }) {
       <input type="checkbox" id="cam-sim-drill-fulldia" ${prms.drillDepthFullDia ? 'checked' : ''}>
       <span>Hloubka na plný ⌀ (+ špička)</span>
     </div>`;
+    if (_dg.ok) html += axisTapHtml(prms, S, _dg, escHTML);   // Ⓜ závit závitníkem po vrtání (sim/axisTapUi.js)
     if (!_isDrill) {
       html += `<small class="cam-sim-info-box" style="display:block;margin-top:4px;color:#f38ba8">⚠ Aktivní nástroj není vrták — vrtá se jen vrtákem. „Zapnout" ho vybere ze 🔧 Zásobníku (nebo 🧰 Knihovna → 📚 → Vrtáky, Nástroj → Tvar ⌀).</small>`;
     }

@@ -167,6 +167,7 @@ export function _defaultCamParams() {
     threadPasses: 0,       // počet průchodů (0 = auto podle hloubky, degresivní přísuv)
     threadSpringPasses: 1, // jiskřící průchody (ap=0) na konci
     threadStarts: 1,       // počet chodů n (vícechodý: K/F = zdvih n·P, chod k start o k·P dál v Z)
+    threadStartShift: 'z', // posun chodů: 'z' = start o k·P v Z; 'spindle' = úhel k·360°/n (Sinumerik SF=, Fanuc Q)
     // Kuželový závit: kuželovitost 1:k (0 = válcový; 16 = trubkový BSPT/NPT
     // 1:16; kladné = ⌀ roste směrem řezu k Z konci, záporné = klesá).
     threadTaperRatio: 0,
@@ -187,6 +188,11 @@ export function _defaultCamParams() {
     drillChipMode: 'clear',  // 'clear' = vyjíždění z díry (G83), 'break' = lámání třísky (G73)
     drillRetract: 1,         // lámání: odskok po záběru; vyjíždění: rychloposuvem zpět až sem nad dno
     drillDwell: 0,           // prodleva na dně [s] (0 = bez prodlevy)
+    // Závit závitníkem do díry v ose po vrtání (ops/drillTap.js)
+    drillTap: false,         // zapnuto = po vrtání výměna na závitník a závit
+    drillTapThread: '',      // 'M10'…; '' = podle ⌀ vrtáku (předvrtání ±0,3 mm)
+    drillTapDepth: null,     // hloubka závitu od Z čela; null = válcová část díry − 2·P
+    drillTapRigid: true,     // true = pevné upnutí (G331/G332, M29+G84), false = plovoucí pouzdro
     // ── VYVRTÁVÁNÍ (záložka Vyvrtávání) — pravidlo 13: zrcadlo vnějšího
     // hrubování v ose X. Samostatná operace jako vrtání, viz ops/bore.js.
     // První verze: podélné hrubování válcové díry ⌀ × délka od Z čela.

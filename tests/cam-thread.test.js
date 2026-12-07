@@ -113,6 +113,11 @@ describe('Závitování (operace Závit)', () => {
     expect(a.pitchWord).toBe('F2.5');
   });
 
+  it('Fanuc celé stoupání → F s desetinnou tečkou (F2.), bez DPI ne v přírůstcích', async () => {
+    const { gcode } = await runCamProg(prog({ controlSystem: 'fanuc', threadPitch: 2 }));
+    expect(analyze(gcode).pitchWord).toBe('F2.');
+  });
+
   it('auto průchody (0) → průměrný záběr ~0,12 mm, 1. záběr ≤ 0,4 mm', async () => {
     const { gcode } = await runCamProg(prog({ threadPasses: 0, threadDepth: 0.6, threadPitch: 1 }));
     const a = analyze(gcode);
@@ -220,7 +225,7 @@ describe('Závitování – vícechodý závit (threadStarts)', () => {
   it('3 chody, Fanuc → F = zdvih, starty o P a 2P dál', async () => {
     const { gcode } = await runCamProg(prog({ threadStarts: 3, threadPitch: 2, controlSystem: 'fanuc' }));
     const a = analyze(gcode);
-    expect(a.pitchWord).toBe('F6');
+    expect(a.pitchWord).toBe('F6.');
     expect(a.passZ0.slice(0, 3).map(z => +z.toFixed(3))).toEqual([3, 5, 7]);
   });
 
@@ -243,5 +248,69 @@ describe('Závitování – vícechodý závit (threadStarts)', () => {
     const zOut = parseFloat((gcode.match(/G0 Z([\-0-9.]+)[^\n]*P(?:ř|\u0159)ed ústí/) || gcode.match(/G0 Z([\-0-9.]+).*ústí/) || [])[1]);
     expect(Math.max(...a.passZ0)).toBeCloseTo(5.5, 3);
     expect(zOut).toBeGreaterThan(5.5);
+  });
+});
+
+// Volba „Posun chodů: natočením vřetena" (7. 12. 2026): všechny chody ze
+// stejného Z, úhel startu Sinumerik SF= / Fanuc Q; chody od posledního
+// k prvnímu, ať SF (platí dál) skončí na 0.
+describe('Závitování – vícechodý závit natočením vřetena (threadStartShift)', () => {
+  const sp = { threadStarts: 2, threadStartShift: 'spindle' };
+  const thrLines = (gcode) => gcode.split('\n').filter(l => /\bG3[23] Z/.test(l));
+
+  it('Sinumerik → SF=180 pak SF=0 v každém přísuvu, všechny starty Z 3, poslední G33 SF=0', async () => {
+    const { gcode } = await runCamProg(prog(sp));
+    const a = analyze(gcode);
+    expect(a.pitchWord).toBe('K5');
+    a.passZ0.forEach(z => expect(z).toBeCloseTo(3, 3));
+    const t = thrLines(gcode);
+    expect(t.length).toBe(12);
+    t.forEach((l, i) => expect(l).toMatch(i % 2 ? /K5 SF=0$/ : /K5 SF=180$/));
+    expect(gcode).toMatch(/start natocenim po 180°/);
+  });
+
+  it('Fanuc 3 chody → Q240000, Q120000, Q0', async () => {
+    const { gcode } = await runCamProg(prog({ ...sp, threadStarts: 3, threadPitch: 2, controlSystem: 'fanuc' }));
+    const t = thrLines(gcode);
+    expect(t.slice(0, 3).map(l => l.match(/Q(\d+)$/)[1])).toEqual(['240000', '120000', '0']);
+    t.forEach(l => expect(l).toMatch(/F6\. Q\d+$/));
+  });
+
+  it('Heidenhain → zůstává posun v Z s hlášením', async () => {
+    const { gcode } = await runCamProg(prog({ ...sp, controlSystem: 'heidenhain' }));
+    expect(gcode).not.toMatch(/SF=/);
+    expect(gcode).toMatch(/natočením vřetena program neumí/);
+    const a = analyze(gcode);
+    expect(a.passZ0.slice(0, 2).map(z => +z.toFixed(3))).toEqual([3, 5.5]);
+  });
+
+  it('1 chod s volbou natočení → program beze změny', async () => {
+    const a = await runCamProg(prog({}));
+    const b = await runCamProg(prog({ threadStartShift: 'spindle' }));
+    expect(b.gcode).toBe(a.gcode);
+  });
+
+  it('simulace přečte SF= i Q bez varování a dráha jde do Z−20', async () => {
+    const { parseManualGCodeToPath } = await import('../js/calculators/cam/gcodeParser.js');
+    for (const controlSystem of ['sinumerik', 'fanuc']) {
+      const params = { ...baseParams, ...sp, controlSystem };
+      const { gcode } = await runCamProg(prog({ ...sp, controlSystem }));
+      const path = parseManualGCodeToPath(gcode, params, false);
+      expect(path.ncWarnings || []).toEqual([]);
+      expect(Math.min(...path.map(p => p.z))).toBeCloseTo(-20, 3);
+      path.forEach(p => { expect(Number.isFinite(p.x)).toBe(true); expect(Number.isFinite(p.z)).toBe(true); });
+    }
+  });
+});
+
+describe('Převod řídicího systému – závitový blok vícechodého závitu', () => {
+  it('Sinumerik G33 K5 SF=180 ↔ Fanuc G32 F5. Q180000', async () => {
+    const { convertGCodeControlSystem } = await import('../js/calculators/cam/controlDialect.js');
+    const prms = { ...baseParams };
+    const sin = 'G0 X12 Z3\nG33 Z-20.000 K5 SF=180\nG0 X14';
+    const fan = convertGCodeControlSystem(sin, 'sinumerik', 'fanuc', prms, false, false, []);
+    expect(fan).toMatch(/G32 Z-20\.0*\s+F5\. Q180000/);
+    const back = convertGCodeControlSystem(fan, 'fanuc', 'sinumerik', prms, false, false, []);
+    expect(back).toMatch(/G33 Z-20\.0*\s+K5 SF=180\b/);
   });
 });

@@ -310,9 +310,14 @@ export function convertGCodeControlSystem(code, oldCtrl, newCtrl, prms, flipX, f
     // Závit (ops/thread.js): Fanuc `G32 … F stoupání`, ostatní `G33 … K stoupání`.
     // Bez převodu by na Fanucu zůstal G33 (na soustruhu jiný význam / alarm).
     if (newCtrl === 'fanuc' && oldCtrl !== 'fanuc' && /\bG33\b/i.test(out)) {
-      out = out.replace(/\bG33\b/i, 'G32').replace(/\bK(\d*\.?\d+)/i, 'F$1');
+      // Zdvih s tečkou (F6.), úhel startu vícechodého závitu SF=° → Q v 0,001°.
+      out = out.replace(/\bG33\b/i, 'G32').replace(/\bK(\d*\.?\d+)/i, (_, v) => `F${v}${v.includes('.') ? '' : '.'}`)
+        .replace(/\bSF\s*=\s*(\d*\.?\d+)/i, (_, a) => `Q${Math.round(parseFloat(a) * 1000)}`);
     } else if (oldCtrl === 'fanuc' && newCtrl !== 'fanuc' && /\bG32\b/i.test(out)) {
-      out = out.replace(/\bG32\b/i, 'G33').replace(/\bF(\d*\.?\d+)/i, 'K$1');
+      out = out.replace(/\bG32\b/i, 'G33').replace(/\bF(\d*\.?\d+)\.?/i, 'K$1');
+      // Q u G32 = úhel startu (0,001°) → SF=. Nezahazovat ani pro Heidenhain:
+      // bez úhlu by chody vícechodého závitu tiše jely v jedné stopě.
+      out = out.replace(/\bQ(\d+)\b/i, (_, q) => `SF=${parseInt(q, 10) / 1000}`);
     }
     // LIMS= je jen Sinumerik (např. `G96 S… LIMS=…` u výměny na dokončovací nůž);
     // limit ostatních systémů nese hlavička (Fanuc G50).

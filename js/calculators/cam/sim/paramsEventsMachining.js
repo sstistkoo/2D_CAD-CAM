@@ -13,10 +13,12 @@ import { applyPreDrillPlan } from '../ops/borePreDrill.js';
 import { camConfirm } from '../camSimulatorDialogs.js';
 import { attachSurfaceEvents } from './machSurface.js';
 import { attachGrooveCadEvents } from './grooveCad.js';
+import { attachAxisTapEvents } from './axisTapUi.js';
 
 export function attachParamsEventsMachining({ tabBody, S, renderTab, applyChange, draw, saveState, fullUpdate, applyShapeChange, applyTipMirrorToggle, canvas, showMagazineDialog, showThreadPickerDialog, pushHistory, autoPickToolFor, boreHoleSolid, boreEnsurePreDrill, boreTakePreHoleFromDrill, boreEnsureBar, grooveEnsureBar, partsActive, _isoDefaultMagSlots, markGCodeGenerated, _applyMagSlot, _polygonForStrategy }) {
   attachSurfaceEvents({ tabBody, S, applyChange, pushHistory, autoPickToolFor, boreHoleSolid, boreEnsurePreDrill, boreTakePreHoleFromDrill, boreEnsureBar, grooveEnsureBar, _applyMagSlot });
   attachGrooveCadEvents({ tabBody, S, applyChange, pushHistory, autoPickToolFor });   // Upich + ◎ Vnitřní: zápich z výkresu
+  attachAxisTapEvents({ tabBody, S, applyChange, pushHistory });   // Vrtání v ose: Ⓜ závit závitníkem
   tabBody.querySelectorAll('[data-tshape]').forEach(btn => {
     btn.addEventListener('click', () => applyShapeChange(btn.dataset.tshape));
   });
@@ -240,6 +242,14 @@ export function attachParamsEventsMachining({ tabBody, S, renderTab, applyChange
     btn.addEventListener('click', () => {
       if (S.params.threadInfeed === btn.dataset.thinfeed) return;
       S.params.threadInfeed = btn.dataset.thinfeed;
+      applyChange();
+    });
+  });
+  // Vícechodý závit: posun startu chodů v Z / natočením vřetena (SF= / Q)
+  tabBody.querySelectorAll('[data-thshift]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if ((S.params.threadStartShift || 'z') === btn.dataset.thshift) return;
+      S.params.threadStartShift = btn.dataset.thshift;
       applyChange();
     });
   });
