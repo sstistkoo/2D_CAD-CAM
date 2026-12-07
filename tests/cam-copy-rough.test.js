@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { risingFaces, cuttingRuns } from '../js/calculators/cam/ops/copyRough.js';
+import { risingFaces, cuttingRuns, dropFoldBacks } from '../js/calculators/cam/ops/copyRough.js';
 import { splitThickChip } from '../js/calculators/cam/ops/copyRoughChip.js';
 import { polyDifference, toolSweep } from '../js/geom/geomCore.js';
 
@@ -36,6 +36,9 @@ describe('kopírovací hrubování — kontrola pravidel', () => {
     'tests/fixtures/cam-cases/carousel-zigzag-wall-steps.camprog',  // karusel po X (prohozené osy)
     'tests/fixtures/cam-cases/carousel-pocket-buried-corner.camprog', // karusel, polygon, kapsa
     'tests/fixtures/cam-cases/carousel-face-swap-xz.camprog',       // karusel, výjezd podél stěny (držák)
+    // ✂ Po úsecích: polotovar po předchozím úseku (snímek stavu úseku)
+    'tests/fixtures/cam-copy/section-polygon-groove-spike.camprog',    // bodec ekvidistanty v drážce
+    'tests/fixtures/cam-copy/section-long-pclnr-holder-sweep.camprog', // držák podél hrany zbytku
   ]) {
     it(rel.split('/').pop(), () => {
       const out = rulesCheck(asCopy(rel));
@@ -64,6 +67,14 @@ describe('kopírovací hrubování — pomocné funkce', () => {
     expect(runs.length).toBe(1);   // mezera 1 mm < 3 mm → jeden průchod
     expect(runs[0][0].z).toBeCloseTo(1.5, 6);
     expect(runs[0][runs[0].length - 1].z).toBeCloseTo(12.5, 6);
+  });
+
+  it('bodec ekvidistanty (tam a zpět po přímce) se odstraní', () => {
+    const P = (a) => a.map(([x, z]) => ({ x, z }));
+    const r = dropFoldBacks(P([[40, 170], [36.7, 166], [36.7, 160], [36.7, 151], [36.7, 158], [36.7, 165.6], [39.7, 165.5]]));
+    expect(r.map((p) => [p.x, p.z])).toEqual([[40, 170], [36.7, 166], [36.7, 165.6], [39.7, 165.5]]);
+    const v = P([[0, 10], [0, 5], [2, 0], [4, 5]]);
+    expect(dropFoldBacks(v)).toEqual(v);
   });
 
   it('tříska tlustší než ap kus přeruší, tenká ne', () => {

@@ -134,7 +134,35 @@ export function samplePath(path) {
     for (let j = 1; j < m; j++) out.push({ x: a.x + (b.x - a.x) * j / m, z: a.z + (b.z - a.z) * j / m, conn: true });
     out.push(...ok[k]);
   }
-  return out;
+  return dropFoldBacks(out);
+}
+
+/**
+ * Bodec ekvidistanty: dráha sjede po přímce a po téže přímce se vrátí
+ * (smyčka nulové plochy u kolineárního bodu kontury v drážce, kterou
+ * trimAndRemoveLoops nepozná). Průchod by po něm jel vzduchem a výjezd
+ * z jeho špičky narazil do schodu (✂ Po úsecích, polygon). Vrácená část
+ * se odstraní, dráha pokračuje z místa, kde se bodec odpojil.
+ * @param {{x:number,z:number,conn?:boolean}[]} pts
+ */
+export function dropFoldBacks(pts) {
+  const st = [];
+  for (const q of pts) {
+    for (;;) {
+      if (st.length < 2) { st.push(q); break; }
+      const a = st[st.length - 2], b = st[st.length - 1];
+      const ux = b.x - a.x, uz = b.z - a.z, vx = q.x - b.x, vz = q.z - b.z;
+      const lu = Math.hypot(ux, uz), lv = Math.hypot(vx, vz);
+      if (lv < 1e-9) break;
+      const back = ux * vx + uz * vz < 0 && Math.abs(ux * vz - uz * vx) < 0.02 * lu * lv;
+      if (!back) { st.push(q); break; }
+      // Návrat po přímce: dokud nedojde za bod a, ubírej; jinak nahraď b.
+      if (lv < lu - 1e-9) { st[st.length - 1] = q; break; }
+      st.pop();
+      if (lv - lu < 1e-9) break;
+    }
+  }
+  return st;
 }
 
 export function distToLoop(p, loop) {
@@ -467,6 +495,7 @@ function faceEntry(run, env) {
 
 /** Tolerance dotyku držáku se zbytkem [mm] (jako validátor kolizí). */
 const HOLDER_TOL = 0.05;
+const HOLDER_SWEEP = 0.25;
 /** Průnik držáku se zbytkem menší než tohle se nepočítá [mm²]. */
 const HOLDER_AREA = 0.05;
 
@@ -593,6 +622,17 @@ export function genCopyPasses(ctx) {
   // zbytku. Řezná část destičky je z obrysu vyjmutá (`holderCut`) a odečte se
   // i to, co kus do toho bodu už ubral (roh, který čelo shora samo sjede);
   // materiál, který kus teprve ubere, se počítá — držák přečnívá dopředu.
+  // Poslední bod, po který držák (stopa bloku, bez řezné části) nejede
+  // zbytkem víc než HOLDER_SWEEP — validátor hlásí od 0,5 mm².
+  const holderSweepEnd = (pts, res) => {
+    if (!holderCut) return pts.length - 1;
+    for (let j = 1; j < pts.length; j++) {
+      let hit = polyIntersect(toolSweep(holderCut, [pts[j - 1], pts[j]]), res);
+      if (hit.length) hit = polyDifference(hit, toolSweep(footV, pts.slice(0, j + 1)));
+      if (hit.length && Math.abs(polyArea(hit)) > HOLDER_SWEEP) return j - 1;
+    }
+    return pts.length - 1;
+  };
   const trimHolder = (run, env, entry) => {
     const out = [];
     let start = 0;
@@ -668,7 +708,14 @@ export function genCopyPasses(ctx) {
             const ok = splitThickChip(pts, env.res, footV, ap, sweepCut);
             if (!(ok.length === 1 && ok[0].first && ok[0].pts.length === pts.length)) { thick++; continue; }
           }
-          emit(pts);
+          // Držák znovu na VÝSLEDNÝ kus: trimHolder počítal s tím, že kus
+          // před bodem materiál sám vezme — thinChip ale začátek mohl zahodit
+          // (✂ Po úsecích, long-pclnr: držák 1,2 mm² na vjezdu do drážky).
+          // Stopou po blocích jako validátor: roh držáku jedoucí podél hrany
+          // zbytku má v každém bodě jen 0,04 mm², po 6,6 mm bloku 1,2 mm².
+          const end = holderSweepEnd(pts, fresh().res);
+          if (end < 1) { lost++; continue; }
+          emit(end === pts.length - 1 ? pts : pts.slice(0, end + 1));
         }
       }
     };
