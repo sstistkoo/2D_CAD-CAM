@@ -280,6 +280,10 @@ function cacheDir() {
   hashTree(join(root, 'js'), h);
   hashTree(join(root, 'lib'), h);
   h.update(readFileSync(fileURLToPath(import.meta.url)));
+  // Hlavička G-kódu nese dnešní datum („; Datum: 6. 12. 2026") – výsledek ze
+  // včerejška se od čerstvého liší a testy porovnávající dva programy
+  // (cam-finish-feed, cam-stock-zero-dimension) pak po půlnoci padaly.
+  h.update(new Date().toLocaleDateString('cs-CZ'));
   const base = join(tmpdir(), 'skica-cam-cache');
   const code = h.digest('hex').slice(0, 16);
   _cacheDir = join(base, code);

@@ -813,6 +813,7 @@ Výpočetní jádro i čisté helpery jsou vytažené do `calculators/cam/`:
 | `cam/passHelpers.js` | Dotazy nad offsetem kontury pro strategie (`offsetXAt`, `traceOffsetPath`, `findLeadOutEndZ`, `findPocketExitZ`) — továrna `makePassHelpers(offsetPath)` |
 | `cam/zMirror.js` | Zrcadlení CAM světa v ose Z (hrubování „zleva" = zrcadlo pravé strany) |
 | `cam/toolOffset.js` | Offset kontury o rádius plátku + přídavky (`buildRawOffsets`) — hrubovací (`offsetPath`) i hotovní referenční (`finishRefPath`). Strana odsazení (konvexní ven × konkávní dovnitř) se určuje porovnáním středu kružnice se **středem oblouku**, ne tětivy — tětiva to nad rozvinem 180° obrátí, viz `tests/cam-arc-offset-side.test.js`. Nezaměňovat s `calculators/contourOffset.js` (CAD: polotovar z kontury) |
+| `cam/narrowNotch.js` | Drážka užší než 2 × (R + přídavek): pro offset nahradí úseky drážky rohovými oblouky kolem jejích okrajů (`bridgeNarrowNotches`, volá `buildRawOffsets`) — dráha středu nosu jde po obloucích do hrotu, ne přes smyčku z ostrých rohů. Jen ostré vypouklé okraje mezi úsečkami, drážka celá pod spojnicí okrajů; test `tests/cam-narrow-notch-offset.test.js` |
 | `cam/interferenceGuides.js` | Mezní čáry hlídání geometrie destičky (VŽDY rovná úsečka) |
 | `cam/toolEnvelope.js` | Obálka držáku (kolizní zóna): `makeHolderClamp` = mez v ose Z pro PODÉLNÉ průchody, `holderBottomProfile` = spodní hrana držáku pro ČELNÍ (mez v hloubce X) |
 | `cam/materialRemoval.js` | Vizuální úběr materiálu při simulaci |

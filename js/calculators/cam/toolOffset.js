@@ -20,6 +20,7 @@
 // Souřadnice: CAM svět {x = poloměr, z = axiálně} v mm.
 
 import { fitArcsToPolyline, getNormal } from './camMath.js';
+import { bridgeNarrowNotches } from './narrowNotch.js';
 
 /** Úhly začátku a konce oblouku rozvinuté podle G2/G3 (konec za začátkem ve směru `dir`). */
 function arcSweep(seg) {
@@ -60,13 +61,32 @@ export function isOuterArc(seg) {
  * @returns {{ rawOffsets: Array, incompleteCount: number }} neořezané offsety
  *          a počet segmentů, které geometricky nešly odsadit (poloosa ≤ 0).
  */
-export function buildRawOffsets(contourSegments, tipR, aX, aZ, fin) {
+export function buildRawOffsets(contourSegments0, tipR, aX, aZ, fin) {
   const rawOffsets = [];
   let incompleteCount = 0;
+  // Drážka užší než nos → rohové oblouky kolem jejích okrajů (narrowNotch.js).
+  const contourSegments = bridgeNarrowNotches(contourSegments0, tipR + aX + fin, tipR + aZ + fin);
   for (let i = 0; i < contourSegments.length; i++) {
     const seg = contourSegments[i];
+    /** @type {any} */
     let offSeg = null;
-    if (seg.type === 'line') {
+    if (seg.cornerArc) {
+      // Rohový oblouk (poloměr 0, úhly nese sám): offset = oblouk / elipsa
+      // poloměru R + přídavek kolem okraje drážky.
+      const rx = tipR + aX + fin, rz = tipR + aZ + fin;
+      const sA = seg.startAngle, eA = seg.endAngle;
+      if (Math.abs(rx - rz) < 1e-9) {
+        offSeg = { type: 'arc', cx: seg.cx, cz: seg.cz, r: rx, dir: seg.dir, refP1: seg.p1, refP2: seg.p2, startAngle: sA, endAngle: eA, notchArc: true };
+      } else {
+        const steps = Math.max(4, Math.min(256, Math.ceil(Math.abs(eA - sA) / Math.sqrt(8 * 0.002 / Math.max(rx, rz)))));
+        const pts = [];
+        for (let j = 0; j <= steps; j++) {
+          const a = sA + (eA - sA) * (j / steps);
+          pts.push({ x: seg.cx + Math.sin(a) * rx, z: seg.cz + Math.cos(a) * rz });
+        }
+        for (const fs of fitArcsToPolyline(pts, 0.02)) rawOffsets.push(fs);
+      }
+    } else if (seg.type === 'line') {
       const n = getNormal(seg.p1, seg.p2);
       const tx = n.x * (tipR + aX + fin);
       const tz = n.z * (tipR + aZ + fin);

@@ -42,6 +42,7 @@ async function worstAxialChip(rel, tweak = (p) => p) {
   const finAt = lines.findIndex(l => /DOKONCOVANI/.test(l));
   const rm = new MaterialRemoval(r.params, r.calcSim.stockPathSegments, {});
   let worst = { v: 0, line: '' };
+  let prevEndX = Infinity;   // kam (X středu) dojela předchozí čelní vrstva
   for (let i = 1; i < sp.length; i++) {
     const before = rm.model.loops;
     rm.advanceTo(sp, i);
@@ -51,7 +52,15 @@ async function worstAxialChip(rel, tweak = (p) => p) {
     // by řádková míra ukázala jako dlouhý.
     if (Math.abs(sp[i].z - sp[i - 1].z) > 1e-6 || sp[i].x >= sp[i - 1].x) continue;
     const after = rm.model.loops;
-    for (let x = 0.1; x < 40; x += 0.2) {
+    // Vrstva, která sjede pod dno předchozí (offset kolem okraje úzké drážky,
+    // narrowNotch.js: o 0,44 mm níž), sloupne pod spodkem kruhu nosu srp —
+    // řádková míra ho nadsadí stejně jako dojezd výš. Vrstva sama je dál
+    // ap (pravidlo 3); měří se od výšky středu nosu nahoru, kde by se
+    // tříska ap + R projevila.
+    const drop = prevEndX - sp[i].x;
+    const xFrom = drop > 0.01 && drop < 1 ? prevEndX : 0.1;
+    prevEndX = sp[i].x;
+    for (let x = xFrom; x < 40; x += 0.2) {
       const b0 = rightZ(before, x), b1 = rightZ(after, x);
       if (b0 === null || b1 === null) continue;
       if (b0 - b1 > worst.v) worst = { v: b0 - b1, line: (lines[sp[i].originalLineIdx] || '').trim() };

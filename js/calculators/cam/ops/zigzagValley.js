@@ -497,6 +497,8 @@ export function dropUnderOffset({ passes, start = 0, raw }) {
     // užší než nos) rozhodí odstranění smyček a most X18,403 přeteče přes mělké
     // dno vedle drážky (X17,987, Z29,9–32,5). Podélná vrstva X18,007 po tom dně
     // (kapsa po kontuře) se zahodila jako „zajetí" a nad dnem zůstalo 1,75 mm.
+    // Offset drážky opravuje narrowNotch.js; tohle zůstává jako pojistka pro
+    // jiné tvary, kde offset přeteče.
     const onPath = (z) => raw.some((sg) => { const x = maxXAt([sg], z); return x !== null && Math.abs(x - p.x) <= 0.05; });
     let under = 0;
     for (let j = 0; j <= k; j++) {
