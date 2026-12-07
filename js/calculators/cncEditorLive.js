@@ -121,7 +121,7 @@ export function setupLiveView(overlay, { analysis, caretLine }) {
 
   function apply(refit) {
     overlay.classList.toggle('cne-compact', compact);
-    if (!compact) drag.reset();
+    if (!compact) drag.reset(); else drag.restore();
     overlay.classList.toggle('cne-bars-open', barsOpen);
     barsBtn.textContent = barsOpen ? '▴' : '▾';
     barsBtn.classList.toggle('on', barsOpen);

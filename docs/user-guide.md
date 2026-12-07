@@ -1645,6 +1645,8 @@ programů) to nedělá.
   ⇱ ho vrátí přes celý displej a posun zruší.
   Stejně (úzké okno vpravo, přetahování za titulek, plátno za ním volné) se na PC chová
   i CNC Editor z pravého panelu (✏️ u CNC KÓD) a CAM Editor.
+  Poloha přetaženého okna se pamatuje (každý editor zvlášť). **Esc** zavře plovoucí editor jen
+  s kurzorem v něm; s kurzorem na plátně zruší rozkreslený prvek jako obvykle.
   Ve zmenšeném režimu je navíc **⤢** – zarámuje celý náhled do plátna nad editorem. **Klepnutí
   na čáru náhledu** na plátně skočí kurzorem na její řádek v kódu (na konec souřadnic).
 - **Lupa pro kurzor** (dotyk): podrž prst na kódu – nad prstem se ukáže okénko se

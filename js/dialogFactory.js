@@ -84,6 +84,7 @@ export function makeOverlay(type, title, bodyHTML, windowClass, opts = {}) {
   if (closeOnEsc) {
     const _escHandler = (e) => {   // Esc už obsloužený (hledání, vnitřní okno) → nezavírat celé okno
       if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (overlay.dataset.keepOnEsc) return;   // Esc patří nástroji (plovoucí editor, kurzor na plátně – cncEditorDrag.js)
       e.preventDefault();
       if (!closeInnerModal(overlay)) overlay.remove();
     };
