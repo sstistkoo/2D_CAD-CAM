@@ -7,19 +7,25 @@
 // vyvrtávání vyřízne tělo a překlopí ho zpátky (emitBore). Mimo měření
 // zůstává: dopočet po překlopení (rozdělení prvního nájezdu, rychloposuvy
 // na bezpečný poloměr díry, kontrola tyče proti protější stěně — tu dělá
-// emitBore sám), předvrtání vrtákem a čelní dobrání dna.
+// emitBore sám) a předvrtání vrtákem.
+//
+// ČELNÍ DOBRÁNÍ DNA (ops/boreFloor.js, předvrtání se špičkou) je vlastní fáze
+// s vlastním zrcadlovým světem (čelně) — kontrola ji měří jako samostatnou
+// položku `soubor.camprog#dno` (--fixtures ji přidá u děr, kde se dno dobírá).
 import { pathToFileURL } from 'url';
 import { join } from 'path';
 
 /**
  * @param root kořen repa
  * @param prog načtený .camprog
+ * @param phase null = vyvrtávání, 'dno' = čelní dobrání dna
  * @returns {Promise<null | {fail:string} | {prog:object, label:string}>}
- *   null = není vyvrtávání; fail = díra se nevydá (důvod z boreGeom)
+ *   null = není vyvrtávání; fail = díra / dno se nevydá (důvod)
  */
-export async function boreMirrorProg(root, prog) {
+export async function boreMirrorProg(root, prog, phase = null) {
   const p = prog && prog.params;
-  if (!p || !p.boreActive) return null;
+  if (!p || !p.boreActive) return phase ? { fail: 'není vyvrtávání' } : null;
+  if (phase === 'dno') return floorProg(root, prog);
   const { boreMirrorState } = await import(pathToFileURL(join(root, 'js/calculators/cam/ops/bore.js')).href);
   const S = { ...prog, zLimits: prog.zLimits || {}, xLimits: prog.xLimits || {} };
   const { g, S2 } = boreMirrorState(S);
@@ -30,4 +36,22 @@ export async function boreMirrorProg(root, prog) {
       zLimits: S2.zLimits, xLimits: S2.xLimits, guideLines: [], flipX: prog.flipX, flipZ: prog.flipZ },
     label: `vyvrtávání ${kind} ⌀${g.D} × ${g.L}${g.s < 0 ? ' zleva' : ''} — měřeno v zrcadle díry (x′ = R_ref − r), N… = zrcadlový program`,
   };
+}
+
+const stateOf = (prog) => ({ ...prog, zLimits: prog.zLimits || {}, xLimits: prog.xLimits || {} });
+const progOf = (S, prog) => ({ __camprog: 1, params: S.params, contourPoints: S.contourPoints, stockPoints: S.stockPoints,
+  zLimits: S.zLimits, xLimits: S.xLimits, guideLines: [], flipX: prog.flipX, flipZ: prog.flipZ });
+
+async function floorProg(root, prog) {
+  const { boreFloorState } = await import(pathToFileURL(join(root, 'js/calculators/cam/ops/boreFloor.js')).href);
+  const { g, S3, reason } = boreFloorState(stateOf(prog));
+  if (!S3) return { fail: reason || 'dno díry se nedobírá' };
+  return { prog: progOf(S3, prog), label: `čelní dobrání dna díry ⌀${g.D} × ${g.L}${g.s < 0 ? ' zleva' : ''} — měřeno v zrcadle díry, N… = program fáze dna` };
+}
+
+/** Dobírá se u dílu dno díry čelně? (--fixtures přidá položku `#dno`) */
+export async function hasBoreFloor(root, prog) {
+  if (!prog || !prog.params || !prog.params.boreActive) return false;
+  const { boreFloorState } = await import(pathToFileURL(join(root, 'js/calculators/cam/ops/boreFloor.js')).href);
+  return !!boreFloorState(stateOf(prog)).S3;
 }

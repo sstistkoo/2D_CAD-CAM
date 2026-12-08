@@ -64,7 +64,7 @@ const { polyOffset, pointInLoop, polyUnion, polyArea, polyIntersect, polyDiffere
 const { makeOrderChecks } = await imp('scripts/lib/camRuleOrder.mjs');
 const { chipThickness } = await imp('js/calculators/cam/ops/finishCap22.js');
 const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
-const { boreMirrorProg } = await imp('scripts/lib/camRuleBore.mjs');
+const { boreMirrorProg, hasBoreFloor } = await imp('scripts/lib/camRuleBore.mjs');
 
 // ── Tolerance (jedna místo, ať je vidět, s čím se měří) ──────────────
 const TOL_AP = 0.05;        // mm nad ap, než je to porušení
@@ -157,7 +157,12 @@ const quiet = checkBaseline && !args.includes('--verbose');
 const files = args.filter(a => !a.startsWith('--'));
 if (args.includes('--fixtures')) {
   for (const d of FIXTURE_DIRS) {
-    for (const f of readdirSync(join(root, d)).filter(n => n.endsWith('.camprog')).sort()) files.push(join(root, d, f));
+    for (const f of readdirSync(join(root, d)).filter(n => n.endsWith('.camprog')).sort()) {
+      files.push(join(root, d, f));
+      // Vyvrtávání s čelním dobráním dna: fáze dna jako vlastní položka (camRuleBore.mjs).
+      const pj = JSON.parse(readFileSync(join(root, d, f), 'utf8'));
+      if (pj.params && pj.params.boreActive && await hasBoreFloor(root, pj)) files.push(join(root, d, f) + '#dno');
+    }
   }
 }
 const showAll = args.includes('--all');
@@ -290,14 +295,16 @@ function toolReach(P, paths, allow, z0, dz, n, czLim = [-Infinity, Infinity], T 
 }
 
 async function check(file) {
-  const prog = JSON.parse(readFileSync(file, 'utf8'));
+  // `soubor.camprog#dno` = fáze čelního dobrání dna díry (camRuleBore.mjs).
+  const [path, phase] = file.split('#');
+  const prog = JSON.parse(readFileSync(path, 'utf8'));
   // Parametry JAKO APLIKACE při načtení: klíče, které vlastní kód (bezpečná
   // poloha X500 Z500, …), se ze souboru neberou (camDefaults.js). Se starým
   // Bp X150 Z5 ze souboru kontrola hlásila přejezd do polohy, kterou
   // aplikace nikdy nejede (karusel: `G1 Z5` dolů ke stolu, 11. 11. 2026).
   if (prog.params) prog.params = stripCodeOwnedParams(prog.params);
   // VYVRTÁVÁNÍ (pravidlo 13): měří se zrcadlový svět díry (scripts/lib/camRuleBore.mjs).
-  const bore = await boreMirrorProg(root, prog);
+  const bore = await boreMirrorProg(root, prog, phase || null);
   if (bore && 'fail' in bore) return { name: basename(file), boreFail: bore.fail };
   let r = await runCamProg(bore ? bore.prog : prog);
   // KARUSEL PO X (pravidlo 21): dráhy se počítají podélným algoritmem
