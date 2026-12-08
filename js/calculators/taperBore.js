@@ -78,7 +78,9 @@ export function taperBoreHTML() {
 }
 
 /** Text bez diakritiky velkými písmeny (komentář do NC programu). */
-const ncText = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/−/g, '-').replace(/Ø/g, '').toUpperCase();
+// jen ASCII (Sinumerik / CIMCO): α → ALFA, ° → ST, bez diakritiky a dvojitých mezer
+const ncText = s => s.replace(/α/g, 'ALFA').replace(/°/g, ' ST').replace(/−/g, '-').replace(/Ø/g, '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E\n]/g, '').replace(/ {2,}/g, ' ').replace(/ ,/g, ',').toUpperCase();
 const trim0 = x => f3(x).replace(/\.?0+$/, '') || '0';
 const fmtN = (x, dec) => String(parseFloat(x.toFixed(dec)));
 
@@ -123,7 +125,7 @@ export function initTaperBore(overlay) {
       '<select class="tb-pt-s">' + sideOpts(side) + '</select>' +
       '<button type="button" class="tb-pt-del" title="Odebrat">✕</button>';
     row.querySelector('.tb-pt-d').value = depth;
-    row.querySelector('.tb-pt-del').addEventListener('click', () => { row.remove(); update(); });
+    row.querySelector('.tb-pt-del').addEventListener('click', () => { row.remove(); if (!ptRows().length) addPoint(); update(); });
     row.querySelectorAll('input,select').forEach(e => e.addEventListener('input', update));
     ptsEl.appendChild(row);
     return row;
@@ -231,7 +233,7 @@ export function initTaperBore(overlay) {
     slideEl.innerHTML = done && sol.C > 0
       ? '📏 Na <strong>1 mm</strong> délky se Ø změní o <strong>' + fmtN(sol.C, 6) + ' mm</strong> (na stranu ' + fmtN(sol.C / 2, 6) + ' mm)<br>' +
         '🔧 <strong>Náklon suportu:</strong> ' + taperForms(sol.C).half.toFixed(4) + '°<br>' +
-        'Příčný přísuv na stranu (= posun koníku na délce L): <strong>' + f3((sol.D - sol.d) / 2) + ' mm</strong>'
+        'Příčný přísuv na stranu: <strong>' + f3((sol.D - sol.d) / 2) + ' mm</strong><br><small>Posun koníku = přísuv × (délka obrobku mezi hroty / L)</small>'
       : '';
 
     // Tabulka: shora dolů – hrana vrchu, místa a zadaný Ø podle vzdálenosti od vrchu, hrana spodku
@@ -377,7 +379,7 @@ export function initTaperBore(overlay) {
       openInlineEdit(e, {
         label: 'Měřicí místo – hloubka', unit: 'mm', value: inp.value, choices: sideChoices(), choice: s.value,
         onCommit: (v, ch, raw) => { s.value = ch; setField(inp, raw); },
-        onDelete: () => { row.remove(); update(); },
+        onDelete: () => { row.remove(); if (!ptRows().length) addPoint(); update(); },
       });
     }
   }, (e, pt) => {

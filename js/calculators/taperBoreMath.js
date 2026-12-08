@@ -162,6 +162,8 @@ export function solveTaper(k, ref, bigSide) {
   }
   if (known(D) && known(d) && D < d) return { D, d, L, C, computed: out, error: 'D (velký Ø) vychází menší než d – zkontroluj zadání nebo prohoď, kde je větší Ø' };
   if (known(L) && !(L > 0)) return { D, d, L, C, computed: out, error: 'Délka kužele musí být kladná' };
+  if (known(d) && d < 0) return { D, d, L, C, computed: out, error: 'Malý Ø d vychází záporný (' + f3(d) + ') – při téhle kuželovitosti je kužel moc dlouhý, zkontroluj zadání' };
+  if (known(D) && !(D > 0)) return { D, d, L, C, computed: out, error: 'Velký Ø D musí být kladný' };
   return { D, d, L, C, computed: out, warn };
 }
 

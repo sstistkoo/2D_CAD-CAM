@@ -91,3 +91,19 @@ describe('ratioToC – libovolný poměr', () => {
     expect(ratioToC('abc')).toBeNaN();
   });
 });
+
+describe('solveTaper – kontrola malého Ø', () => {
+  it('záporné d (kužel moc dlouhý na kuželovitost) je chyba', async () => {
+    const { solveTaper } = await import('../js/calculators/taperBoreMath.js');
+    const r = solveTaper({ D: 10, d: null, L: 100, C: taperC('ratio', 5) }, null, 'B');
+    expect(r.error).toMatch(/záporný/);
+    const r2 = solveTaper({ D: null, d: null, L: 100, C: taperC('ratio', 5) }, { dia: 10, depth: 0, side: 'B' }, 'B');
+    expect(r2.error).toMatch(/záporný/);
+  });
+  it('d = 0 (kužel do špičky) projde', async () => {
+    const { solveTaper } = await import('../js/calculators/taperBoreMath.js');
+    const r = solveTaper({ D: 10, d: null, L: 50, C: taperC('ratio', 5) }, null, 'B');
+    expect(r.error).toBeUndefined();
+    expect(r.d).toBeCloseTo(0, 9);
+  });
+});
