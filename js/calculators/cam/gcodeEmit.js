@@ -1009,7 +1009,8 @@ function generateAutoGCodeRaw(S, calc) {
       if (fromX - startX > 1e-6) emit(`G0 X${xDia(startX)}`);
       if (startX - tx > 1e-6) emitFeedToDepth(startX, tx, tz, plan, !!plan);
     };
-    if (fromX - tx > 1e-6 && (rapidHitsStock(fromX, tz, tx, tz) || rapidHitsPlan(fromX, tz, tx, tz))) {
+    // ≈ Kopírovací: zbytek modelu nosu nevidí, co vzalo tělo destičky — sjezd testuje celou destičkou (copyLiftModel.js; karusel rim-side-touch `N2690` 29,8 mm posuvem vzduchem)
+    if (fromX - tx > 1e-6 && ((lift.clear ? !lift.clear(fromX, tz, tx, tz) : rapidHitsStock(fromX, tz, tx, tz)) || rapidHitsPlan(fromX, tz, tx, tz))) {
       const surf = rapidStopXAt(tz);
       if (surf !== null) { descend(Math.min(fromX, Math.max(tx, surf, minRapidX))); return; }
     }
@@ -1021,21 +1022,18 @@ function generateAutoGCodeRaw(S, calc) {
       emit(`G0 X${xDia(tx)}`);
     }
   };
-  // ZDVIH v ose X (radiálně ven) z `fromX` na `toX` na Z = `z` — ZRCADLO
-  // `emitDescendX`. Svislý výjezd předpokládá nad nástrojem vzduch, jenže
-  // u odlitku může vést stojící kůrou: materiál nad nástrojem se ještě
-  // neobrobil (order-dependent). Když zdvih na zbytek naráží, jede se POSUVEM
+  // ZDVIH v ose X z `fromX` na `toX` na Z = `z` — ZRCADLO `emitDescendX`.
+  // U odlitku může vést stojící kůrou (materiál nad nástrojem se neobrobil). Když zdvih na zbytek naráží, jede se POSUVEM
   // až nad jeho povrch (+ vůle) a teprve zbytek rychloposuvem. Endpoint se
   // nemění — mění se jen JAK se k němu dojede.
   //
-  // `rapidNote` = popiska čistě rychloposuvové varianty; volající, kteří ji
-  // dosud nepsali, předají prázdnou (jinak by se přepsaly snapshoty jen kvůli
-  // komentáři). `feedThroughStock=false` = zdvih nechat rychloposuvem i přes
+  // `rapidNote` = popiska čistě rychloposuvové varianty (prázdná = beze změny
+  // snapshotů). `feedThroughStock=false` = zdvih nechat rychloposuvem i přes
   // zbytek (čelní přejezdy, kde je dotyk sousedního Z inherentní šířkou nosu).
   const emitLiftX = (fromX, toX, z, { feedThroughStock = true, rapidNote = '' } = {}) => {
     if (!(toX > fromX + 1e-6)) return;
     const emit = (txt) => { simCounter += 1; addN(txt, simCounter); };
-    const surf = feedThroughStock && rapidStock && lift.hits(fromX, z, toX, z) ? lift.top(z) : null;
+    const surf = feedThroughStock && rapidStock && lift.hits(fromX, z, toX, z) ? lift.top(z) : null; let dz;
     if (surf !== null && surf > fromX + 1e-6) {
       // Zaokrouhleno NAHORU na setiny jako výšky rychloposuvů (`quantizeUp`):
       // zbytek z Clipperu není pro zrcadlenou geometrii souměrný na µm a výjezd
@@ -1043,8 +1041,10 @@ function generateAutoGCodeRaw(S, calc) {
       const feedTop = Math.min(toX, quantizeUp(surf + rapidStopX));
       emit(`G1 X${xDia(feedTop)} F${motionFeed ?? prms.feed}${note('', 'Výjezd materiálem posuvem')}`);
       if (toX > feedTop + 1e-6) emit(`G0 X${xDia(toX)}${rapidNote ? note('', rapidNote) : ''}`);
+    } else if (surf !== null && lift.side && (dz = lift.side(fromX, toX, z)) !== null) {   // ≈ Kopírovací: tělo destičky by bokem zachytilo kus zbytku — uhnout v Z (copyLiftModel.js)
+      for (const w of [`Z${(z + dz).toFixed(3)}`, `X${xDia(toX)}`, `Z${z.toFixed(3)}`]) emit(`G0 ${w}`);
     } else if (surf !== null) {
-      const top = ((t) => (toX - t < 1 || lift.hits(t, z, toX, z) ? toX : t))(Math.min(toX, Math.max(fromX, rapidStopXAt(z) ?? toX)));   // zbytek pod středem: posuvem jen nad kružnici nosu, dál G0 (face-cylinder dřív 485 mm posuvem); zbytek < 1 mm dojede posuvem
+      const top = ((t) => (toX - t < 1 || lift.hits(t, z, toX, z) ? toX : t))(lift.from ? lift.from(fromX, toX, z) : Math.min(toX, Math.max(fromX, rapidStopXAt(z) ?? toX)));   // zbytek pod středem: posuvem jen nad kružnici nosu, dál G0 (face-cylinder dřív 485 mm posuvem); zbytek < 1 mm dojede posuvem
       if (top > fromX + 1e-6) emit(`G1 X${xDia(top)} F${motionFeed ?? prms.feed}${note('', 'Výjezd materiálem posuvem')}`);
       if (toX > top + 1e-6) emit(`G0 X${xDia(toX)}${rapidNote ? note('', rapidNote) : ''}`);
     } else {

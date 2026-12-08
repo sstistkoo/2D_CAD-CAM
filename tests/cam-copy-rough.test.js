@@ -36,6 +36,8 @@ describe('kopírovací hrubování — kontrola pravidel', () => {
     'tests/fixtures/cam-cases/carousel-zigzag-wall-steps.camprog',  // karusel po X (prohozené osy)
     'tests/fixtures/cam-cases/carousel-pocket-buried-corner.camprog', // karusel, polygon, kapsa
     'tests/fixtures/cam-cases/carousel-face-swap-xz.camprog',       // karusel, výjezd podél stěny (držák)
+    'tests/fixtures/cam-cases/carousel-zigzag-valley.camprog',      // karusel, výjezd: tělo destičky u kusu zbytku → uhnout v Z
+    'tests/fixtures/cam-cases/carousel-rim-side-touch.camprog',     // karusel, sjezd místem, které vzalo tělo destičky
     // ✂ Po úsecích: polotovar po předchozím úseku (snímek stavu úseku)
     'tests/fixtures/cam-copy/section-polygon-groove-spike.camprog',    // bodec ekvidistanty v drážce
     'tests/fixtures/cam-copy/section-long-pclnr-holder-sweep.camprog', // držák podél hrany zbytku

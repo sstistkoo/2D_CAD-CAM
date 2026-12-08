@@ -53,6 +53,33 @@ export function makeCopyLiftModel(on, prms, stockLoop0, hits0, top0, back = fals
     // (jinak „posuv vzduchem“, pravidlo 5: karusel sections3 25 mm).
     hits: (x1, z1, x2, z2) => !clear(x1, z1, x2, z2),
     clear: (...a) => clear(...a),
+    // Výjezd, kde zbytek leží POD nástrojem a rychloposuv naráží jen bokem
+    // (tělo destičky o kus zbytku vedle): dřív se jelo posuvem až nad zbytek
+    // modelu nosu, který materiál sebraný tělem destičky nevidí — posuv
+    // vzduchem (pravidlo 5) a tělo destičky kus zbytku stejně zachytilo
+    // (karusel zigzag-valley `N6940` 33 mm, kus 0,4 × 3,7 mm 5 mm vedle).
+    // `side`: uhnout v Z od kusu (do 3 mm), zdvihnout a vrátit se — vše
+    // rychloposuvem, každý kus testovaný celou destičkou i držákem.
+    side: (fromX, toX, z) => {
+      for (const d of [0.5, 1, 2, 3]) {
+        for (const dz of [d, -d]) {
+          if (clear(fromX, z, fromX, z + dz) && clear(fromX, z + dz, toX, z + dz) && clear(toX, z + dz, toX, z)) return dz;
+        }
+      }
+      return null;
+    },
+    // `from`: jinak posuvem jen tak vysoko, odkud už rychloposuv nenarazí.
+    from: (fromX, toX, z) => {
+      let lo = fromX, hi = null;
+      for (let d = 0.5; ; d *= 2) {
+        const t = Math.min(toX, fromX + d);
+        if (clear(t, z, toX, z)) { hi = t; break; }
+        if (t >= toX) return toX;
+        lo = t;
+      }
+      while (hi - lo > 0.1) { const m = (lo + hi) / 2; if (clear(m, z, toX, z)) hi = m; else lo = m; }
+      return hi;
+    },
     top: (z) => {
       let t = null;
       for (const loop of model.loops) { const v = topXOnLoop(loop, z); if (v !== null && (t === null || v > t)) t = v; }
