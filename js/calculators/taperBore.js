@@ -103,7 +103,7 @@ export function initTaperBore(overlay) {
     (k === 'C' ? cFields() : [$(k)]).forEach(el => { el.value = ''; el.classList.remove('computed'); });
   }
   let order = [];                                       // ručně zadané z SOLVE (nejnovější na konci)
-  let lastText = '', lastNc = '', geo = null;
+  let lastText = '', lastNc = '', geo = null, lKnown = false;   // lKnown: L je známá (jinak náčrt s náhradní 200)
   let filText = '', filNc = '';                         // texty záložky Přechod R
   /** @type {ReturnType<typeof initTaperFillet>} */
   let fil = null;                                       // tvarový přechod R (nastaví se níže)
@@ -305,7 +305,8 @@ export function initTaperBore(overlay) {
     filNc = fr && fr.nc.length ? ncText((filHead ? filHead + '\n' : '') + fr.nc.join('\n')) : '';
 
     // Náčrt (i neúplný – neznámé jako „?")
-    const Ld = okNum(sol.L) && sol.L > 0 ? sol.L : 200;
+    lKnown = okNum(sol.L) && sol.L > 0;
+    const Ld = lKnown ? sol.L : 200;
     const stOf = key => isEdited(key) && okNum(k[key]) ? 'val' : okNum(sol[key]) ? 'calc' : 'empty';
     const rows = [];
     if (ok) r.rows.forEach((row, i) => { if (!row.outside) rows.push({ ...row, no: row.no || i + 1 }); });
@@ -390,7 +391,8 @@ export function initTaperBore(overlay) {
     const side = z < L / 2 ? 'A' : 'B';
     const depth = Math.round((side === 'A' ? z : L - z) * 10) / 10;
     openInlineEdit(e, {
-      label: 'Nové měřicí místo – hloubka', unit: 'mm', value: String(depth), choices: sideChoices(), choice: side,
+      label: 'Nové měřicí místo – hloubka', unit: 'mm', value: lKnown ? String(depth) : '',
+      hint: lKnown ? undefined : 'Délka kužele zatím není známá – hloubku zadej ručně', choices: sideChoices(), choice: side,
       onCommit: (v, ch, raw) => {
         if (!raw) return;
         const empty = ptRows().find(r => r.querySelector('.tb-pt-d').value.trim() === '');

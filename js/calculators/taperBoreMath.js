@@ -92,7 +92,7 @@ export function computeTaperBore(p) {
   for (const r of rows) {
     if (r.side !== 'A' || seen.has(r.depth)) continue;
     const b = rows.find(x => x.side === 'B' && x.depth === r.depth);
-    if (b) { seen.add(r.depth); diffs.push({ depth: r.depth, diff: b.nom - r.nom, span: L - 2 * r.depth }); }
+    if (b) { seen.add(r.depth); diffs.push({ depth: r.depth, diff: b.nom - r.nom, span: Math.abs(L - 2 * r.depth) }); }
   }
 
   return {

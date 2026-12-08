@@ -238,7 +238,7 @@ export function initTaperFillet(root, cb) {
     const edges = readEdges();
     const bad = [];
     SIDES.forEach(side => {
-      ['R', 'dia'].forEach(k => { const el = $(k + side); if (el.value.trim() && !(num(el) >= 0)) bad.push(k === 'R' ? 'R ' + SIDE_NAME[side].toLowerCase() : 'Ø začátku R'); });
+      ['R', 'dia', 'fend', 'flen'].forEach(k => { const el = $(k + side); if (el.value.trim() && !el.classList.contains('computed') && !(num(el) >= 0)) bad.push(k === 'R' ? 'R ' + SIDE_NAME[side].toLowerCase() : k === 'dia' ? 'Ø začátku R' : 'čelo ' + SIDE_NAME[side].toLowerCase()); });
       const a = $('ang' + side);
       if (a.value.trim() && !(Math.abs(num(a)) < 90)) bad.push('úhel čela ' + SIDE_NAME[side].toLowerCase() + ' (−90 … 90°)');
     });

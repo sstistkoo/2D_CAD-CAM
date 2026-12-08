@@ -107,3 +107,10 @@ describe('solveTaper – kontrola malého Ø', () => {
     expect(r.d).toBeCloseTo(0, 9);
   });
 });
+
+describe('computeTaperBore – rozteč rozdílu', () => {
+  it('rozteč je kladná i pro hloubku za polovinou délky', () => {
+    const r = computeTaperBore({ ...base, points: [{ depth: 150, side: 'AB' }] });
+    expect(r.diffs[0].span).toBeCloseTo(106, 9);
+  });
+});
