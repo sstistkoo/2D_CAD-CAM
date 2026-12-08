@@ -847,3 +847,9 @@ když kterékoli číslo vzroste. Baseline se přepisuje (`--fixtures
 --save-baseline`) jen po zlepšení; růst je regrese, nebo změna pravidla,
 kterou schvaluje uživatel.
 
+Vyvrtávání (pravidlo 13, i kopírovací v díře) kontrola měří v ZRCADLE díry
+— tam, kde se dráhy počítají (`scripts/lib/camRuleBore.mjs`); hlášení to
+uvede a čísla N… jsou ze zrcadlového programu. Díly s dírou jsou v
+`tests/fixtures/cam-bore/` (8. 12. 2026: 9 dílů v baseline, mimo zbytku na
+dně pod hranicí hrubování bez porušení).
+

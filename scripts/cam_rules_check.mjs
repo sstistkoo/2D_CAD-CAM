@@ -64,6 +64,7 @@ const { polyOffset, pointInLoop, polyUnion, polyArea, polyIntersect, polyDiffere
 const { makeOrderChecks } = await imp('scripts/lib/camRuleOrder.mjs');
 const { chipThickness } = await imp('js/calculators/cam/ops/finishCap22.js');
 const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
+const { boreMirrorProg } = await imp('scripts/lib/camRuleBore.mjs');
 
 // ── Tolerance (jedna místo, ať je vidět, s čím se měří) ──────────────
 const TOL_AP = 0.05;        // mm nad ap, než je to porušení
@@ -147,7 +148,8 @@ function faceSideOnly(a, b, before, after, dir, off) {
 }
 
 const args = process.argv.slice(2);
-const FIXTURE_DIRS = ['tests/fixtures/cam', 'tests/fixtures/cam-cases', 'tests/fixtures/cam-xrange'];
+// cam-bore: vyvrtávání (měří se v zrcadle díry, scripts/lib/camRuleBore.mjs).
+const FIXTURE_DIRS = ['tests/fixtures/cam', 'tests/fixtures/cam-cases', 'tests/fixtures/cam-xrange', 'tests/fixtures/cam-bore'];
 const BASELINE = join(root, 'scripts', 'cam-rules-baseline.json');
 const saveBaseline = args.includes('--save-baseline');
 const checkBaseline = args.includes('--check-baseline');
@@ -294,7 +296,10 @@ async function check(file) {
   // Bp X150 Z5 ze souboru kontrola hlásila přejezd do polohy, kterou
   // aplikace nikdy nejede (karusel: `G1 Z5` dolů ke stolu, 11. 11. 2026).
   if (prog.params) prog.params = stripCodeOwnedParams(prog.params);
-  let r = await runCamProg(prog);
+  // VYVRTÁVÁNÍ (pravidlo 13): měří se zrcadlový svět díry (scripts/lib/camRuleBore.mjs).
+  const bore = await boreMirrorProg(root, prog);
+  if (bore && 'fail' in bore) return { name: basename(file), boreFail: bore.fail };
+  let r = await runCamProg(bore ? bore.prog : prog);
   // KARUSEL PO X (pravidlo 21): dráhy se počítají podélným algoritmem
   // v prohozených osách a všechna pravidla platí TAM („k ose" = dolů ke
   // stolu, svislý držák). Ve skutečných osách kontrola měřila nesmysly
@@ -1262,7 +1267,7 @@ async function check(file) {
     found.thin = []; found.endMid = []; found.humpBreak = [];
     floors.length = 0; order.found.hump = []; order.found.order = [];
   }
-  return { name: basename(file), P, ap, found, floors, coll, N, txt, order, carouselXZ };
+  return { name: basename(file), P, ap, found, floors, coll, N, txt, order, carouselXZ, boreLabel: bore ? bore.label : null };
 }
 
 const fmtList = (arr, fmt) => (showAll ? arr : arr.slice(0, 8)).map(fmt).join('\n      ')
@@ -1273,7 +1278,13 @@ function report(c) {
   const { found: F } = c;
   const lines = [];
   const log = (t) => lines.push(t);
-  log(`\n══ ${c.name}  (${c.P.toolShape}, ap ${c.ap}, ${c.P.roughingSide === 'left' ? 'zleva' : 'zprava'}${c.carouselXZ ? ', karusel po X — měřeno v prohozených osách, Z… v hlášení = poloměr' : ''})`);
+  // Vyvrtávání, které se nevydá (boreGeom: tyč, předvrtání…) — není co měřit.
+  if (c.boreFail) {
+    log(`\n══ ${c.name}  (vyvrtávání se nevydá: ${c.boreFail})`);
+    return { name: c.name, text: lines.join('\n'), cnt: {}, total: 0, shadow: 0, warned: 0, faceStair: 0, axisCorner: 0 };
+  }
+  const where = c.boreLabel || `${c.P.roughingSide === 'left' ? 'zleva' : 'zprava'}${c.carouselXZ ? ', karusel po X — měřeno v prohozených osách, Z… v hlášení = poloměr' : ''}`;
+  log(`\n══ ${c.name}  (${c.P.toolShape}, ap ${c.ap}, ${where})`);
   const cnt = {};
   const row = (label, arr, fmt) => {
     cnt[label] = arr.length;

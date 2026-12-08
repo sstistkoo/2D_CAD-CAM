@@ -77,10 +77,11 @@ describe('kopírovací hrubování v díře', () => {
     const { g, S2 } = boreMirrorState(S);
     expect(g.cored).toBe(true);
     expect(S2.params.roughingStrategy).toBe('copy');
-    const file = join(TMP, 'mirror.camprog');
-    writeFileSync(file, JSON.stringify({ __camprog: 1, params: S2.params, contourPoints: S2.contourPoints,
-      stockPoints: S2.stockPoints, zLimits: S2.zLimits, xLimits: S2.xLimits }));
+    // Kontrola pravidel měří u vyvrtávání sama v zrcadle (scripts/lib/camRuleBore.mjs).
+    const file = join(TMP, 'cored.camprog');
+    writeFileSync(file, JSON.stringify(state()));
     const out = execFileSync(process.execPath, [join(ROOT, 'scripts/cam_rules_check.mjs'), file], { encoding: 'utf8', maxBuffer: 1 << 24 });
+    expect(out).toMatch(/kopírovací z předlité díry .* měřeno v zrcadle díry/);
     expect(out).toMatch(/CELKEM porušení: 0/);
   }, 120000);
 
