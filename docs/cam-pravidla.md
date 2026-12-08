@@ -855,3 +855,12 @@ dně pod hranicí hrubování bez porušení). Čelní dobrání dna (předvrtá
 špičkou) je samostatná položka `soubor.camprog#dno` měřená ve svém zrcadle
 (bore-cyl-tip#dno: 0 porušení).
 
+Značky v hlášení (porušení zůstávají v počtech, jen se u nich uvede důvod):
+zbytek na dně pod hranicí hrubování, v zóně ohlášené varováním, schod
+čelní stěny při vypnutém „bez schodků i u čelního“, roh čela u osy a
+vysvětlený posuv vzduchem (`scripts/lib/camRuleAirMarks.mjs`: dokončení,
+jehož materiál vzal předchozí pohyb; úvod po rychloposuvu v mezích úvodního
+vzduchu s řezem hned za ním; dojezd sloučený s odskokem, který ubere
+hřebínek ≥ 0,02 mm²). 8. 12. 2026: všech 211 porušení na 86 dílech je
+označených.
+

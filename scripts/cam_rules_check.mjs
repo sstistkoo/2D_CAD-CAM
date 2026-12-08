@@ -65,6 +65,7 @@ const { makeOrderChecks } = await imp('scripts/lib/camRuleOrder.mjs');
 const { chipThickness } = await imp('js/calculators/cam/ops/finishCap22.js');
 const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
 const { boreMirrorProg, hasBoreFloor } = await imp('scripts/lib/camRuleBore.mjs');
+const { makeAirMarker, AIR_MARK_LABEL } = await imp('scripts/lib/camRuleAirMarks.mjs');
 
 // ── Tolerance (jedna místo, ať je vidět, s čím se měří) ──────────────
 const TOL_AP = 0.05;        // mm nad ap, než je to porušení
@@ -507,6 +508,10 @@ async function check(file) {
 
   const hRuns = [];
   let hRun = null;
+  // Vysvětlené posuvy vzduchem (scripts/lib/camRuleAirMarks.mjs): zbytek před
+  // předchozím pohybem a úběr každého pohybu.
+  let lastLoopsR = null;
+  const cutAt = [];
   for (let i = 1; i < sp.length; i++) {
     const a = sp[i - 1], b = sp[i];
     const len = Math.hypot(b.x - a.x, b.z - a.z);
@@ -514,6 +519,7 @@ async function check(file) {
     const before = Math.abs(rm.model.area());
     const loopsBefore = TL(rm.model.loops);
     const loopsBeforeR = rm.model.loops;   // skutečné osy (P6 nájezd dokončování)
+    const prevR = lastLoopsR; lastLoopsR = loopsBeforeR;
     const loopsBeforePlanR = rmPlan.model ? rmPlan.model.loops : null;
     if (b.type !== 'G0') {
       // Pohyb jede po hrubovacím offsetu stěny (P3/P6 — viz `offsetPoly`).
@@ -577,6 +583,7 @@ async function check(file) {
       }
       rm.advanceTo(spR, i);
       const cut = before - Math.abs(rm.model.area());
+      cutAt[i] = cut;
       // P3 — TŘÍSKA PODLE ÚBĚRU (29. 9. 2026): tloušťka, kterou pohyb v některém
       // sloupci Z OPRAVDU ubral (povrch zbytku před × po). Sloupec pod středem
       // nestačí: materiál PŘED nosem (stěna, na kterou kružnice nosu narazí dřív
@@ -692,7 +699,7 @@ async function check(file) {
       // po obrysu nic neubere ze své podstaty — je to nastavení, ne vzduch
       // dráhy (holder-* díly, audit 23. 11. 2026).
       const finishNoAllow = finishLine && allow < 0.05;
-      if (len > AIR_MIN_LEN && Math.max(cut, cutPlan) < AIR_CUT_PER_MM * len && !finishNoAllow) found.air.push({ i, v: len });
+      if (len > AIR_MIN_LEN && Math.max(cut, cutPlan) < AIR_CUT_PER_MM * len && !finishNoAllow) found.air.push({ i, v: len, prevR, cut, fin: finishLine });
       // P22 — dokončování ubere nejvýš 2× přídavek (nejméně 0,5 mm) + 0,2
       // (uživatel 30. 11. 2026). Průměrná tloušťka = úběr ÷ (délka + šířka stopy
       // nástroje napříč pohybem) — `chipThickness` sdílený s generátorem
@@ -1274,6 +1281,12 @@ async function check(file) {
     found.thin = []; found.endMid = []; found.humpBreak = [];
     floors.length = 0; order.found.hump = []; order.found.order = [];
   }
+  const airMark = await makeAirMarker(root, airFp, AIR_CUT_PER_MM);
+  for (const q of found.air) {
+    q.mark = airMark({ ra: spR[q.i - 1], rb: spR[q.i], prevLoopsR: q.prevR, finishLine: !!q.fin, prevG0: sp[q.i - 1].type === 'G0',
+      nextType: sp[q.i + 1] ? sp[q.i + 1].type : null, nextCuts: (cutAt[q.i + 1] || 0) > 0.05, cut: q.cut || 0, airLeadMin });
+    delete q.prevR;
+  }
   return { name: basename(file), P, ap, found, floors, coll, N, txt, order, carouselXZ, boreLabel: bore ? bore.label : null };
 }
 
@@ -1302,7 +1315,7 @@ function report(c) {
   row('P3 tříska větší než ap', F.chip, (q) => `${c.N(q.i)}: ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   row('P3 tenká vrstva uprostřed', F.thin, (q) => `${c.N(q.i)}: jen ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   row('P3 zbytek na dně (chybí poslední vrstva)', c.floors, (q) => `Z ${q.z0.toFixed(1)}…${q.z1.toFixed(1)}: až ${q.max.toFixed(2)} mm nad přídavkem${q.maxPL <= TOL_FLOOR ? '  [pod hranicí hrubování]' : q.warn ? `  [varování: ${q.warn}]` : q.faceStair ? '  [schod čelní stěny — vypnuto „bez schodků i u čelního“]' : q.axisCorner ? '  [roh čela u osy — dokončení / čelní operace]' : ''}`);
-  row('P5 posuv vzduchem', F.air, (q) => `${c.N(q.i)}: ${q.v.toFixed(1)} mm${q.lead ? ' (úvod)' : ''}   | ${c.txt(q.i)}`);
+  row('P5 posuv vzduchem', F.air, (q) => `${c.N(q.i)}: ${q.v.toFixed(1)} mm${q.lead ? ' (úvod)' : ''}${q.mark ? `  [${AIR_MARK_LABEL[q.mark]}]` : ''}   | ${c.txt(q.i)}`);
   row('P6 zanoření strměji než dovoleno', F.plunge, (q) => `${c.N(q.i)}: ${q.v.toFixed(0)}° (smí ${q.lim.toFixed(0)}°)${q.depth !== null && q.depth !== undefined ? `, nájezd dokončení do ${q.depth.toFixed(2)} mm` : ''}${showAll && Number.isFinite(q.cut) ? ` [úběr ${q.cut.toFixed(2)} mm², pod nosem ${q.under.toFixed(2)} mm]` : ''}   | ${c.txt(q.i)}`);
   row('P7 přes hrb dřív, než je pravá strana hotová', c.order.found.hump, (q) => `${c.N(q.i)}: za hrbem Z${q.zTop.toFixed(1)}, vpravo ještě ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   row('P7 vrstva přes hrb vcelku až na konec', F.humpBreak, (q) => `${c.N(q.i)}: vrstva X${q.x.toFixed(3)} se na hrbu Z${Math.min(q.h0, q.h1).toFixed(1)}…${Math.max(q.h0, q.h1).toFixed(1)} (vrchol X${q.top.toFixed(2)}) přerušila   | ${c.txt(q.i)}`);
@@ -1313,7 +1326,8 @@ function report(c) {
   return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: c.floors.filter(q => q.maxPL <= TOL_FLOOR).length,
     warned: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.warn).length,
     faceStair: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && q.faceStair).length,
-    axisCorner: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && !q.faceStair && q.axisCorner).length };
+    axisCorner: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && !q.faceStair && q.axisCorner).length,
+    airMarked: F.air.filter(q => q.mark).length };
 }
 
 // ── PARALELNĚ (23. 11. 2026) ─────────────────────────────────────────
@@ -1342,8 +1356,8 @@ const runWorker = (f) => new Promise((resolve) => {
 
 let total = 0;
 const counts = {};   // díl → pravidlo → počet (baseline)
-let shadowTotal = 0, warnedTotal = 0, faceStairTotal = 0, axisCornerTotal = 0;
-const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; axisCornerTotal += r.axisCorner || 0; };
+let shadowTotal = 0, warnedTotal = 0, faceStairTotal = 0, axisCornerTotal = 0, airMarkedTotal = 0;
+const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; axisCornerTotal += r.axisCorner || 0; airMarkedTotal += r.airMarked || 0; };
 if (isWorker) {
   process.stdout.write(MARK + JSON.stringify(report(await check(files[0]))));
   process.exit(0);
@@ -1376,6 +1390,7 @@ log(`  z toho zbytek na dně pod hranicí hrubování (čára zanoření, pravid
 log(`  z toho zbytek na dně v zóně, kterou generátor ohlásil (varování se zónou): ${warnedTotal}`);
 log(`  z toho schod na čelní stěně při vypnutém „bez schodků i u čelního“ (volba uživatele): ${faceStairTotal}`);
 log(`  z toho roh čela u osy (dokončení do X0 / čelní operace): ${axisCornerTotal}`);
+log(`  z toho posuv vzduchem vysvětlený (dokončení po předchozím pohybu / úvod v mezích / dojezd s odskokem): ${airMarkedTotal}`);
 log('(Čísla N… jsou z programu, který TEĎ vygeneruje aktuální kód — ne z G-kódu uloženého v souboru.)');
 
 if (saveBaseline) {
