@@ -11,11 +11,10 @@ import { splitPocketLeadOutsOverHumps } from './long/pocketHumpSplit.js';
 import { guardInsertFlankLong } from './long/insertFlankGuard.js';
 import { checkPlanInvariants } from './long/planCheck.js';
 import { topXOnLoop, getEffectivePlungeAngle, plungeDisabled, wallPlungeOn, isAngleBetween, samplePartingEnvelope, fitArcsToPolyline, stockClearances, stockClearanceIsZero, stockOuterXAtZ, entryApproachDz } from '../camMath.js';
-import { applyPlungeZero, plungeZeroWarning } from './long/plungeZero.js';
+import { applyPlungeZero, plungeZeroWarning, clipUnderSkippedZones } from './long/plungeZero.js';
 import { buildStockLoopRaw, insertExtent, offsetStockLoop, toolFootprint, toolFootprintVisual } from '../materialRemoval.js';
 import { ResidualTracker } from '../residualTracker.js';
 import { RESIDUAL_FIT_TOL } from '../residualHolder.js';
-import { sampleOffsetRegion, buildResidual, layerZIntervalsAtX, computeResidualRegions } from '../booleanRoughing.js';
 import { pointInLoop, polyIntersect, polyOffset } from '../../../geom/geomCore.js';
 import { HOLDER_CLAMP_MARGIN, insertReachZ } from '../toolEnvelope.js';
 import { makeAlreadyCut } from './long/alreadyCut.js';
@@ -2407,6 +2406,7 @@ export function genLongPasses(ctx) {
   }
   } // konec smyčky regionů
   if (plungeDisabled(prms)) applyPlungeZero({ passes, passesAtStart, skipCounters, step, noseLiftL, offsetStockTopXAtZ, blockedAt, T });
+  else clipUnderSkippedZones({ passes, passesAtStart, step, noseLiftL, T }, [...skipCounters.zones, ...skipZones, ...[...holderBlockedDepths.where.values()].flat()], foundErrors);   // pod vynechanou vrstvou (ops/long/skippedLayerClip.js)
 
   if (deferredHolderSkips > 0)
     foundErrors.push({ type: 'warning', msg: `Hlídání držáku: ${deferredHolderSkips} odložené zanoření vynecháno — po obrobení zbytku úseku by se do něj držák už nevešel.` });

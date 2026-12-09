@@ -82,6 +82,13 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   kontrola: štítek „schod čelní stěny“, `tests/cam-rules-face-stair.test.js`.
 - Tenčí vrstva mezi dvěma plnými je chyba.
 - Rampa ani vjezd nesmí vzít víc než jednu vrstvu naráz.
+- Kde generátor vrstvu vynechal (držák, kolmý vjezd, kapsa bez vjezdu),
+  hlubší vrstva pod jejím materiálem nejede: rovná část skončí tam, kde by
+  nad ní stálo víc než ap; skončila-li by tak už rampa, průchod vypadne;
+  nahlásí se se zónou (pravidlo 10). Při 0° to platilo už dřív
+  (`plungeZero.js`), od 9. 12. 2026 při každém úhlu jen pod zónou vynechané
+  vrstvy (`ops/long/skippedLayerClip.js`; odlitek uživatele zleva přes
+  kapsu: tříska 12 mm při ap 4, `lathe-left-pocket-under-skipped`).
 - **Výjimka (uživatel 23. 11. 2026):** první vrstva pod tenčím polotovarem
   smí být tenčí. Vrstvy jedou v jedné mřížce úseku; kde polotovar leží níž,
   první vrstva pod ním vyjde tenčí (lathe-zigzag-left-10 `N240` 1 mm při

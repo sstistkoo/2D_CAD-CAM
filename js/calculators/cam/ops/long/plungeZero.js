@@ -12,14 +12,8 @@
 // Vyňato z původního commitu 74e12308 (větev claude/cool-heisenberg) beze
 // změny logiky; roughLong.js nesmí růst, proto samostatný modul.
 
-/** Bod dráhy v poměru t ∈ ⟨0, 1⟩ (oblouk podle úhlu, úsečka lineárně). */
-function sampleX(g, t) {
-  if (g.type === 'arc' && Number.isFinite(g.startAngle) && Number.isFinite(g.endAngle)) {
-    const a = g.startAngle + (g.endAngle - g.startAngle) * t;
-    return { x: g.cx + Math.sin(a) * g.r, z: g.cz + Math.cos(a) * g.r, a };
-  }
-  return { x: g.x1 + (g.x2 - g.x1) * t, z: g.z1 + (g.z2 - g.z1) * t };
-}
+import { sampleX, clipUnderSkipped } from './skippedLayerClip.js';
+export { clipUnderSkippedZones } from './skippedLayerClip.js';   // roughLong.js: jeden import (strop řádků)
 
 /** Kus dráhy do prvního místa, kde začne klesat k ose (null = neklesá). */
 function upToDescent(segs) {
@@ -53,7 +47,6 @@ function upToDescent(segs) {
  */
 export function applyPlungeZero(D) {
   const { passes, passesAtStart, skipCounters, step, noseLiftL, offsetStockTopXAtZ, blockedAt, T } = D;
-  const { capTab, newFloorTab, stockTopTab, notePassInto } = T;
   for (let i = passes.length - 1; i >= passesAtStart; i--) {
     const p = passes[i];
     if (!p || p.type !== 'long' || !Number.isFinite(p.x)) continue;
@@ -102,67 +95,8 @@ export function applyPlungeZero(D) {
       }
     }
   }
-  // VYNECHANÁ VRSTVA NESMÍ PŘEJÍT NA HLUBŠÍ (pravidlo 3). Kde mělčí vrstva
-  // vypadla (šla by jen zanořením), hlubší vrstva vjela ze vzduchu jinde a
-  // přes její místo jela dvojitou třískou (part-1 s 0°: 6 mm při ap 3).
-  // Model podlahy v POŘADÍ OBRÁBĚNÍ: průchod končí tam, kde by nad ním
-  // stálo víc než jedna vrstva; začíná-li tam, vynechá se.
-  if (!capTab) return;
-  const tab = newFloorTab();
-  const topAt = (z) => {
-    const t = stockTopTab(z);
-    if (t === null) return null;
-    const k = Math.round((z - T.capZ0) / T.DZ_CAP);
-    const c = k >= 0 && k < tab.length ? tab[k] : Infinity;
-    return Math.min(t, c - noseLiftL);
-  };
-  for (let i = passesAtStart; i < passes.length; i++) {
-    const p = passes[i];
-    if (p && p.type === 'long' && Number.isFinite(p.x) && Number.isFinite(p.zStart) && Number.isFinite(p.zEnd)
-        && !p.ramp && !(p.contourLeadIn && p.contourLeadIn.length)) {
-      const dir = p.zEnd > p.zStart ? 1 : -1, len = Math.abs(p.zEnd - p.zStart);
-      let cutAt = null;
-      for (let d = 0; d <= len + 1e-9; d += T.DZ_CAP) {
-        const z = p.zStart + dir * d, t = topAt(z);
-        if (t !== null && t - (p.x - noseLiftL) > step + 0.1) { cutAt = z; break; }
-      }
-      if (cutAt !== null) {
-        if (Math.abs(cutAt - p.zStart) < 1) { passes.splice(i, 1); i--; skipCounters.plungeOff++; continue; }
-        p.zEnd = cutAt - dir * 0.5; p.blocked = false;
-        delete p.contourLeadOut; delete p.noRetract;
-      }
-    }
-    // Totéž pro dojezd po kontuře: po dně za vynechanou vrstvou by jel
-    // plnou výškou zbytku (part-1 s 0°: 11 mm po X 25,911).
-    if (p && p.type === 'long' && Array.isArray(p.contourLeadOut) && p.contourLeadOut.length > 0) {
-      const lo = p.contourLeadOut;
-      let cut = null;
-      for (let k = 0; k < lo.length && cut === null; k++) {
-        const g = lo[k];
-        const n = Math.max(2, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / T.DZ_CAP));
-        let prev = sampleX(g, 0);
-        for (let j = 0; j <= n; j++) {
-          const q = sampleX(g, j / n), t = topAt(q.z);
-          if (t !== null && t - (q.x - noseLiftL) > step + 0.1) {
-            const keep = lo.slice(0, k);
-            if (j > 0) {
-              const part = { ...g, x2: prev.x, z2: prev.z };
-              if (prev.a !== undefined) part.endAngle = prev.a;
-              keep.push(part);
-            }
-            cut = keep;
-            break;
-          }
-          prev = q;
-        }
-      }
-      if (cut !== null) {
-        if (cut.length > 0) p.contourLeadOut = cut; else delete p.contourLeadOut;
-        delete p.noRetract;
-      }
-    }
-    notePassInto(tab, p);
-  }
+  // VYNECHANÁ VRSTVA NESMÍ PŘEJÍT NA HLUBŠÍ (pravidlo 3) — skippedLayerClip.js.
+  clipUnderSkipped({ passes, passesAtStart, step, noseLiftL, T }, { onDrop: () => { skipCounters.plungeOff++; } });
 }
 
 /** Hlášení vynechaných vrstev do ⚠ panelu. */
