@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import { runCamProg } from './helpers/camHeadless.mjs';
 import { simStockArgs } from '../js/calculators/cam/sim/grooveSim.js';
 import { safeRetractWords } from '../js/calculators/cam/toolRadialFlip.js';
+import { buildStockLoopRaw } from '../js/calculators/cam/materialRemoval.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FX = (n) => join(ROOT, 'tests/fixtures/cam-bore', n);
@@ -54,5 +55,16 @@ describe('simulace vnitřního závitu zleva', () => {
     const { S, calcSim } = await runCamProg(load('thread-inner-m20-left.camprog'));
     const [sp] = simStockArgs(S, calcSim);
     expect(sp.stockMode).toBe('casting');
+  }, 120000);
+});
+
+describe('simulace: díra skrz celý polotovar (prstenec)', () => {
+  it('polotovar s dírou místo plného válce, kontrola bez kolizí', async () => {
+    const { S, calcSim } = await runCamProg(load('thread-inner-through.camprog'));
+    const [sp, segs] = simStockArgs(S, calcSim);
+    expect(sp.stockMode).toBe('casting');
+    const loop = buildStockLoopRaw(sp, segs);
+    expect(Math.min(...loop.map(q => q.x))).toBeGreaterThan(8);   // osy se nedotkne (žádná štěrbina)
+    expect(check('thread-inner-through.camprog')).toMatch(/CELKEM porušení: 0/);
   }, 120000);
 });

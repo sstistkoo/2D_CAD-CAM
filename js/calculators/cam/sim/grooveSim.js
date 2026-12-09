@@ -118,12 +118,15 @@ export function simStockArgs(S, calc, segs = calc && calc.stockPathSegments) {
     const big = rest.slice().sort((a, b) => Math.abs(polyArea([b])) - Math.abs(polyArea([a])))[0];
     if (!big || big.length < 3) return [S.params, segs];
     // Odlitek je otevřený profil, který buildStockLoopRaw uzavře k ose X=0:
-    // smyčku proto začít a skončit na hraně v ose (za dnem díry). Bez ní
-    // (díra skrz celý polotovar) se profil zapsat nedá — polotovar beze změny.
+    // smyčku proto začít a skončit na hraně v ose (za dnem díry). Díra skrz
+    // celý polotovar = prstenec, v rovině (Z, poloměr) obrys, který osy
+    // nedosáhne: zapíše se uzavřený (první bod = poslední) a buildStockLoopRaw
+    // k němu přidá jen štěrbinu nulové plochy k ose. Dřív se vrátil polotovar
+    // beze změny — simulace ukázala plný válec a kolize tyče (závit v díře
+    // skrz, kontrola pravidel 9. 12. 2026: 12 falešných kolizí).
     const n = big.length, onAxis = (q) => Math.abs(q.x) < 1e-4;
     const i = big.findIndex((q, k) => onAxis(q) && onAxis(big[(k + 1) % n]));
-    if (i < 0) return [S.params, segs];
-    const ring = [...big.slice(i + 1), ...big.slice(0, i + 1)];
+    const ring = i < 0 ? [...big, big[0]] : [...big.slice(i + 1), ...big.slice(0, i + 1)];
     const out = ring.slice(0, -1).map((q, k) => ({ type: 'line', p1: q, p2: ring[k + 1] }));
     return [{ ...S.params, stockMode: 'casting' }, out];
   } catch {

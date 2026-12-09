@@ -1135,6 +1135,10 @@
       "P2 kolize": 0,
       "P13 šikmý rychloposuv v díře": 0
     },
+    "thread-inner-through.camprog": {
+      "P2 kolize": 0,
+      "P13 šikmý rychloposuv v díře": 0
+    },
     "xmax-wall.camprog": {
       "P2 kolize": 0,
       "P3 tříska větší než ap": 0,

@@ -314,8 +314,12 @@ export function buildStockLoopRaw(prms, stockPathSegments) {
     }
   }
   if (pts.length < 2) return null;
-  // Uzavřít profil k ose soustružení (x = 0)
+  // Uzavřít profil k ose soustružení (x = 0). Profil, který se uzavírá sám
+  // (první bod = poslední) mimo osu, je prstenec — díra skrz celý polotovar
+  // (sim/grooveSim.js): štěrbina k ose by měla nulovou plochu, ale offset
+  // plánovacího obrysu ji nafoukl na pás přes ústí díry (falešné kolize).
   const first = pts[0], last = pts[pts.length - 1];
+  if (pts.length > 3 && Math.abs(first.x) > 1e-6 && Math.hypot(first.x - last.x, first.z - last.z) < 1e-6) return pts.slice(0, -1);
   if (Math.abs(last.x) > 1e-6) pts.push({ x: 0, z: last.z });
   if (Math.abs(first.x) > 1e-6) pts.push({ x: 0, z: first.z });
   return pts;
