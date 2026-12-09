@@ -260,6 +260,14 @@ export function genRule7Layers(D) {
       for (let it = 0; it < 25; it++) { const q = (u + v) / 2; if (realInside(q, y)) v = q; else u = q; }
       zr = v;
     }
+    // MATERIÁL ZA MEZEROU (9. 12. 2026, pravidlo 3): konec podle sloupce pod
+    // středem nosu platí pro TENTÝŽ úsek materiálu. Leží-li poslední skutečný
+    // úsek celý za ním (za vzduchovou mezerou — roh stěny kapsy, na který
+    // dosáhne jen bok nosu), vrstva dojede až na jeho konec. Jinak ho vzala
+    // až hlubší vrstva bokem nosu dvojitou třískou (kapsa odlitku, R5 zprava:
+    // 8 mm při ap 4). Mezeru přejede emise rychloposuvem.
+    const lastReal = real[real.length - 1];
+    if (lastReal.a < ze - 1e-6) ze = lastReal.b;
     return { zs: zr, ze: Math.max(ze, real[real.length - 1].b), realSpans: real.map((sp, k) => ({ a: k === 0 ? zr : sp.a, b: sp.b })) };
   };
 
