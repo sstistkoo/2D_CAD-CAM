@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1078';
+const CACHE_NAME = 'skica-v1079';
 const ASSETS = [
   './',
   './index.html',
@@ -137,6 +137,7 @@ const ASSETS = [
   './js/calculators/cam/ops/grooveInner.js',
   './js/calculators/cam/ops/grooveWide.js',
   './js/calculators/cam/ops/long/airPieces.js',
+  './js/calculators/cam/ops/long/airStart.js',
   './js/calculators/cam/ops/long/alreadyCut.js',
   './js/calculators/cam/ops/long/castingAirEntry.js',
   './js/calculators/cam/ops/long/cutRegistry.js',

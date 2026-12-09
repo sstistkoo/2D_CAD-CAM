@@ -11,6 +11,7 @@
 import { isFaceLeadOut, traceIfContinuous } from './segUtils.js';
 import { ENTRY_FIT_TOL, HOLDER_FIT_TOL, clipLeadOutToDepth, cutLeadOutAtDepth, segPeakX } from '../shared.js';
 import { entryApproachDz, plungeDisabled } from '../../camMath.js';
+import { trimAirStart } from './airStart.js';
 
 export function emitOpenInterval(D) {
   const {
@@ -747,6 +748,14 @@ export function emitOpenInterval(D) {
   // zanoření doleva. Nevejde-li se (víc než vrstva, stěna, držák na rampě),
   // vrstva se vynechá — menší úběr je v pořádku, kolize ne.
   if (!passObj.ramp && !passObj.contourLeadIn && !entryRampIsPlunge) {
+    // ZAČÁTEK VE VZDUCHU (9. 12. 2026, pravidlo 5): interval plánovací
+    // siluety může začínat daleko před materiálem téže hloubky (kapsa odlitku
+    // zleva: vrstva X26,529 od levé stěny kapsy Z~160, materiál až od Z196).
+    // Nájezd se pak hlídal u levé stěny, držák vynutil šikmou rampu vzduchem
+    // (`N370` 4,7 mm posuvem) a zbytek vzduchu přejela emise rychloposuvem.
+    // Kde se nos offsetové čáry polotovaru aspoň 3 mm nedotkne, vrstva začne
+    // až u prvního dotyku — jako vrstva pravidla 7 (rule7Layers.js `floorMat`).
+    trimAirStart(passObj, offsetStockTopXAtZ, noseLiftX || 0);
     const STRICT = 0.01;
     // Sjíždí se o NÁJEZD vpravo od začátku průchodu (Vůle Z + R, viz
     // rapidStopZ v gcodeEmit.js) a k materiálu se přijede posuvem — tam
