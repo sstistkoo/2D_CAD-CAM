@@ -66,6 +66,7 @@ const { chipThickness } = await imp('js/calculators/cam/ops/finishCap22.js');
 const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
 const { boreMirrorProg, hasBoreFloor } = await imp('scripts/lib/camRuleBore.mjs');
 const { makeAirMarker, AIR_MARK_LABEL } = await imp('scripts/lib/camRuleAirMarks.mjs');
+const { isInnerOp, innerOpCheck } = await imp('scripts/lib/camRuleInner.mjs');
 
 // ── Tolerance (jedna místo, ať je vidět, s čím se měří) ──────────────
 const TOL_AP = 0.05;        // mm nad ap, než je to porušení
@@ -308,6 +309,9 @@ async function check(file) {
   const bore = await boreMirrorProg(root, prog, phase || null);
   if (bore && 'fail' in bore) return { name: basename(file), boreFail: bore.fail };
   let r = await runCamProg(bore ? bore.prog : prog);
+  // ZÁPICH V DÍŘE / VNITŘNÍ ZÁVIT (pravidlo 13): skutečný svět, nástroj
+  // otočený radiálně — vlastní měření (scripts/lib/camRuleInner.mjs).
+  if (!bore && r.S && await isInnerOp(root, r.S.params)) return { name: basename(file), inner: await innerOpCheck(root, r) };
   // KARUSEL PO X (pravidlo 21): dráhy se počítají podélným algoritmem
   // v prohozených osách a všechna pravidla platí TAM („k ose" = dolů ke
   // stolu, svislý držák). Ve skutečných osách kontrola měřila nesmysly
@@ -1302,6 +1306,17 @@ function report(c) {
   if (c.boreFail) {
     log(`\n══ ${c.name}  (vyvrtávání se nevydá: ${c.boreFail})`);
     return { name: c.name, text: lines.join('\n'), cnt: {}, total: 0, shadow: 0, warned: 0, faceStair: 0, axisCorner: 0 };
+  }
+  if (c.inner) {
+    log(`\n══ ${c.name}  (${c.inner.label})`);
+    const cnt = {};
+    let sum = 0;
+    for (const row of c.inner.rows) {
+      cnt[row.label] = row.items.length; sum += row.items.length;
+      log(`  ${row.items.length === 0 ? '✓' : '✗'} ${row.label}: ${row.items.length}`);
+      if (row.items.length) log('      ' + fmtList(row.items, (t) => t));
+    }
+    return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: 0, warned: 0, faceStair: 0, axisCorner: 0 };
   }
   const where = c.boreLabel || `${c.P.roughingSide === 'left' ? 'zleva' : 'zprava'}${c.carouselXZ ? ', karusel po X — měřeno v prohozených osách, Z… v hlášení = poloměr' : ''}`;
   log(`\n══ ${c.name}  (${c.P.toolShape}, ap ${c.ap}, ${where})`);

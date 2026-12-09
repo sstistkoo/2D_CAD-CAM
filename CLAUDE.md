@@ -34,7 +34,7 @@ npm run test:coverage # POZOR: zpomalí CAM ~4×, šest testů spadne na vlastn�
 npx serve .           # lokální běh (ES moduly vyžadují server, ne file://)
 
 # CAM nástroje
-node scripts/cam_rules_check.mjs soubor.camprog [--generator=simple] [--all]  # porušení pravidel (vyvrtávání měří v zrcadle díry; dno díry = `soubor.camprog#dno`)
+node scripts/cam_rules_check.mjs soubor.camprog [--generator=simple] [--all]  # porušení pravidel (vyvrtávání měří v zrcadle díry; dno díry = `soubor.camprog#dno`; zápich v díře a vnitřní závit ve skutečném světě)
 node scripts/cam_fingerprint.mjs --save=pred.json    # otisk PŘED zásahem
 node scripts/cam_fingerprint.mjs --diff=pred.json    # PO zásahu → změněné díly (~35 s)
 node scripts/cam_sweep.mjs                           # úběr × kolize

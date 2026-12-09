@@ -10,7 +10,7 @@ import { computeThreadPassCuts, threadProfileDepth } from '../threadHelpers.js';
 import { buildControlTailLines } from '../controlDialect.js';
 import { buildStockLoopRaw, toolFootprint } from '../materialRemoval.js';
 import { holderWorldLoop } from '../collisionValidator.js';
-import { toolReachAlongZ } from '../toolRadialFlip.js';
+import { toolReachAlongZ, safeRetractWords } from '../toolRadialFlip.js';
 import { barOverhangNote } from './barOverhang.js';
 import { boreGeom, boreToolReach } from './bore.js';
 import { holeMinRadius } from './grooveInner.js';
@@ -150,7 +150,7 @@ export function emitThread(ctx) {
     addN(`G97 S${rpm}${note('', 'Konstantní otáčky pro závit')}`);
     // Vnitřní (pravidlo 13, 22. 10. 2026): do díry jen přes ústí — před ústí
     // i čelo polotovaru, k ose na odskok, teprve pak na Z startu; ven stejně.
-    let zOut = null;
+    let zOut = null, zFrontOut = null;
     if (!ext) {
       let stock = null;
       try { stock = buildStockLoopRaw(prms, calc && calc.stockPathSegments); } catch { stock = null; }
@@ -170,7 +170,7 @@ export function emitThread(ctx) {
       // + kam nástroj sahá za špičku do díry (tyč SNR přečnívá destičku).
       const back = prms.roughingSide === 'left';
       const ext2 = toolReachAlongZ([holderWorldLoop(prms, back), toolFootprint(prms)], dirZ);
-      zOut = zFront - dirZ * (clr + 1 + ext2);
+      zOut = zFront - dirZ * (clr + 1 + ext2); zFrontOut = zFront;
       simCounter += 1; addN(`G0 Z${zOut.toFixed(3)}${note('', 'Před ústí díry')}`, simCounter);
       simCounter += 1; addN(`G0 X${xd(rClear)}${note('', 'K ose')}`, simCounter);
       simCounter += 1; addN(`G0 Z${z0.toFixed(3)}${note('', 'Nájezd před závit (náběh)')}`, simCounter);
@@ -205,7 +205,7 @@ export function emitThread(ctx) {
       for (const k of chodOrder) onePass(H, springShift, `Jiskřící průchod ${s + 1}${chod(k)}`, k);
     }
     if (zOut !== null) { simCounter += 1; addN(`G0 Z${zOut.toFixed(3)}${note('', 'Ven z díry')}`, simCounter); }
-    addN(`G0 X${prms.safeX} Z${prms.safeZ}${note('', 'Bezpečná poloha')}`);
+    safeRetractWords(prms, zFrontOut, dirZ < 0 ? 1 : -1).forEach((w, i, a) => addN(`G0 ${w}${i === a.length - 1 ? note('', 'Bezpečná poloha') : ''}`));
     addN(`G96 S${prms.speed}${note('', 'Zpět konst. řezná rychlost')}`);
     buildControlTailLines(prms.controlSystem).forEach(line => addN(line));
   }

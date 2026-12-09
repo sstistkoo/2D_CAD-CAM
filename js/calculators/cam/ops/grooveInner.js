@@ -30,7 +30,7 @@ import { getInsert } from '../inserts/index.js';
 import { boreGeom, boreToolReach, boreFits } from './bore.js';
 import { boreChainFromState } from '../boreContour.js';
 import { buildStockLoopRaw, toolFootprint } from '../materialRemoval.js';
-import { toolReachAlongZ } from '../toolRadialFlip.js';
+import { toolReachAlongZ, safeRetractWords } from '../toolRadialFlip.js';
 import { barOverhangNote } from './barOverhang.js';
 import { stockHoleRadiusAt, stockFrontZ } from '../stockHole.js';
 import { chamferFinishPath } from './grooveChamfer.js';
@@ -181,7 +181,8 @@ export function grooveInnerGeom(prms, chain = null, stockLoop = null) {
   const zStock = stockLoop && stockLoop.length ? (g.s > 0 ? Math.max(...stockLoop.map(q => q.z)) : Math.min(...stockLoop.map(q => q.z))) : g.zF;
   // + kam nástroj sahá za špičku do díry (směr −s).
   const ext2 = toolReachAlongZ([holderWorldLoop(prms, prms.roughingSide === 'left'), toolFootprint(prms)], -g.s);
-  const zOut = g.zF + g.s * (Math.max(0, g.s * (zStock - g.zF)) + clr + 1 + ext2);
+  const zFront = g.zF + g.s * Math.max(0, g.s * (zStock - g.zF));   // čelo polotovaru u ústí
+  const zOut = zFront + g.s * (clr + 1 + ext2);
   // Sražení hran (doplnění 23. 10. 2026): povrch = stěna díry, hloubka ven.
   // Každá hrana od své stěny (vedle zápichu může být schod); nájezd o Vůli X.
   const sCh = Math.max(0, num(prms.grooveChamfer));
@@ -198,7 +199,7 @@ export function grooveInnerGeom(prms, chain = null, stockLoop = null) {
       ...chB.pts.slice(4).map(q => ({ z: zOfU(q.u), x: rB + q.d }))];
   }
   return { ...out, ok: true, rHole, rWall, reach, zNear, rcStart, rcIn, rcBotFinal, rcBotRough,
-    plunges: plunges.map(zOfU), zFinA: zOfU(fa > 0 ? allowZ : 0), zFinB: zOfU(fa > 0 ? W - allowZ - w : 0), zOut, depth, chamfer: sCh, chamferPath };
+    plunges: plunges.map(zOfU), zFinA: zOfU(fa > 0 ? allowZ : 0), zFinB: zOfU(fa > 0 ? W - allowZ - w : 0), zOut, depth, chamfer: sCh, chamferPath, zFront };
 }
 
 /**
@@ -272,7 +273,7 @@ export function emitGrooveInner(ctx) {
     }
     // Ven z díry v ose, teprve pak bezpečná poloha.
     N(`G0 Z${zs(g.zOut)}${note('', 'Ven z díry')}`);
-    addN(`G0 X${prms.safeX} Z${prms.safeZ}${note('', 'Bezpečná poloha')}`);
+    safeRetractWords(prms, 'zFront' in g ? g.zFront : null, g.s).forEach((w, i, a) => addN(`G0 ${w}${i === a.length - 1 ? note('', 'Bezpečná poloha') : ''}`));
     buildControlTailLines(prms.controlSystem).forEach(line => addN(line));
   }
   return lines;

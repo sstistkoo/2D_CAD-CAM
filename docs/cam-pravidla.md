@@ -853,7 +853,10 @@ uvede a čísla N… jsou ze zrcadlového programu. Díly s dírou jsou v
 `tests/fixtures/cam-bore/` (8. 12. 2026: 9 dílů v baseline, mimo zbytku na
 dně pod hranicí hrubování bez porušení). Čelní dobrání dna (předvrtání se
 špičkou) je samostatná položka `soubor.camprog#dno` měřená ve svém zrcadle
-(bore-cyl-tip#dno: 0 porušení).
+(bore-cyl-tip#dno: 0 porušení). Zápich v díře a vnitřní závit se měří ve
+skutečném světě s nástrojem otočeným radiálně (`scripts/lib/camRuleInner.mjs`):
+kolize, šikmý rychloposuv v díře, u zápichu krok ≤ 0,8 × šířka destičky
+(pravidlo 17), úběr mimo zápich a nedobraný zápich (9. 12. 2026: 5 dílů, 0).
 
 Značky v hlášení (porušení zůstávají v počtech, jen se u nich uvede důvod):
 zbytek na dně pod hranicí hrubování, v zóně ohlášené varováním, schod

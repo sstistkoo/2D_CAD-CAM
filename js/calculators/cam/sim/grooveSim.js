@@ -34,7 +34,12 @@ function threadHoleLoop(p) {
   const reach = toolReachAlongZ([holderWorldLoop(p, p.roughingSide === 'left'), toolFootprint(p)], dir);
   const zIn = zE + dir * (Math.max(0, num(p.threadRunOut)) + reach + 2);
   const g = boreGeom(p, null);
-  const zDeep = g.s === -dir && (g.L0 > 0 || g.L > 0) ? g.zF - g.s * Math.max(g.L0 || 0, g.L || 0) : zIn;
+  // Hloubka vyvrtávání / předvrtání jen u díry s ústím na straně ústí závitu
+  // (před startem závitu). Závit zleva od Z −60 s výchozím ústím vyvrtávání
+  // Z0 dostal díru skrz celý díl, ta se jako profil zapsat nedá a simulace
+  // ukázala plný válec s kolizemi tyče (kontrola pravidel 9. 12. 2026).
+  const sameMouth = -dir * (g.zF - zS) >= -1e-6;
+  const zDeep = g.s === -dir && sameMouth && (g.L0 > 0 || g.L > 0) ? g.zF - g.s * Math.max(g.L0 || 0, g.L || 0) : zIn;
   const zEnd = dir < 0 ? Math.min(zIn, zDeep) : Math.max(zIn, zDeep);
   const zOut = zS - dir * 50;
   return [{ x: -1, z: zOut }, { x: r, z: zOut }, { x: r, z: zEnd }, { x: -1, z: zEnd }];

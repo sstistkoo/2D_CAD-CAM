@@ -365,6 +365,27 @@
       "P4 vrstva končí uprostřed materiálu": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
+    "groove-inner-3.camprog": {
+      "P2 kolize": 0,
+      "P13 šikmý rychloposuv v díře": 0,
+      "P17 krok zápichů nad 0,8 × šířka destičky": 0,
+      "P17 úběr mimo zápich": 0,
+      "P17 zápich nedobraný": 0
+    },
+    "groove-inner-8.camprog": {
+      "P2 kolize": 0,
+      "P13 šikmý rychloposuv v díře": 0,
+      "P17 krok zápichů nad 0,8 × šířka destičky": 0,
+      "P17 úběr mimo zápich": 0,
+      "P17 zápich nedobraný": 0
+    },
+    "groove-inner-left.camprog": {
+      "P2 kolize": 0,
+      "P13 šikmý rychloposuv v díře": 0,
+      "P17 krok zápichů nad 0,8 × šířka destičky": 0,
+      "P17 úběr mimo zápich": 0,
+      "P17 zápich nedobraný": 0
+    },
     "holder-casting-slanted-face.camprog": {
       "P2 kolize": 0,
       "P3 tříska větší než ap": 0,
@@ -1105,6 +1126,14 @@
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
+    },
+    "thread-inner-m20-left.camprog": {
+      "P2 kolize": 0,
+      "P13 šikmý rychloposuv v díře": 0
+    },
+    "thread-inner-m20.camprog": {
+      "P2 kolize": 0,
+      "P13 šikmý rychloposuv v díře": 0
     },
     "xmax-wall.camprog": {
       "P2 kolize": 0,

@@ -38,3 +38,20 @@ export function toolReachAlongZ(loops, dirZ) {
   for (const l of loops) for (const p of l || []) m = Math.max(m, dirZ < 0 ? -p.z : p.z);
   return m;
 }
+
+/**
+ * Odjezd z polohy před ústím díry do bezpečné polohy — pravidlo 13:
+ * „nikdy šikmo z/do bezpečné polohy přes stěnu díry". Leží-li bezpečné Z
+ * za čelem polotovaru na straně materiálu (díra otevřená doleva, Bp Z5
+ * vpravo), vedl jeden šikmý G0 celým dílem (zápich zleva
+ * `X16.3 Z−102.6 → X150 Z5`, 156 mm², kontrola pravidel 9. 12. 2026) —
+ * napřed radiálně na bezpečné X, pak v Z. Bezpečné Z před čelem → beze změny.
+ * @param {any} prms
+ * @param {number|null} zFront Z čela polotovaru u ústí (null = neznámé → beze změny)
+ * @param {number} s +1 díra otevřená k +Z (zprava), −1 k −Z (zleva)
+ * @returns {string[]} slova G0 (poslední = cíl bezpečné polohy)
+ */
+export function safeRetractWords(prms, zFront, s) {
+  const back = Number.isFinite(zFront) && s * (parseFloat(prms.safeZ) - zFront) < 0;
+  return back ? [`X${prms.safeX}`, `Z${prms.safeZ}`] : [`X${prms.safeX} Z${prms.safeZ}`];
+}
