@@ -67,6 +67,8 @@ const { checkHumpContinuity } = await imp('scripts/lib/camRuleHump.mjs');
 const { boreMirrorProg, hasBoreFloor } = await imp('scripts/lib/camRuleBore.mjs');
 const { makeAirMarker, AIR_MARK_LABEL } = await imp('scripts/lib/camRuleAirMarks.mjs');
 const { isInnerOp, innerOpCheck } = await imp('scripts/lib/camRuleInner.mjs');
+const { partCount, partProg, floorInXRange } = await imp('scripts/lib/camRuleParts.mjs');
+const rangeX = await imp('js/calculators/cam/rangeX.js');
 
 // ── Tolerance (jedna místo, ať je vidět, s čím se měří) ──────────────
 const TOL_AP = 0.05;        // mm nad ap, než je to porušení
@@ -151,7 +153,8 @@ function faceSideOnly(a, b, before, after, dir, off) {
 
 const args = process.argv.slice(2);
 // cam-bore: vyvrtávání (měří se v zrcadle díry, scripts/lib/camRuleBore.mjs).
-const FIXTURE_DIRS = ['tests/fixtures/cam', 'tests/fixtures/cam-cases', 'tests/fixtures/cam-xrange', 'tests/fixtures/cam-bore'];
+// cam-parts: projekty rozdělené na úseky — měří se každý úsek (`#usekN`, scripts/lib/camRuleParts.mjs).
+const FIXTURE_DIRS = ['tests/fixtures/cam', 'tests/fixtures/cam-cases', 'tests/fixtures/cam-xrange', 'tests/fixtures/cam-bore', 'tests/fixtures/cam-parts'];
 const BASELINE = join(root, 'scripts', 'cam-rules-baseline.json');
 const saveBaseline = args.includes('--save-baseline');
 const checkBaseline = args.includes('--check-baseline');
@@ -160,9 +163,10 @@ const files = args.filter(a => !a.startsWith('--'));
 if (args.includes('--fixtures')) {
   for (const d of FIXTURE_DIRS) {
     for (const f of readdirSync(join(root, d)).filter(n => n.endsWith('.camprog')).sort()) {
+      const pj = JSON.parse(readFileSync(join(root, d, f), 'utf8'));
+      if (d.endsWith('cam-parts')) { for (let n = 1; n <= partCount(pj); n++) files.push(join(root, d, f) + '#usek' + n); continue; }
       files.push(join(root, d, f));
       // Vyvrtávání s čelním dobráním dna: fáze dna jako vlastní položka (camRuleBore.mjs).
-      const pj = JSON.parse(readFileSync(join(root, d, f), 'utf8'));
       if (pj.params && pj.params.boreActive && await hasBoreFloor(root, pj)) files.push(join(root, d, f) + '#dno');
     }
   }
@@ -298,15 +302,21 @@ function toolReach(P, paths, allow, z0, dz, n, czLim = [-Infinity, Infinity], T 
 
 async function check(file) {
   // `soubor.camprog#dno` = fáze čelního dobrání dna díry (camRuleBore.mjs).
+  // `soubor.camprog#usekN` = N-tý úsek projektu (camRuleParts.mjs).
   const [path, phase] = file.split('#');
-  const prog = JSON.parse(readFileSync(path, 'utf8'));
+  let prog = JSON.parse(readFileSync(path, 'utf8'));
+  const partN = /^usek(\d+)$/.exec(phase || '');
+  if (partN) {
+    prog = partProg(prog, +partN[1]);
+    if (!prog) throw new Error(`${basename(file)}: úsek ${partN[1]} v projektu není`);
+  }
   // Parametry JAKO APLIKACE při načtení: klíče, které vlastní kód (bezpečná
   // poloha X500 Z500, …), se ze souboru neberou (camDefaults.js). Se starým
   // Bp X150 Z5 ze souboru kontrola hlásila přejezd do polohy, kterou
   // aplikace nikdy nejede (karusel: `G1 Z5` dolů ke stolu, 11. 11. 2026).
   if (prog.params) prog.params = stripCodeOwnedParams(prog.params);
   // VYVRTÁVÁNÍ (pravidlo 13): měří se zrcadlový svět díry (scripts/lib/camRuleBore.mjs).
-  const bore = await boreMirrorProg(root, prog, phase || null);
+  const bore = await boreMirrorProg(root, prog, partN ? null : (phase || null));
   if (bore && 'fail' in bore) return { name: basename(file), boreFail: bore.fail };
   let r = await runCamProg(bore ? bore.prog : prog);
   // ZÁPICH V DÍŘE / VNITŘNÍ ZÁVIT (pravidlo 13): skutečný svět, nástroj
@@ -1226,6 +1236,19 @@ async function check(file) {
   for (const f of floors) {
     if (f.maxPL <= TOL_FLOOR) continue;
     const len = Math.max(f.z1 - f.z0, 0.25);
+    // ZBYTEK MIMO 📐 ROZSAH X (pravidlo 12, úseky „do Ø…"): volba uživatele.
+    // Zbytek, který jen zčásti leží nad X min, se zúží na tu část (úsek 3
+    // odlitku 9. 12.: pás Z 39…107 pod mezí + převis Z ~106 nad ní).
+    const inX = !face && !carouselXZ ? floorInXRange(rangeX, prog.xLimits, f,
+      (z) => ({ top: topAt(TL(rm.model.loops), z), pt: topXOnLoop(allowLoop, z) ?? 0 }), TOL_FLOOR) : null;
+    if (inX === 'outside') { f.xRange = true; continue; }
+    if (inX && (inX.z0 > f.z0 || inX.z1 < f.z1)) {
+      f.z0 = inX.z0; f.z1 = inX.z1; f.max = Math.min(f.max, inX.max); f.xNarrow = true;
+      f.un = (f.un || []).filter(z => z >= inX.z0 - 1e-9 && z <= inX.z1 + 1e-9);
+      // Dosah po hranici hrubování (`un` = vzorky, které nevysvětlí) platí
+      // i pro zúženou část: nezbyl-li v ní žádný, je celá ve stínu.
+      if (!f.un.length) { f.maxPL = TOL_FLOOR; continue; }
+    }
     if (!face) {
       // Páruje se jen část, kterou hranice hrubování nevysvětlí (`un`) —
       // klín pod rampou + pás u stěny, který hlásí držák (part-15 Z145–195).
@@ -1329,7 +1352,7 @@ function report(c) {
   row('P2 kolize', c.coll, (q) => `${q.kind} ${q.area.toFixed(1)} mm² @X${q.x.toFixed(2)} Z${q.z.toFixed(2)}`);
   row('P3 tříska větší než ap', F.chip, (q) => `${c.N(q.i)}: ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   row('P3 tenká vrstva uprostřed', F.thin, (q) => `${c.N(q.i)}: jen ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
-  row('P3 zbytek na dně (chybí poslední vrstva)', c.floors, (q) => `Z ${q.z0.toFixed(1)}…${q.z1.toFixed(1)}: až ${q.max.toFixed(2)} mm nad přídavkem${q.maxPL <= TOL_FLOOR ? '  [pod hranicí hrubování]' : q.warn ? `  [varování: ${q.warn}]` : q.faceStair ? '  [schod čelní stěny — vypnuto „bez schodků i u čelního“]' : q.axisCorner ? '  [roh čela u osy — dokončení / čelní operace]' : ''}`);
+  row('P3 zbytek na dně (chybí poslední vrstva)', c.floors, (q) => `Z ${q.z0.toFixed(1)}…${q.z1.toFixed(1)}: až ${q.max.toFixed(2)} mm nad ${q.xNarrow ? 'přídavkem i X min' : 'přídavkem'}${q.maxPL <= TOL_FLOOR ? '  [pod hranicí hrubování]' : q.xRange ? '  [mimo 📐 rozsah X — volba uživatele / další úsek]' : q.warn ? `  [varování: ${q.warn}]` : q.faceStair ? '  [schod čelní stěny — vypnuto „bez schodků i u čelního“]' : q.axisCorner ? '  [roh čela u osy — dokončení / čelní operace]' : ''}`);
   row('P5 posuv vzduchem', F.air, (q) => `${c.N(q.i)}: ${q.v.toFixed(1)} mm${q.lead ? ' (úvod)' : ''}${q.mark ? `  [${AIR_MARK_LABEL[q.mark]}]` : ''}   | ${c.txt(q.i)}`);
   row('P6 zanoření strměji než dovoleno', F.plunge, (q) => `${c.N(q.i)}: ${q.v.toFixed(0)}° (smí ${q.lim.toFixed(0)}°)${q.depth !== null && q.depth !== undefined ? `, nájezd dokončení do ${q.depth.toFixed(2)} mm` : ''}${showAll && Number.isFinite(q.cut) ? ` [úběr ${q.cut.toFixed(2)} mm², pod nosem ${q.under.toFixed(2)} mm]` : ''}   | ${c.txt(q.i)}`);
   row('P7 přes hrb dřív, než je pravá strana hotová', c.order.found.hump, (q) => `${c.N(q.i)}: za hrbem Z${q.zTop.toFixed(1)}, vpravo ještě ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
@@ -1339,6 +1362,7 @@ function report(c) {
   row('P22 dokončení bere víc než 2× přídavek', F.fin22, (q) => `${c.N(q.i)}: ⌀ ${q.v.toFixed(2)} mm (smí ${q.lim.toFixed(2)})   | ${c.txt(q.i)}`);
   const sum = c.coll.length + F.chip.length + F.thin.length + c.floors.length + F.air.length + F.plunge.length + F.endMid.length + c.order.found.hump.length + c.order.found.order.length + F.humpBreak.length + F.fin22.length;
   return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: c.floors.filter(q => q.maxPL <= TOL_FLOOR).length,
+    xRange: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.xRange).length,
     warned: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.warn).length,
     faceStair: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && q.faceStair).length,
     axisCorner: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && !q.faceStair && q.axisCorner).length,
@@ -1371,8 +1395,8 @@ const runWorker = (f) => new Promise((resolve) => {
 
 let total = 0;
 const counts = {};   // díl → pravidlo → počet (baseline)
-let shadowTotal = 0, warnedTotal = 0, faceStairTotal = 0, axisCornerTotal = 0, airMarkedTotal = 0;
-const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; axisCornerTotal += r.axisCorner || 0; airMarkedTotal += r.airMarked || 0; };
+let shadowTotal = 0, xRangeTotal = 0, warnedTotal = 0, faceStairTotal = 0, axisCornerTotal = 0, airMarkedTotal = 0;
+const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; xRangeTotal += r.xRange || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; axisCornerTotal += r.axisCorner || 0; airMarkedTotal += r.airMarked || 0; };
 if (isWorker) {
   process.stdout.write(MARK + JSON.stringify(report(await check(files[0]))));
   process.exit(0);
@@ -1402,6 +1426,7 @@ if (isWorker) {
 }
 log(`\nCELKEM porušení: ${total}`);
 log(`  z toho zbytek na dně pod hranicí hrubování (čára zanoření, pravidlo 1): ${shadowTotal}`);
+log(`  z toho zbytek na dně mimo 📐 rozsah X (úsek „do Ø…“, pravidlo 12): ${xRangeTotal}`);
 log(`  z toho zbytek na dně v zóně, kterou generátor ohlásil (varování se zónou): ${warnedTotal}`);
 log(`  z toho schod na čelní stěně při vypnutém „bez schodků i u čelního“ (volba uživatele): ${faceStairTotal}`);
 log(`  z toho roh čela u osy (dokončení do X0 / čelní operace): ${axisCornerTotal}`);

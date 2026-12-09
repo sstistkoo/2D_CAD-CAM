@@ -858,12 +858,20 @@ skutečném světě s nástrojem otočeným radiálně (`scripts/lib/camRuleInne
 kolize, šikmý rychloposuv v díře, u zápichu krok ≤ 0,8 × šířka destičky
 (pravidlo 17), úběr mimo zápich a nedobraný zápich (9. 12. 2026: 5 dílů, 0).
 
+Projekt rozdělený na úseky (`opParts`) se měří po úsecích: položka
+`soubor.camprog#usekN` vezme parametry, meze Z/X a polotovar N-tého úseku
+(`scripts/lib/camRuleParts.mjs`). Projekty v `tests/fixtures/cam-parts/`
+se v `--fixtures` rozloží na všechny úseky (9. 12. 2026: skutečný odlitek
+uživatele, 5 úseků, jen označené zbytky).
+
 Značky v hlášení (porušení zůstávají v počtech, jen se u nich uvede důvod):
-zbytek na dně pod hranicí hrubování, v zóně ohlášené varováním, schod
+zbytek na dně pod hranicí hrubování, mimo zapnutý 📐 rozsah X (pod X min
+úseku „do Ø…“, který dobírá další úsek; nad X max podle pravidla 12 —
+zbytek jen zčásti nad X min se zúží na tu část), v zóně ohlášené varováním, schod
 čelní stěny při vypnutém „bez schodků i u čelního“, roh čela u osy a
 vysvětlený posuv vzduchem (`scripts/lib/camRuleAirMarks.mjs`: dokončení,
 jehož materiál vzal předchozí pohyb; úvod po rychloposuvu v mezích úvodního
 vzduchu s řezem hned za ním; dojezd sloučený s odskokem, který ubere
-hřebínek ≥ 0,02 mm²). 8. 12. 2026: všech 211 porušení na 86 dílech je
+hřebínek ≥ 0,02 mm²). 9. 12. 2026: všech 216 porušení na 97 položkách je
 označených.
 
