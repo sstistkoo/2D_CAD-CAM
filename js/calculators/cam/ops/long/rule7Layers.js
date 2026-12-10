@@ -699,11 +699,18 @@ export function genRule7Layers(D) {
   // skončil v půlce (díl uživatele 30. 9. 2026 (10): `N3300 G1 X42.020
   // Z206.901`, mělčí vrstva X 43,045). Stěna, která k `up` nevystoupá (nízký
   // hrb), zůstane oříznutá oknem — přes hrb vrstva na schodu nejede.
+  const WIN_SNAP = 0.5;
   const floorWindowRuns = (y, wA, wB, zA, zB, up) => {
     const out = [];
+    // Okno plošiny a hranice běhů se počítají zvlášť — konec okna může ležet
+    // o pár setin před skutečným koncem dna. Stěna hned za ním do vrstvy patří
+    // (jinak dojezd chybí: odlitek zleva, dno X7,58 pod kuželem, vrstva
+    // X12,799 skončila na Z100,204 a přechod R10 zůstal 1,4 mm nad přídavkem).
+    const nearW = (a, b) => Math.abs(a - b) <= WIN_SNAP;
     for (const r of runsAt(y, zA, zB)) {
-      if (!(r.z0 > wB + 1e-9 && r.z1 < wA - 1e-9)) continue;
-      const clipped = { ...r, z0: Math.min(r.z0, wA), z1: Math.max(r.z1, wB) };
+      const inWin = r.z0 > wB + 1e-9 && r.z1 < wA - 1e-9;
+      if (!inWin && !(r.above && (nearW(r.z0, wB) || nearW(r.z1, wA)))) continue;
+      const clipped = { ...r, z0: nearW(r.z0, wA) ? r.z0 : Math.min(r.z0, wA), z1: nearW(r.z1, wB) ? r.z1 : Math.max(r.z1, wB) };
       if (!r.above) { out.push(clipped); continue; }
       let reaches = false;
       for (let z = r.z0; z >= r.z1 - 1e-9 && !reaches; z -= H) if (O(z) >= up - 1e-6) reaches = true;
