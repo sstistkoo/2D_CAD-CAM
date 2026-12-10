@@ -36,7 +36,7 @@ import { emitPocketInterval } from './long/pocketPass.js';
 import { depthCutClampZ, makeChainRegistry } from './long/cutRegistry.js';
 import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
-import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js';
+import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js'; import { boundaryClearZ } from './long/boundaryAnchor.js';
 import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning } from './long/skipZones.js';
 
 export function genLongPasses(ctx) {
@@ -1420,7 +1420,7 @@ export function genLongPasses(ctx) {
           holderFitArea, holderFitAreaAlong, holderTrimLeadOut, offsetStockTopXAtZ,
           pendingRampCompletions, plungeHolderFitsAt, pocketDoneRanges,
           rampedOutCorners, residEntryArea, skipCounters, stockEntryRamp, stockTopTab,
-          straightRunEndZ, traceOffsetPath, blockedAt, rampSt, noseLiftX: noseLiftL, anchorLiftX: anchorLiftL,
+          straightRunEndZ, traceOffsetPath, blockedAt, rampSt, noseLiftX: noseLiftL, anchorLiftX: anchorLiftL, stockLoopFullL, rangeZHi: rangeClipZ && rangeClipZ.zHi,
           leadOutPastRampWall: ins.leadOutPastRampWall,
         });
         entryRampAnchor = rampSt.anchor; entryRampClosed = rampSt.closed;
@@ -1474,12 +1474,12 @@ export function genLongPasses(ctx) {
       // neposouvá — hranici zvolil uživatel a ta má platit.
       const anchorZ = (_region.zHiValleyTop !== undefined && Math.abs(entryZ - _region.zHi) < 1e-6)
         ? holderEntryReachZ(currentX, entryZ, _region.zHiValleyTop, effZMin)
-        : entryZ;
+        : boundaryClearZ(entryZ, { prms, stockLoop: stockLoopFullL, zHi: rangeClipZ && rangeClipZ.zHi, surfAt: offsetStockTopXAtZ, lift: anchorLiftL });
       // Kotva je v souřadnicích DRÁHY (střed nosu) — táž oprava a týž důvod
       // jako u dvojčete v `openPass.js` (17. 9. 2026). `stockSurfX` je taky
       // povrch (válcová obdoba offsetové čáry), takže se `noseLiftL` přičítá
       // oběma větvím.
-      const surfX0 = stockLoopL ? offsetStockTopXAtZ(anchorZ) : stockSurfX;
+      const surfX0 = anchorZ === null ? null : stockLoopL ? offsetStockTopXAtZ(anchorZ) : stockSurfX;
       const surfX = surfX0 === null ? null : surfX0 + anchorLiftL;
       // Rampa z povrchu nesmí vzít víc než jednu vrstvu (pravidlo 3) — part-17
       // (upichovák, ap 3): X 17,7 → 9,9 naráz a držák v materiálu.

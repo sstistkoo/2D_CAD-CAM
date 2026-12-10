@@ -316,6 +316,12 @@ která projde, platí:**
   silueta): rampa, která by začínala v materiálu za hranicí, neexistuje
   (10. 12. 2026, převis odlitku zleva: kolmý sjezd `G1 X15.266`).
   `cam/ops/long/entryRamp.js`, `tests/cam-left-ramp-beyond-range.test.js`.
+- První kotva řetězu ramp u hranice se posune dovnitř rozsahu, kde je
+  obrys destičky celý mimo materiál za hranicí — svislý sjezd na kotvu
+  jinak škrtl bokem destičky o polotovar stoupající za hranicí (10. 12. 2026,
+  odlitek zleva na boku oblouku R24,5: `G1 X22.690`). Nejvýš o 15 mm, jinak
+  se kotva nezaloží. `cam/ops/long/boundaryAnchor.js`,
+  `tests/cam-left-boundary-anchor-slope.test.js`.
 
 ## Pravidlo 12 — Strop X max ✅ schváleno
 

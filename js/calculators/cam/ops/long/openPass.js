@@ -12,6 +12,7 @@ import { isFaceLeadOut, startLeadOutAtDepth, traceIfContinuous } from './segUtil
 import { ENTRY_FIT_TOL, HOLDER_FIT_TOL, clipLeadOutToDepth, cutLeadOutAtDepth, segPeakX } from '../shared.js';
 import { entryApproachDz, plungeDisabled } from '../../camMath.js';
 import { trimAirStart } from './airStart.js';
+import { boundaryClearZ } from './boundaryAnchor.js';
 
 export function emitOpenInterval(D) {
   const {
@@ -23,7 +24,7 @@ export function emitOpenInterval(D) {
     pendingRampCompletions, plungeHolderFitsAt, pocketDoneRanges,
     rampedOutCorners, residEntryArea, skipCounters, stockEntryRamp, stockTopTab,
     straightRunEndZ, traceOffsetPath, rampSt, noseLiftX, anchorLiftX = noseLiftX,
-    blockedAt = null, leadOutPastRampWall = false,
+    blockedAt = null, leadOutPastRampWall = false, stockLoopFullL = null, rangeZHi = null,
   } = D;
   // Částečný krok řetězu (viz použití u zakázaného kolmého vjezdu níž).
   function partialChainStep() {
@@ -299,7 +300,8 @@ export function emitOpenInterval(D) {
       // (holderEntryReachZ výš; strop = vzdálenější ústí údolí).
       const anchorZ = (_region.zHiValleyTop !== undefined && Math.abs(entryZ - _region.zHi) < 1e-6)
         ? holderEntryReachZ(currentX, entryZ, _region.zHiValleyTop, iv.zEnd)
-        : entryZ;
+        // Pravidlo 11: destička nesmí škrtnout materiál za hranicí (boundaryAnchor.js).
+        : boundaryClearZ(entryZ, { prms, stockLoop: stockLoopFullL, zHi: rangeZHi, surfAt: offsetStockTopXAtZ, lift: anchorLiftX || 0 });
       // ── KOTVA JE V SOUŘADNICÍCH DRÁHY, NE POVRCHU (17. 9. 2026) ───────
       // `offsetStockTopXAtZ` vrací POVRCH offsetové čáry, `currentX` je
       // poloha DRÁHY (střed nosu) — u kulaté destičky se liší o `noseLiftX`
@@ -313,7 +315,7 @@ export function emitOpenInterval(D) {
       // (`if (!rampOk) return` níž) — pod nimi zůstal stát celý průměr
       // Ø33,5. Práh se lámal přesně tam, kde povrch (17,743) míjel hloubku,
       // tedy o `noseLiftX` vedle. Viz docs/cam-pravidla-drah.md §3.1.
-      const surfX0 = offsetStockTopXAtZ(anchorZ);
+      const surfX0 = anchorZ === null ? null : offsetStockTopXAtZ(anchorZ);
       const surfX = surfX0 === null ? null : surfX0 + (anchorLiftX || 0);
       if (surfX !== null && surfX > currentX + 0.05) {
         rampSt.anchor = { x: surfX, z: anchorZ, first: true };
