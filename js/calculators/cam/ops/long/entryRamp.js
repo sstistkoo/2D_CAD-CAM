@@ -23,6 +23,7 @@ import { pointInLoop } from '../../../../geom/geomCore.js';
  * @param T                  výškové tabulky z `makeDepthTabs()`
  * @param holderFitsAt       test „vejde se držák?" z `makeHolderFit()`
  * @param stockLoopOffsetL   vůlí-posunutá silueta polotovaru (v rozsahu 📐)
+ * @param stockLoopOffsetFullL táž silueta BEZ ořezu rozsahem (materiál za hranicí úseku)
  * @param plungeDirL         směr přímky zanoření + krok skenu
  * @param effPlungeTanL      tangenta efektivního úhlu zanoření
  * @param rangeZLoL          dolní mez rozsahu obrábění 📐
@@ -35,7 +36,7 @@ import { pointInLoop } from '../../../../geom/geomCore.js';
  * @param step               Hloubka (ap) — rampa z kotvy nesmí vzít víc
  */
 export function makeEntryRamp({
-  T, holderFitsAt, stockLoopOffsetL, plungeDirL, effPlungeTanL, rangeZLoL,
+  T, holderFitsAt, stockLoopOffsetL, stockLoopOffsetFullL = stockLoopOffsetL, plungeDirL, effPlungeTanL, rangeZLoL,
   offsetXAt, blockedAt, noseLiftX = 0, noseR = 0, step = Infinity,
 }) {
   const { DZ_CAP, capTab, stockTopTab } = T;
@@ -228,6 +229,14 @@ export function makeEntryRamp({
       // Taková rampa neexistuje: null, ať volající zvolí jinou cestu.
       if (blockedAt(p.x, p.z)) return null;
       if (done(p)) {
+        // KONEC SMYČKY ≠ KONEC MATERIÁLU (10. 12. 2026). `stockLoopOffsetL` je
+        // ořezaná rozsahem 📐 — přímka zanoření z ní „vyjde“ na hranici úseku,
+        // i když polotovar za hranicí pokračuje. Kotva by ležela v materiálu
+        // a sjezd k ní by byl kolmý (odlitek uživatele, úsek zleva Z 95…118:
+        // `G1 X15.266` 90°, 0,6 mm do polotovaru za hranicí). Rampa, která by
+        // musela začít až za hranicí v materiálu, odporuje pravidlu 11 —
+        // neexistuje; volající zkusí rampu z povrchu, řetěz, nebo vrstvu nahlásí.
+        if (!atResidTop(p) && pointInLoop({ x: p.x - noseR, z: p.z }, stockLoopOffsetFullL) === 'inside') return null;
         let lo = tPrev, hi = t;
         for (let k = 0; k < 24; k++) {
           const m = (lo + hi) / 2;

@@ -548,7 +548,7 @@ export function genLongPasses(ctx) {
     holderFitsAt } = makeHolderFit({ T, prms, noseLiftX: noseLiftL });
   // Kotva vjezdu a rampa — viz ops/long/entryRamp.js.
   const { holderEntryCapZ, holderEntryReachZ, stockEntryRamp, findRampOutTarget,
-    findSteepCorner, rampClearOfContour } = makeEntryRamp({ T, holderFitsAt, stockLoopOffsetL, plungeDirL,
+    findSteepCorner, rampClearOfContour } = makeEntryRamp({ T, holderFitsAt, stockLoopOffsetL, stockLoopOffsetFullL, plungeDirL,
       effPlungeTanL, rangeZLoL, offsetXAt, blockedAt, noseLiftX: noseLiftL, noseR: ins.cornerR || 0, step });
 
   // Ořez sledování kontury obálkou držáku — viz ops/long/holderTrim.js.
