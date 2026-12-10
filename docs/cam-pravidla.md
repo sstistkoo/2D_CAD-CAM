@@ -89,6 +89,10 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   (`plungeZero.js`), od 9. 12. 2026 při každém úhlu jen pod zónou vynechané
   vrstvy (`ops/long/skippedLayerClip.js`; odlitek uživatele zleva přes
   kapsu: tříska 12 mm při ap 4, `lathe-left-pocket-under-skipped`).
+- Polička nad vrstvou, na kterou vrstva vyjede po stěně, se dobere dojezdem
+ „bez schodků“ — stopa offsetu začíná na hloubce vrstvy, ne u paty stěny
+ (10. 12. 2026, odlitek zleva pod kuželem: držák u paty zahodil celý dojezd;
+ `ops/long/segUtils.js` `startLeadOutAtDepth`, `lathe-left-shelf-under-cone`).
 - **Výjimka (uživatel 23. 11. 2026):** první vrstva pod tenčím polotovarem
   smí být tenčí. Vrstvy jedou v jedné mřížce úseku; kde polotovar leží níž,
   první vrstva pod ním vyjde tenčí (lathe-zigzag-left-10 `N240` 1 mm při

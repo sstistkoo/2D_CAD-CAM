@@ -8,7 +8,7 @@
 // `rampSt` nese stav kotvy rampy PŘES intervaly i hloubky (`anchor`,
 // `closed`) — je to objekt, protože tělo má `return;` uprostřed.
 
-import { isFaceLeadOut, traceIfContinuous } from './segUtils.js';
+import { isFaceLeadOut, startLeadOutAtDepth, traceIfContinuous } from './segUtils.js';
 import { ENTRY_FIT_TOL, HOLDER_FIT_TOL, clipLeadOutToDepth, cutLeadOutAtDepth, segPeakX } from '../shared.js';
 import { entryApproachDz, plungeDisabled } from '../../camMath.js';
 import { trimAirStart } from './airStart.js';
@@ -502,7 +502,7 @@ export function emitOpenInterval(D) {
             ? [{ type: 'line', x1: rampTarget.x, z1: rampTarget.z, x2: rampTarget.x, z2: straightContinueZ }]
             : [])
           .concat(tailTrace), true)
-      : holderTrimLeadOut(traceOffsetPath(iv.zEnd, zEndOut), true);
+      : holderTrimLeadOut(startLeadOutAtDepth(traceOffsetPath(iv.zEnd, zEndOut), currentX), true);
     // Zahoď úvodní úseky pod aktuální hloubkou: kvůli diskretizaci /
     // zaoblenému rohu může trasa hned na začátku klesnout pod
     // currentX (krátký "dip"). Průchod nesmí řezat pod svou hloubku —

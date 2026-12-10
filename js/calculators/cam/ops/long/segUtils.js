@@ -92,3 +92,24 @@ export const isFaceLeadOut = (segs) => {
   const a = segs[0], b = segs[segs.length - 1];
   return Math.abs(b.x2 - a.x1) > Math.abs(b.z2 - a.z1);
 };
+
+// ── DOJEZD ZAČÍNÁ NA HLOUBCE VRSTVY (10. 12. 2026, pravidlo 3) ──────────────
+// Vrstva, která skončí těsně před offsetem stěny, má stopu offsetu od PATY
+// stěny (dno kapsy pod vrstvou) svisle nahoru. Ořez držákem (`holderTrimLeadOut`)
+// ji pak měřil od paty — tam se držák nevejde — a zahodil celý dojezd,
+// i kus na poličce nad vrstvou. Pod hloubku vrstvy dojezd stejně nesmí
+// (úvodní „dip" se zahazuje), takže se stopa utne už předem: úvodní úseky pod
+// hloubkou pryč, úsečka přes hloubku začne v průsečíku. Odlitek uživatele,
+// úsek zleva Z 222…200: polička X30,16 pod kuželem zůstala 2,8 mm nad přídavkem.
+export const startLeadOutAtDepth = (segs, X) => {
+  let i = 0;
+  while (i < segs.length && segs[i].type === 'line' && Math.max(segs[i].x1, segs[i].x2) <= X + 0.02) i++;
+  if (i === 0 || i >= segs.length) return segs;
+  const out = segs.slice(i);
+  const s = out[0];
+  if (s.type === 'line' && s.x1 < X && s.x2 > X) {
+    const t = (X - s.x1) / (s.x2 - s.x1);
+    out[0] = { ...s, x1: X, z1: s.z1 + (s.z2 - s.z1) * t };
+  }
+  return out;
+};
