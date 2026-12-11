@@ -6,7 +6,7 @@ import { envelopePartingLeads } from './long/partingEnvelope.js';
 import { makeRegions } from './long/regions.js';
 import { orderByHumps, leadInTail } from './long/humpOrder.js';
 import { splitPocketsAtAir } from './long/airPieces.js';
-import { castingAirEntry } from './long/castingAirEntry.js';
+import { castingAirEntry, airEntryBeforeAnchor } from './long/castingAirEntry.js';
 import { splitPocketLeadOutsOverHumps } from './long/pocketHumpSplit.js';
 import { guardInsertFlankLong } from './long/insertFlankGuard.js';
 import { checkPlanInvariants } from './long/planCheck.js';
@@ -1221,7 +1221,7 @@ export function genLongPasses(ctx) {
               .map(v => (v.zEnd >= zCap ? { ...v, blocked: true } : { ...v, zEnd: zCap, blocked: false }))
               .map(v => ({ ...v, __preCap: true }));
             if (before.length === 0) capStripZone(holderDroppedZones, stockTopTab, DZ_CAP, zCap, entryZ, currentX); entryZ = zCap; intervals = reScan.intervals; firstOpen = reScan.firstOpen;
-            if (before.length > 0) intervals = intervals.concat(before);
+            if (before.length > 0) intervals = intervals.concat(before); else { const a = airEntryBeforeAnchor({ prms, zCap, zMax: effZMax, currentX, noseLift: noseLiftL, surfAt: offsetStockTopXAtZ, holderFits: holderFitsAt, scanAt: (z) => scan(currentX, z, effZMin, true) }); if (a) { entryZ = a.z; intervals = a.intervals; firstOpen = true; noRampNeeded = true; } }   // vzduch těsně před kotvou → vjezd ze vzduchu (pravidlo 10/2, castingAirEntry.js)
           }
         }
         // ── KOTVA SE NAŠLA, ALE ŘEZAT SE NA NÍ NEDÁ (17. 9. 2026) ──────────

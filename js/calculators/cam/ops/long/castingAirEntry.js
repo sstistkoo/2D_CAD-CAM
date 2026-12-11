@@ -38,3 +38,30 @@ export function castingAirEntry({ prms, entryZ, effZMax, rangeCapped, regionCapp
   if (surf > currentX - (noseLift || 0) + 0.05) return false;
   return typeof holderFits === 'function' ? !!holderFits(entryZ, currentX) : false;
 }
+
+/**
+ * Vjezd posunutý na kotvu rampy (`holderEntryCapZ`), těsně před kterou je
+ * vzduch: vrstva vjede ze vzduchu vodorovně — pravidlo 10, bod 2 má přednost
+ * před rampou (bod 3). Hledá od kotvy směrem ke kraji okna (+Z v soustavě
+ * dráhy, nejvýš `reach` mm) nejbližší Z, kde je povrch zřetelně pod břitem
+ * a vejde se držák; vrstva odtud musí jít řezat (otevřený interval).
+ *
+ * Odlitek uživatele 11. 12. 2026 (úsek zleva Z 118…74, PCBNR, ap 4): vrstva
+ * X18,905 vjela rampou z kotvy Z101, kde nad ní stálo 0,2 mm, a o 0,5 mm
+ * vedle byl vzduch. Pod rampou zůstal klín a vrstva X14,905 brala 4,23 mm.
+ * @returns {{ z: number, intervals: Array }|null}
+ */
+export function airEntryBeforeAnchor({ prms, zCap, zMax, currentX, noseLift, surfAt, holderFits, scanAt, dz = 0.1, reach = 2 }) {
+  if (!prms || prms.stockMode !== 'casting') return null;
+  if (typeof surfAt !== 'function' || typeof holderFits !== 'function' || typeof scanAt !== 'function') return null;
+  const zTop = Math.min(zMax, zCap + reach);
+  for (let z = zCap + dz; z <= zTop + 1e-9; z += dz) {
+    const s = surfAt(z);
+    // Vzduch = povrch zřetelně POD břitem (o 0,05 mm), ne „zhruba na úrovni vrstvy“.
+    if (s !== null && Number.isFinite(s) && s > currentX - (noseLift || 0) - 0.05) continue;
+    if (!holderFits(z, currentX)) return null;
+    const sc = scanAt(z);
+    return sc && sc.firstOpen && sc.intervals.length > 0 ? { z, intervals: sc.intervals } : null;
+  }
+  return null;
+}

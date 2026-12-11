@@ -1,5 +1,5 @@
 {
-  "total": 230,
+  "total": 229,
   "parts": {
     "bore-cad-finish.camprog": {
       "P2 kolize": 0,
@@ -505,7 +505,7 @@
     },
     "lathe-left-deferred-chain-close.camprog": {
       "P2 kolize": 0,
-      "P3 tříska větší než ap": 1,
+      "P3 tříska větší než ap": 0,
       "P3 tenká vrstva uprostřed": 0,
       "P3 zbytek na dně (chybí poslední vrstva)": 2,
       "P5 posuv vzduchem": 0,
