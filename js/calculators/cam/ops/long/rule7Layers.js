@@ -473,7 +473,13 @@ export function genRule7Layers(D) {
       // svislá stěna: až 63 mm). S `wallPlunge` se po strmé stěně sjede (nos po
       // offsetu stěny, kolmo), se všemi kontrolami vjezdu (dojezd, kontura, držák).
       const liSteep = !!f.leadIn && steepLi(f.leadIn);
-      if (f.leadIn && (!liSteep || wallPlunge) && dropClear(f.leadIn[0].x1, f.leadIn[0].z1) && !outsideTouch(f.leadIn)) {
+      // PROUŽEK U STĚNY (11. 12. 2026, odlitek úsek 6, R3): rampa mělčí vrstvy skončila na
+      // téže hloubce těsně za začátkem nájezdu po stěně (kandidáti po 0,5 mm) — mezi ní a
+      // offsetem stěny zůstal proužek užší než sloupec modelu a svislý sjezd na začátek
+      // nájezdu ho škrtne (0,11 mm², pravidlo 6). Pak se naváže rampou na konec té rampy.
+      const liSliver = !!f.leadIn && !!chain && !!chain.ramp && Math.abs(chain.x - f.leadIn[0].x1) < 0.05
+        && chain.z < f.leadIn[0].z1 - 0.01 && f.leadIn[0].z1 - chain.z < 0.5;
+      if (f.leadIn && !liSliver && (!liSteep || wallPlunge) && dropClear(f.leadIn[0].x1, f.leadIn[0].z1) && !outsideTouch(f.leadIn)) {
         const c = { x: d, zStart: f.zStart, zEnd: f.zEnd, leadIn: f.leadIn, wallPlunge: liSteep };
         if (fits(c)) entry = c;
       }
