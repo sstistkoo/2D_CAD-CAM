@@ -395,13 +395,13 @@ export function genLongPasses(ctx) {
   const stockLoopFullL = buildStockLoopRaw(prms, stockPathSegments);
   // Ořez smyčky Z-pásem rozsahu (Clipper). Víc komponent = polotovar je
   // v pásu přerušený; bere se ta s největším rozpětím X (hlavní kus).
-  const clipLoopToRange = (loop) => {
-    if (!loop || !rangeClipZ) return loop;
+  const clipLoopToRange = (loop, rz = rangeClipZ) => {
+    if (!loop || !rz) return loop;
     let xTop = -Infinity;
     for (const p of loop) if (p.x > xTop) xTop = p.x;
     const band = [
-      { x: -10, z: rangeClipZ.zLo }, { x: xTop + 10, z: rangeClipZ.zLo },
-      { x: xTop + 10, z: rangeClipZ.zHi }, { x: -10, z: rangeClipZ.zHi },
+      { x: -10, z: rz.zLo }, { x: xTop + 10, z: rz.zLo },
+      { x: xTop + 10, z: rz.zHi }, { x: -10, z: rz.zHi },
     ];
     let parts = [];
     try { parts = polyIntersect([loop], [band]); } catch { return loop; }
@@ -790,11 +790,11 @@ export function genLongPasses(ctx) {
       p.leadInTrimmed = true;
     }
   };
-  // ── PRAVIDLO 7 JEDNÍM POSTUPEM (klíč plátku `rule7Layers`) ──────────────
-  // Vrstvy úseku staví ops/long/rule7Layers.js rovnou ve správném pořadí
-  // a tvaru; stará hloubková smyčka ani dodatečné úpravy pořadí se pro ten
-  // plátek nepouštějí. `prms.rule7Layers === false` = starý postup (srovnání).
+  // ── PRAVIDLO 7 JEDNÍM POSTUPEM (klíč plátku `rule7Layers`, ops/long/rule7Layers.js; `prms.rule7Layers === false` = starý postup)
   if (ins.rule7Layers && prms.rule7Layers !== false) {
+    // Polotovar až k NEPOSUNUTÉMU konci rozsahu: střed nosu končí na zLoCut, bok nosu sahá dál (klín u stěny, 11. 12. 2026).
+    const r7Ext = !!(machiningRangeIn && rangeClipZ && machiningRangeIn.zLo < rangeClipZ.zLo - 1e-6);
+    const r7Loop = r7Ext ? offsetLoopOf(clipLoopToRange(stockLoopFullL, { zLo: machiningRangeIn.zLo, zHi: rangeClipZ.zHi })) : stockLoopOffsetL;
     let sZLo = Infinity, sZHi = -Infinity;
     // Konce CELÉHO polotovaru — hranice rozsahu uprostřed materiálu se nerozšiřuje.
     for (const p of stockLoopOffsetFullL || stockLoopOffsetL || []) { if (p.z < sZLo) sZLo = p.z; if (p.z > sZHi) sZHi = p.z; }
@@ -818,10 +818,10 @@ export function genLongPasses(ctx) {
         return { zHi, zLo, sectionLo };
       }).filter(r => r.zHi > r.zLo + 0.1),
       depthsFor: (zLo, zHi) => {
-        const top = loopTopXIn(stockLoopOffsetL, zLo, zHi);
+        const top = loopTopXIn(r7Loop, r7Ext && Math.abs(zLo - rangeClipZ.zLo) < 1e-6 ? machiningRangeIn.zLo : zLo, zHi);
         return top === null ? [] : buildDepths(top, top);
       },
-      stockLoop: stockLoopOffsetL, stockLoopFull: stockLoopOffsetFullL, noseR: noseLiftL, plungeTan: effPlungeTanL, holderClamp: holderClampZEnd, wallPlunge: wallPlungeOn(prms),
+      stockLoop: r7Loop, stockLoopFull: stockLoopOffsetFullL, noseR: noseLiftL, plungeTan: effPlungeTanL, holderClamp: holderClampZEnd, wallPlunge: wallPlungeOn(prms),
       // Držák do polotovaru ani o kousek (pravidlo uživatele 25. 9. 2026) — přísně 0,05 mm².
       // Vjezd pravidla 7 se měří v POLOHÁCH po 2 mm, validátor plochu, kterou
       // držák za celý pohyb PŘEJEDE (tolerance 0,5 mm² na blok) — u stěny hrbu
