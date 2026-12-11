@@ -37,6 +37,7 @@ import { depthCutClampZ, makeChainRegistry } from './long/cutRegistry.js';
 import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
 import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js'; import { boundaryClearZ } from './long/boundaryAnchor.js';
+import { splitDeferred } from './long/deferSplit.js';
 import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning } from './long/skipZones.js';
 
 export function genLongPasses(ctx) {
@@ -2137,12 +2138,7 @@ export function genLongPasses(ctx) {
   // pořadí — zanoření patří hned za poslední vrstvu svého místa (reálný nález
   // na díle uživatele: zanoření se dělalo úplně nakonec programu).
   if (passes.length > regionMark) {
-    const head = [], tail = [];
-    for (let i = regionMark; i < passes.length; i++) {
-      const p = passes[i];
-      (p.__deferEntry ? tail : head).push(p);
-      delete p.__deferEntry;
-    }
+    const { head, tail } = splitDeferred(passes, regionMark);   // + navazující uzavírací krok (ops/long/deferSplit.js)
     // ── DRŽÁK U ODLOŽENÝCH VJEZDŮ ────────────────────────────────────────
     // Odložené zanoření se provede až ZA celým regionem, takže se musí
     // posuzovat proti tomu, co po regionu ZBUDE — ne proti stavu v okamžiku
