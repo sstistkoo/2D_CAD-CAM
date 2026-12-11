@@ -893,7 +893,7 @@ async function check(file) {
           || (holderStair && top !== null && top - q.edge <= ap + TOL_AP));
         if (top !== null && top > q.edge + 0.2 && (offX === null || offX < q.edge + lift - 0.2) && !stair && !partingPlungeOut && !pastRange(q)
           && !blockedAbove(q, TL(rm.model.loops)))
-          found.endMid.push({ i: q.i, v: top - q.edge });
+          found.endMid.push({ i: q.i, v: top - q.edge, e: q.e });
         layerEnds.push(q);
       }
       pendingEnd.length = 0;
@@ -1233,6 +1233,10 @@ async function check(file) {
       } else if (!Number.isFinite(z.xLo)) warnZones.push({ zLo: z.zLo - 2, zHi: z.zHi + 2, tag });
     }
   }
+  // KONEC VRSTVY ZKRÁCENÉ DRŽÁKEM (pravidlo 2, rozšířeno 11. 12. 2026 o přední
+  // část držáku): „dráha skončí dřív a zbytek se nahlásí“ — konec uvnitř zóny
+  // varování držáku je vědomý, ne chyba pravidla 4 (ops/long/frontHolderEnd.js).
+  if (!face) for (const q of found.endMid) if (Number.isFinite(q.e) && warnZones.some(w => w.tag === 'držák' && q.e >= w.zLo && q.e <= w.zHi)) q.warn = 'držák';
   for (const f of floors) {
     if (f.maxPL <= TOL_FLOOR) continue;
     const len = Math.max(f.z1 - f.z0, 0.25);
@@ -1358,7 +1362,7 @@ function report(c) {
   row('P7 přes hrb dřív, než je pravá strana hotová', c.order.found.hump, (q) => `${c.N(q.i)}: za hrbem Z${q.zTop.toFixed(1)}, vpravo ještě ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
   row('P7 vrstva přes hrb vcelku až na konec', F.humpBreak, (q) => `${c.N(q.i)}: vrstva X${q.x.toFixed(3)} se na hrbu Z${Math.min(q.h0, q.h1).toFixed(1)}…${Math.max(q.h0, q.h1).toFixed(1)} (vrchol X${q.top.toFixed(2)}) přerušila   | ${c.txt(q.i)}`);
   row('P8 pořadí úseků', c.order.found.order, (q) => `${c.N(q.i)}: úsek Z${q.A.zLo.toFixed(1)}…${q.A.zHi.toFixed(1)} jde pod vrch úseku Z${q.B.zLo.toFixed(1)}…${q.B.zHi.toFixed(1)} (${q.B.top.toFixed(1)}), ten ještě není hotový   | ${c.txt(q.i)}`);
-  row('P4 vrstva končí uprostřed materiálu', F.endMid, (q) => `${c.N(q.i)}: za koncem ${q.v.toFixed(2)} mm   | ${c.txt(q.i)}`);
+  row('P4 vrstva končí uprostřed materiálu', F.endMid, (q) => `${c.N(q.i)}: za koncem ${q.v.toFixed(2)} mm${q.warn ? `  [varování: ${q.warn}]` : ''}   | ${c.txt(q.i)}`);
   row('P22 dokončení bere víc než 2× přídavek', F.fin22, (q) => `${c.N(q.i)}: ⌀ ${q.v.toFixed(2)} mm (smí ${q.lim.toFixed(2)})   | ${c.txt(q.i)}`);
   const sum = c.coll.length + F.chip.length + F.thin.length + c.floors.length + F.air.length + F.plunge.length + F.endMid.length + c.order.found.hump.length + c.order.found.order.length + F.humpBreak.length + F.fin22.length;
   return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: c.floors.filter(q => q.maxPL <= TOL_FLOOR).length,
@@ -1366,7 +1370,7 @@ function report(c) {
     warned: c.floors.filter(q => q.maxPL > TOL_FLOOR && q.warn).length,
     faceStair: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && q.faceStair).length,
     axisCorner: c.floors.filter(q => q.maxPL > TOL_FLOOR && !q.warn && !q.faceStair && q.axisCorner).length,
-    airMarked: F.air.filter(q => q.mark).length };
+    airMarked: F.air.filter(q => q.mark).length, endWarned: F.endMid.filter(q => q.warn).length };
 }
 
 // ── PARALELNĚ (23. 11. 2026) ─────────────────────────────────────────
@@ -1395,8 +1399,8 @@ const runWorker = (f) => new Promise((resolve) => {
 
 let total = 0;
 const counts = {};   // díl → pravidlo → počet (baseline)
-let shadowTotal = 0, xRangeTotal = 0, warnedTotal = 0, faceStairTotal = 0, axisCornerTotal = 0, airMarkedTotal = 0;
-const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; xRangeTotal += r.xRange || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; axisCornerTotal += r.axisCorner || 0; airMarkedTotal += r.airMarked || 0; };
+let shadowTotal = 0, xRangeTotal = 0, warnedTotal = 0, faceStairTotal = 0, axisCornerTotal = 0, airMarkedTotal = 0, endWarnedTotal = 0;
+const take = (r) => { log(r.text); counts[r.name] = r.cnt; total += r.total; shadowTotal += r.shadow || 0; xRangeTotal += r.xRange || 0; warnedTotal += r.warned || 0; faceStairTotal += r.faceStair || 0; axisCornerTotal += r.axisCorner || 0; airMarkedTotal += r.airMarked || 0; endWarnedTotal += r.endWarned || 0; };
 if (isWorker) {
   process.stdout.write(MARK + JSON.stringify(report(await check(files[0]))));
   process.exit(0);
@@ -1431,6 +1435,7 @@ log(`  z toho zbytek na dně v zóně, kterou generátor ohlásil (varování se
 log(`  z toho schod na čelní stěně při vypnutém „bez schodků i u čelního“ (volba uživatele): ${faceStairTotal}`);
 log(`  z toho roh čela u osy (dokončení do X0 / čelní operace): ${axisCornerTotal}`);
 log(`  z toho posuv vzduchem vysvětlený (dokončení po předchozím pohybu / úvod v mezích / dojezd s odskokem): ${airMarkedTotal}`);
+log(`  z toho konec vrstvy v zóně varování držáku (pravidlo 2): ${endWarnedTotal}`);
 log('(Čísla N… jsou z programu, který TEĎ vygeneruje aktuální kód — ne z G-kódu uloženého v souboru.)');
 
 if (saveBaseline) {

@@ -19,7 +19,7 @@ import { pointInLoop, polyIntersect, polyOffset } from '../../../geom/geomCore.j
 import { HOLDER_CLAMP_MARGIN, insertReachZ } from '../toolEnvelope.js';
 import { makeAlreadyCut } from './long/alreadyCut.js';
 import { makeLeadInChain } from './long/leadInChain.js';
-import { genRule7Layers } from './long/rule7Layers.js';
+import { genRule7Layers } from './long/rule7Layers.js'; import { clampFrontHolderEnds } from './long/frontHolderEnd.js';
 import { HOLDER_ENTRY_STOCK_GAP, HOLDER_FIT_TOL, ENTRY_SHIFT_MAX, ENTRY_FIT_TOL, SKIM_MIN_LAYER, clipLeadOutToDepth } from './shared.js';
 import { depthKey, subdivideLineSegs, mergeCollinearSegs, traceIfContinuous, isFaceLeadOut, segAt, subSeg } from './long/segUtils.js';
 import { makeDepthTabs } from './long/depthTabs.js';
@@ -842,7 +842,7 @@ export function genLongPasses(ctx) {
     });
     // 0° = bez zanořování i pro vrstvy pravidla 7: zbude jen vjezd ze vzduchu vodorovně (pravidlo 10, bod 2).
     if (plungeDisabled(prms)) { applyPlungeZero({ passes, passesAtStart, skipCounters, step, noseLiftL, offsetStockTopXAtZ, blockedAt, T }); plungeZeroWarning(skipCounters, foundErrors); }
-    return;
+    clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors }); return;   // přední část držáku (pravidlo 2)
   }
   for (const _region of _regions) {
   // ── VLASTNÍ ŽEBŘÍK HLOUBEK TOHOTO ÚSEKU (viz buildDepths výš) ──────────
@@ -3013,7 +3013,7 @@ export function genLongPasses(ctx) {
   // tady, nad konečným pořadím a tvarem průchodů (ops/long/rampOverCut.js).
   trimChainRampsOverCut(passes, {
     T, noseLiftX: noseLiftL, plungeTan: effPlungeTanL, stockTopAt: offsetStockTopXAtZ,
-  });
+  }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
 
   if (globalThis.__RESIDUAL_TRACKER_DUMP__) {
     const tracker = new ResidualTracker(prms, stockPathSegments, {

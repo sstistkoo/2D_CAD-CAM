@@ -66,6 +66,11 @@ z materiálu.**
 - V pásu od hrotu po okraj držáku na straně obrábění nesmí nic sahat výš
   než spodek držáku — ani díl, ani materiál, který v tu chvíli stojí.
 - Kontroluje se každá poloha: nájezd, řez, dojezd.
+- **Hlídá se celý držák, i část PŘED hrotem ve směru jízdy** (neutrální
+  držáky SRDCN, PDNNN: tělo ±12,5 mm kolem hrotu). Na konci vrstvy a na
+  dojezdu po kontuře nesmí přední část vjet do materiálu, který tam
+  v tu chvíli stojí (za hranicí rozsahu, stěna) — vrstva / dojezd skončí
+  dřív. *(Rozšířeno 11. 12. 2026, schválil uživatel.)*
 - Kde se držák nevejde, dráha začne/skončí dřív a zbytek se nahlásí.
 
 ## Pravidlo 3 — Hloubka záběru (ap) ✅ schváleno
