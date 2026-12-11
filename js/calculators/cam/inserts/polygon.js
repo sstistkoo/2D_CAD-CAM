@@ -112,7 +112,13 @@ export function polygonInsert(prms) {
     // vlastní měření na jeho fixtures.
     skipPocketsCuttingNothing: false,
     leadInRapidOverCut: false,
-    pocketLeadOutNoStep: false,
+    // pocketLeadOutNoStep — ZAPNUTO 11. 12. 2026 (pravidlo 3). Odlitek uživatele,
+    //   úsek 9 (drážka R 24,5, VNMG/DNMG/TNMG zleva): kapsová vrstva X 20,33
+    //   skončila u stoupající stěny drážky a odskočila, klín Z 37,8…48,3 až
+    //   3,5 mm nad přídavkem zůstal stát. Měřeno: otisk 32 dílů shodný,
+    //   baseline pravidel beze změny, průchod 11 nožů × úseky 6–10 mění jen
+    //   tyto tři úseky (každý 1 → 0 porušení).
+    pocketLeadOutNoStep: true,
     pocketRampAlongWall: false,
     // pocketLeadInFromPrev — další zákrok kapsy (zanoření v kapse) začne nájezd
     //   tam, kde skončil předchozí (prevRampEnd), ne znovu od rohu kapsy.

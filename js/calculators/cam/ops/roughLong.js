@@ -29,7 +29,7 @@ import { makeEntryRamp } from './long/entryRamp.js';
 import { trimChainRampsOverCut } from './long/rampOverCut.js';
 import { makeIntervalScan } from './long/intervalScan.js';
 import { makeRunScan } from './long/runScan.js';
-import { makeHolderTrim } from './long/holderTrim.js';
+import { makeHolderTrim } from './long/holderTrim.js'; import { dropLeadOutHead } from './long/leadOutHead.js';
 import { makePlungeLines } from './long/plungeLines.js';
 import { emitOpenInterval } from './long/openPass.js';
 import { emitPocketInterval } from './long/pocketPass.js';
@@ -38,7 +38,7 @@ import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
 import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js'; import { boundaryClearZ } from './long/boundaryAnchor.js';
 import { splitDeferred } from './long/deferSplit.js';
-import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning } from './long/skipZones.js';
+import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning, noteEntryShiftStrip } from './long/skipZones.js';
 
 export function genLongPasses(ctx) {
   // Pravidla PLÁTKU — viz cam/inserts/index.js.
@@ -675,7 +675,7 @@ export function genLongPasses(ctx) {
       planTopX: planTopX + noseLiftL, noseLiftX: noseLiftL,
       isParting, wInsL, rInsL, dzScan,
       blockedAt, refineEngageZ,
-      holderBlockedDepths });
+      holderBlockedDepths, onEntryShift: (x, zFrom, zTo) => noteEntryShiftStrip(holderDroppedZones, stockTopTab, DZ_CAP, zTo, zFrom, x) });
 
   // Z-rozsah dílu (kontury) — hranice úseků mimo něj nic nedělí (regions.js).
   // Přídavek Z je v tom proto, že offsetová čára končí o něj za konturou.
@@ -1653,7 +1653,7 @@ export function genLongPasses(ctx) {
         if (prms.noStepRoughing) {
           const lo = holderTrimLeadOut(
             traceOffsetPath(bestCiv.zEnd, findLeadOutEndZ(bestCiv.zEnd, entryRampAnchor.x, -Infinity, traceFloorL)), true);
-          while (lo.length > 0 && lo[0].x2 <= bestX + 0.02) lo.shift();
+          dropLeadOutHead(lo, bestX);
           // Průchod skončil o DRŽÁK, ne o konturu (okno z `scan`) → offset na
           // jeho konci leží POD hloubkou a dojezd by začínal pod ní. Emise jede
           // jen koncové body (viz výš), takže vyjede rovnou z konce průchodu;
@@ -1813,7 +1813,7 @@ export function genLongPasses(ctx) {
           // jako u běžného průchodu „bez schodků".
           const lo = holderTrimLeadOut(
             traceOffsetPath(bestIv.zEnd, findLeadOutEndZ(bestIv.zEnd, lastDepthWithPasses, -Infinity, traceFloorL)), true);
-          while (lo.length > 0 && lo[0].x2 <= bestX + 0.02) lo.shift();
+          dropLeadOutHead(lo, bestX);
           clipLeadOutToDepth(lo, lastDepthWithPasses);
           if (!prms.noStepRoughingFace && isFaceLeadOut(lo)) lo.length = 0;
           if (lo.length > 0) closePass.contourLeadOut = lo;
@@ -2093,7 +2093,7 @@ export function genLongPasses(ctx) {
         const lo = holderTrimLeadOut(traceIfContinuous(
           traceOffsetPath(stepEndZ, findLeadOutEndZ(stepEndZ, curX, -Infinity, traceFloorL)),
           stepX, stepEndZ), true);
-        while (lo.length > 0 && lo[0].x2 <= stepX + 0.02) lo.shift();
+        dropLeadOutHead(lo, stepX);
         clipLeadOutToDepth(lo, curX);
         if (lo.length > 0) stepPass.contourLeadOut = lo;
       }

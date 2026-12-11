@@ -17,12 +17,13 @@ import { depthKey } from './segUtils.js';
  * @param refineEngageZ       zpřesnění Z, kde dráha najíždí do materiálu
  * @param holderBlockedDepths ŽIVÁ množina hloubek, které obálka zastavila
  * @param counters            vrací se ven — `partingWallDropped` jde do poznámek
+ * @param onEntryShift        (X, zPůvodní, zNový) — obálka posunula vjezd, pás zůstane stát (skipZones.js)
  */
 export function makeIntervalScan({
   prms, offsetXAt, holderClampZEnd,
   stockLoopL, stockLoopOffsetL, planTopX, noseLiftX = 0,
   isParting, wInsL, rInsL,
-  dzScan, blockedAt, refineEngageZ, holderBlockedDepths,
+  dzScan, blockedAt, refineEngageZ, holderBlockedDepths, onEntryShift = null,
 }) {
   // ── Vjezd průchodu tam, kde SKUTEČNĚ začíná polotovar ─────────────────
   // Okno REGIONU (odlitek, viz níž) i rozsah obrábění 📐 můžou začínat ve
@@ -161,7 +162,7 @@ export function makeIntervalScan({
           const stepS = Math.max(dzScan, 0.5);
           for (let zS = iv.zStart - stepS; zS > iv.zEnd + dzScan; zS -= stepS) {
             const nz2 = clampAt(X, zS, iv.zEnd, mainScan);
-            if (nz2 !== null) { iv.zStart = zS; iv.entryShifted = true; nz = nz2; holderBlockedDepths.add(depthKey(X), iv); break; }
+            if (nz2 !== null) { if (onEntryShift) onEntryShift(X, iv.zStart, zS); iv.zStart = zS; iv.entryShifted = true; nz = nz2; holderBlockedDepths.add(depthKey(X), iv); break; }
           }
         }
         if (nz === null) {

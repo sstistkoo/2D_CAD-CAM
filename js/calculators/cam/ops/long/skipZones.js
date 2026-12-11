@@ -78,6 +78,30 @@ export function capStripZone(dropped, stockTopTab, dz, zCap, zFrom, x) {
   if (zA !== null && zB - zA >= 1) dropped.push({ zHi: zB, zLo: zA, x });
 }
 
+/**
+ * Vjezd otevřeného intervalu posunutý obálkou držáku (`applyHolderClamp`
+ * v intervalScan.js, `entryShifted`). Pás od původního vjezdu k novému
+ * zůstane stát — pravidlo 2 „zbytek se nahlásí“, pravidlo 11 „klín u hranice
+ * se nahlásí“. Dřív se zapsal jen zbylý interval a hloubka se obrobila, takže
+ * varování nevzniklo (odlitek uživatele, úsek 6 zleva, PDJNR: šest hloubek
+ * X 11,45…31,45 začínalo až v Z 149,5…165 místo na hranici Z 140, zbytek až
+ * 13 mm bez hlášení). Sken běží pro tutéž hloubku víckrát — zóna se zapíše
+ * jednou. Hlásí se přes `uncoveredHolderZones`, jen co nakonec nic nepokrylo.
+ * @param {Array<{zLo:number,zHi:number,x:number}>} dropped  holderDroppedZones
+ * @param {(z:number) => number|null} stockTopTab
+ * @param {number} dz
+ * @param {number} zTo    nový vjezd
+ * @param {number} zFrom  původní vjezd
+ * @param {number} x      hloubka vrstvy
+ */
+export function noteEntryShiftStrip(dropped, stockTopTab, dz, zTo, zFrom, x) {
+  const tmp = [];
+  capStripZone(tmp, stockTopTab, dz, zTo, zFrom, x);
+  for (const z of tmp) {
+    if (!dropped.some(d => Math.abs(d.x - z.x) < 1e-6 && Math.abs(d.zLo - z.zLo) < 1e-6 && Math.abs(d.zHi - z.zHi) < 1e-6)) dropped.push(z);
+  }
+}
+
 /** Zóna s uspořádaným rozsahem Z (na 0,001 mm). */
 export function zoneOf(z1, z2, x) {
   const r = (v) => Math.round(v * 1000) / 1000;
