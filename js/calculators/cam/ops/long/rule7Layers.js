@@ -55,7 +55,7 @@ export function genRule7Layers(D) {
   const { passes, step, offsetXAt, traceOffsetPath, regions, depthsFor, stockLoop: stockLoopIn, stockLoopFull, noseR, plungeTan,
     holderClamp, residEntryArea, newCutArea, cutStats, floorAt, entryTol = 0.5, clearX = 0, clearZ = 0, stockLoopRaw = null, foundErrors,
     wallPlunge = false } = D;   // wallPlunge: kolmý vjezd u strmé stěny (pravidlo 6, kulatá)
-  let holderSkips = 0, holderShifts = 0, idleSkips = 0;
+  let holderSkips = 0, holderShifts = 0, holderEnds = 0, idleSkips = 0;
   // Zóny k varování držáku (audit CAM 28. 11. 2026): vynechaná vrstva = celý
   // interval na hloubce, posunutý vjezd = pás od stěny k začátku vrstvy.
   // Zóna je v MATERIÁLU, ne v poloze středu nosu: na straně začátku se
@@ -638,8 +638,15 @@ export function genRule7Layers(D) {
       const o = out[i];
       if (holderClamp) {
         const nz = holderClamp(o.x, o.zStart, o.zEnd, {});
-        if (nz === null) { if (i > 0) delete passes[passes.length - 1].noRetract; break; }
-        if (nz > o.zEnd + 1e-6) { o.zEnd = nz; o.leadOut = null; o.cont = false; o.holderClamped = true; }
+        if (nz === null) {
+          if (i > 0) delete passes[passes.length - 1].noRetract;
+          holderSkips++; holderZone(o.zStart, o.zEnd, o.x); break;
+        }
+        if (nz > o.zEnd + 1e-6) {
+          // Zkrácený konec = zbytek u stěny (pravidlo 2: „zbytek se nahlásí“, 11. 12. 2026).
+          if (nz > o.zEnd + 0.5) { holderEnds++; holderZones.push(zoneOf(nz, o.zEnd - (noseR || 0), o.x)); }
+          o.zEnd = nz; o.leadOut = null; o.cont = false; o.holderClamped = true;
+        }
       }
       const pass = { type: 'long', x: o.x, zStart: o.zStart, zEnd: o.zEnd, rule7: true };
       if (o.wallEnd || o.cont) pass.blocked = true;
@@ -945,11 +952,14 @@ export function genRule7Layers(D) {
     } else if (Math.abs(e.x - s0.x) > 1e-6 || Math.abs(e.z - s0.z) > 1e-6) continue;
     a.noRetract = true;
   }
-  if (foundErrors && (holderSkips || holderShifts))
+  if (foundErrors && (holderSkips || holderShifts || holderEnds)) {
     // Bez vynechaných vrstev nic „z druhé strany“ obrábět netřeba — zůstává jen
-    // klín u stěny za posunutým vjezdem (dřív text tvrdil obojí i při 0).
+    // klín u stěny za posunutým vjezdem / zkráceným koncem (dřív text tvrdil obojí i při 0).
+    const what = [holderShifts && `${holderShifts} vrstev vjíždí dál od stěny rampou`,
+      holderEnds && `${holderEnds} vrstev končí dál od stěny`].filter(Boolean).join(', ');
     foundErrors.push({ type: 'warning', zones: holderZones, msg: holderSkips
-      ? `Držák (pravidlo 2): ${holderShifts ? `${holderShifts} vrstev vjíždí dál od stěny rampou, ` : ''}${holderSkips} vrstev vynecháno — u stěny by držák vjel do materiálu. Zbytek obrobte z druhé strany nebo jiným nástrojem.`
-      : `Držák (pravidlo 2): ${holderShifts} vrstev vjíždí dál od stěny rampou — přímo u stěny by držák vjel do materiálu. Klín u stěny zůstává pro dokončování.` });
+      ? `Držák (pravidlo 2): ${what ? what + ', ' : ''}${holderSkips} vrstev vynecháno — u stěny by držák vjel do materiálu. Zbytek obrobte z druhé strany nebo jiným nástrojem.`
+      : `Držák (pravidlo 2): ${what} — přímo u stěny by držák vjel do materiálu. Klín u stěny zůstává pro dokončování.` });
+  }
   if (foundErrors && !passes.length) foundErrors.push({ type: 'warning', msg: 'Pravidlo 7: v úseku nevznikla žádná vrstva (nic k obrobení?).' });
 }
