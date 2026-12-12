@@ -364,7 +364,12 @@ nedotkne — ani podjetím pod něj.**
   nosu), se utne přesně na stropu (`ops/long/leadOutHead.js`
   `capLeadOutsAtXMax`). Pás, který dojezd dřív vybíral za vrškem nad X max,
   se nahlásí zónou (kontrola: štítek „za X max").
-- Test: `tests/cam-xrange.test.js`, `tests/cam-casting-neutral-holder.test.js`.
+- Kontrola (`cam_rules_check`, „P12 řez nad X max“, `scripts/lib/camRuleXMax.mjs`):
+  porušení je každý pohyb posuvem se středem nosu nad stropem. Výjimkou je
+  odskok a přísun v X na strop. V úseku „po předchozím“ se nájezd, který
+  začne nad stropem a sjede pod něj, hlásí označený: materiál nad X max vzal
+  předchozí úsek, ale model počítá se surovým polotovarem.
+- Test: `tests/cam-xrange.test.js`, `tests/cam-casting-neutral-holder.test.js`, `tests/cam-rule-xmax.test.js`.
 
 ## Pravidlo 13 — Vnitřní obrábění (vyvrtávání) ✅ schváleno
 

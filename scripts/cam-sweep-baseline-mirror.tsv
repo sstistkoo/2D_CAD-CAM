@@ -42,17 +42,17 @@ z-u4-DN	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 z-u4-RD	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 z-u4-nR3	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 z-u4-nR5	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
-z-u5-CL	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
+z-u5-CL	5	5	0	0	P3 zbytek na dně (chybí poslední vrstva): 3; P12 řez nad X max: 2
 z-u5-DJ	4	4	0	0	P3 zbytek na dně (chybí poslední vrstva): 4
-z-u5-VJ	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
+z-u5-VJ	5	5	0	0	P3 zbytek na dně (chybí poslední vrstva): 3; P12 řez nad X max: 2
 z-u5-TG	4	4	0	0	P3 zbytek na dně (chybí poslední vrstva): 4
 z-u5-WL	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 z-u5-CB	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 z-u5-SB	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
-z-u5-DN	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
-z-u5-RD	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
-z-u5-nR3	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
-z-u5-nR5	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
+z-u5-DN	5	5	0	0	P3 zbytek na dně (chybí poslední vrstva): 3; P12 řez nad X max: 2
+z-u5-RD	6	6	0	0	P3 zbytek na dně (chybí poslední vrstva): 3; P12 řez nad X max: 3
+z-u5-nR3	5	5	0	0	P3 zbytek na dně (chybí poslední vrstva): 2; P12 řez nad X max: 3
+z-u5-nR5	5	5	0	0	P3 zbytek na dně (chybí poslední vrstva): 2; P12 řez nad X max: 3
 z-u6-CL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 z-u6-DJ	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 z-u6-VJ	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3

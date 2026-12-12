@@ -1,5 +1,5 @@
 {
-  "total": 262,
+  "total": 271,
   "parts": {
     "bore-cad-finish.camprog": {
       "P2 kolize": 0,
@@ -12,6 +12,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "bore-cad-left.camprog": {
@@ -25,6 +26,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "bore-cad.camprog": {
@@ -38,6 +40,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "bore-cyl-tip.camprog": {
@@ -51,6 +54,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "bore-cyl-tip.camprog#dno": {
@@ -64,6 +68,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "bore-cyl.camprog": {
@@ -77,6 +82,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "bore-finish-cad.camprog": {
@@ -90,6 +96,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-center-axis.camprog": {
@@ -103,6 +110,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-contour-ends-on-stock-end.camprog": {
@@ -116,6 +124,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-face-swap-xz.camprog": {
@@ -129,6 +138,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-pocket-buried-corner.camprog": {
@@ -142,6 +152,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-rim-side-touch.camprog": {
@@ -155,6 +166,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-sections3.camprog": {
@@ -168,6 +180,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-ap6.camprog": {
@@ -181,6 +194,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-center-ap10.camprog": {
@@ -194,6 +208,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-center-range.camprog": {
@@ -207,6 +222,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-center-u3-beyond.camprog": {
@@ -220,6 +236,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-center-wedge.camprog": {
@@ -233,6 +250,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-po-x.camprog": {
@@ -246,6 +264,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-valley.camprog": {
@@ -259,6 +278,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "carousel-zigzag-wall-steps.camprog": {
@@ -272,6 +292,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "copy-cored-carousel.camprog": {
@@ -285,6 +306,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "copy-cored-left.camprog": {
@@ -298,6 +320,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "copy-cored.camprog": {
@@ -311,6 +334,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "face-casting.camprog": {
@@ -324,6 +348,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "face-cylinder.camprog": {
@@ -337,6 +362,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "face-parting-retract-holder.camprog": {
@@ -350,6 +376,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "face-psknr-axis.camprog": {
@@ -363,6 +390,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "groove-inner-3.camprog": {
@@ -397,6 +425,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "holder-region-roughing.camprog": {
@@ -410,6 +439,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-casting-5-sections.camprog#usek1": {
@@ -423,6 +453,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-casting-5-sections.camprog#usek2": {
@@ -436,6 +467,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-casting-5-sections.camprog#usek3": {
@@ -449,6 +481,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-casting-5-sections.camprog#usek4": {
@@ -462,6 +495,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-casting-5-sections.camprog#usek5": {
@@ -475,6 +509,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-face-casting-axial.camprog": {
@@ -488,6 +523,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-boundary-anchor-slope.camprog": {
@@ -501,6 +537,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-casting-floor-corner.camprog": {
@@ -514,6 +551,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-casting-groove-pocket-leadout.camprog": {
@@ -527,6 +565,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-casting-holder-entry-shift.camprog": {
@@ -540,6 +579,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-casting-slope-tail-chain.camprog": {
@@ -553,6 +593,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-deferred-chain-close.camprog": {
@@ -566,6 +607,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-hump-first.camprog": {
@@ -579,6 +621,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-neutral-holder-front-dn.camprog": {
@@ -592,6 +635,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-neutral-holder-front-round.camprog": {
@@ -605,6 +649,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-pocket-under-skipped.camprog": {
@@ -618,6 +663,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-ramp-beyond-range.camprog": {
@@ -631,6 +677,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-ramp-chain-valley.camprog": {
@@ -644,6 +691,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-shelf-under-cone.camprog": {
@@ -657,6 +705,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-left-skipped-layer-dn.camprog": {
@@ -670,6 +719,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-anchor-holder.camprog": {
@@ -683,6 +733,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-cl-hump-pocket.camprog": {
@@ -696,6 +747,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 2,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-end-guide-round.camprog": {
@@ -709,6 +761,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 3,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-floor-leadout.camprog": {
@@ -722,6 +775,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-front-holder-chain.camprog": {
@@ -735,6 +789,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 2,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-groove-slope-wall.camprog": {
@@ -748,6 +803,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 2,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-range-start-wedge.camprog": {
@@ -761,6 +817,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-xmax-leadout.camprog": {
@@ -774,6 +831,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-casting-xmin-round-shadow.camprog": {
@@ -787,6 +845,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-right-neutral-holder-front-leadout.camprog": {
@@ -800,6 +859,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 1,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-round-narrow-wall-wedge.camprog": {
@@ -813,6 +873,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-round-neutral-wall-holder-end.camprog": {
@@ -826,6 +887,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-round-r3-wall-sliver.camprog": {
@@ -839,6 +901,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-round-r5-pocket-wall-gap.camprog": {
@@ -852,6 +915,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-round-r5-valley-fillet.camprog": {
@@ -865,6 +929,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-zigzag-left-10.camprog": {
@@ -878,6 +943,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-zigzag-left-valley.camprog": {
@@ -891,6 +957,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-zigzag-stock-valley.camprog": {
@@ -904,6 +971,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-zigzag-v-insert-size.camprog": {
@@ -917,6 +985,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "lathe-zigzag-wall-steps.camprog": {
@@ -930,6 +999,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "long-pclnr-valley.camprog": {
@@ -943,6 +1013,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-1.camprog": {
@@ -956,6 +1027,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-10-zapich-casting.camprog": {
@@ -969,6 +1041,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-11-zleva-casting.camprog": {
@@ -982,6 +1055,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-12-zleva-step.camprog": {
@@ -995,6 +1069,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-13-zleva-flange.camprog": {
@@ -1008,6 +1083,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-14-finish-holder.camprog": {
@@ -1021,6 +1097,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-15-finish-zprava.camprog": {
@@ -1034,6 +1111,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-16-face-holder.camprog": {
@@ -1047,6 +1125,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-17-long-parting.camprog": {
@@ -1060,6 +1139,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-18-face-big-radius.camprog": {
@@ -1073,6 +1153,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-18-parting-90-ramp.camprog": {
@@ -1086,6 +1167,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-19-face-tilted-insert.camprog": {
@@ -1099,6 +1181,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-2.camprog": {
@@ -1112,6 +1195,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-20-zleva-parting-taper.camprog": {
@@ -1125,6 +1209,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-21-zleva-insert-shadow.camprog": {
@@ -1138,6 +1223,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-22-round-r10.camprog": {
@@ -1151,6 +1237,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-23-face-neck-round-r10.camprog": {
@@ -1164,6 +1251,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-24-zleva-finish-ramp.camprog": {
@@ -1177,6 +1265,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-25-face-runout-reversed.camprog": {
@@ -1190,6 +1279,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-4.camprog": {
@@ -1203,6 +1293,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-6.camprog": {
@@ -1216,6 +1307,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-8.camprog": {
@@ -1229,6 +1321,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "part-9.camprog": {
@@ -1242,6 +1335,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "parting-face-holder-gaps.camprog": {
@@ -1255,6 +1349,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "parting-finish-envelope-edge.camprog": {
@@ -1268,6 +1363,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "pocket-wall-at-plunge-angle.camprog": {
@@ -1281,6 +1377,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "polygon-left-full-foreign-wall.camprog": {
@@ -1294,6 +1391,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "polygon-ramp-exit-nose.camprog": {
@@ -1307,6 +1405,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "polygon-section2-ramp-chain.camprog": {
@@ -1320,6 +1419,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "range-chain-insert-shadow.camprog": {
@@ -1333,6 +1433,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "range-chain-steep-face.camprog": {
@@ -1346,6 +1447,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "range-end-leadout.camprog": {
@@ -1359,6 +1461,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "range-parting-plunge.camprog": {
@@ -1372,6 +1475,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-chain-beyond-section.camprog": {
@@ -1385,6 +1489,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-face-small-fillet.camprog": {
@@ -1398,6 +1503,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-finish-steep-arc.camprog": {
@@ -1411,6 +1517,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-left-floor-chain.camprog": {
@@ -1424,6 +1531,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-left-full-steps.camprog": {
@@ -1437,6 +1545,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-left-section2.camprog": {
@@ -1450,6 +1559,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-left-valley-chain.camprog": {
@@ -1463,6 +1573,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-plunge-chain-end.camprog": {
@@ -1476,6 +1587,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-recess-left.camprog": {
@@ -1489,6 +1601,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-section2-parts.camprog": {
@@ -1502,6 +1615,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-section3-recess.camprog": {
@@ -1515,6 +1629,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-valley-holder.camprog": {
@@ -1528,6 +1643,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "round-r10-zleva-section2.camprog": {
@@ -1541,6 +1657,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     },
     "thread-inner-m20-left.camprog": {
@@ -1566,6 +1683,7 @@
       "P7 vrstva přes hrb vcelku až na konec": 0,
       "P8 pořadí úseků": 0,
       "P4 vrstva končí uprostřed materiálu": 0,
+      "P12 řez nad X max": 0,
       "P22 dokončení bere víc než 2× přídavek": 0
     }
   }

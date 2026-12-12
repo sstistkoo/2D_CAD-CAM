@@ -1621,7 +1621,7 @@ export function genLongPasses(ctx) {
         && Math.abs(q.x - bestX) < 0.02 && Number.isFinite(q.zStart) && Number.isFinite(q.zEnd)
         && Math.max(q.zStart, q.zEnd) >= Math.max(zS2c, bestCiv.zEnd) - 0.05 - dzScan
         && Math.min(q.zStart, q.zEnd) <= Math.min(zS2c, bestCiv.zEnd) + 0.05 + dzScan);
-      if (bestCiv && entryRampAnchor.x - bestX > 0.05 && !winCovered) {
+      if (bestCiv && entryRampAnchor.x - bestX > 0.05 && !winCovered && !(machiningRangeX && bestX > machiningRangeX.xHi + noseLiftL + 0.005)) {   // nad 📐 X max se nevydává (pravidlo 12)
         const zS2 = zS2c;
         const finalPass = { type: 'long', x: bestX, zStart: zS2, zEnd: bestCiv.zEnd, blocked: true };
         finalPass.ramp = { x0: entryRampAnchor.x, z0: entryRampAnchor.z };
