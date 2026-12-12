@@ -5,7 +5,7 @@
 // segmentů a úsek pod hloubkou by vedl pod vrstvu (part-10: jiná větev
 // kontury 6 mm pod hotovní konturou).
 //
-// DLOUHÉ DNO NA HLOUBCE ale zůstává (11. 12. 2026, odlitek uživatele, úsek
+// DNO NA HLOUBCE ale zůstává (11. 12. 2026, odlitek uživatele, úsek
 // 10, MVJNR zprava). Žebřík hloubek padl o 0,01 mm pod offset dna X 9,743,
 // vrstva se o dno zablokovala po 0,16 mm a celé dno (25 mm) se zahodilo jako
 // „kousek pod vrstvou". Emise pak spojila konec vrstvy se stěnou jedinou
@@ -19,14 +19,24 @@ const MIN_FLOOR = 0.05;
 
 /**
  * Zahodí úvodní úseky dojezdu, které nepřidají nic nad hloubkou `x`.
- * Úsečka dlouhá aspoň 1 mm, jejíž oba konce leží nad `x − 0,02`, zůstává.
+ * Úsek dna (úsečka aspoň 0,05 mm, oba konce nad `x − 0,02`) zůstává — ale jen
+ * když na hloubce leží CELÁ hlava, kterou by dřív zahodil prostý ořez. Klesá-li
+ * dojezd za dnem pod vrstvu (sražení dolů k nižšímu dnu), vrátí se dosavadní
+ * chování a zahodí se celá hlava: uzavírací kroky volají dojezd s `nextX`
+ * = −∞, takže by jinak sjel pod vrstvu do neobrobeného materiálu.
  * @param {Array<any>} lo dojezd (mění se na místě)
  * @param {number} x hloubka vrstvy
  * @returns {Array<any>} týž dojezd
  */
 export function dropLeadOutHead(lo, x) {
-  const floorAtDepth = (s) => s.type === 'line' && Math.min(s.x1, s.x2) >= x - TOL
+  let old = 0;
+  while (old < lo.length && lo[old].x2 <= x + TOL) old++;
+  const atDepth = (s) => Math.min(s.x1, s.x2) >= x - TOL;
+  const floorAtDepth = (s) => s.type === 'line' && atDepth(s)
     && Math.hypot(s.x2 - s.x1, s.z2 - s.z1) >= MIN_FLOOR;
-  while (lo.length > 0 && lo[0].x2 <= x + TOL && !floorAtDepth(lo[0])) lo.shift();
+  let k = 0;
+  while (k < old && !floorAtDepth(lo[k])) k++;
+  if (k === old || !lo.slice(k, old).every(atDepth)) k = old;
+  lo.splice(0, k);
   return lo;
 }

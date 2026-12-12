@@ -22,7 +22,8 @@
  * pokládá za neobrobenou, když je bez pokrytí většina její délky (vzorkuje se
  * v pětinách) — okrajové překryvy dojezdů nic nezachrání.
  * @param {Array<object>} passes
- * @param {Array<{zLo:number,zHi:number,x:number}>} dropped  holderDroppedZones
+ * @param {Array<{zLo:number,zHi:number,x:number,onlyIssued?:boolean}>} dropped  holderDroppedZones
+ *   (`onlyIssued` — jen když na hloubce `x` vznikl průchod, viz `noteEntryShiftStrip`)
  * @returns {{ cnt: number, worst: number, zones: Array<{zLo:number,zHi:number,x:number}> }}
  */
 export function uncoveredHolderZones(passes, dropped) {
@@ -38,9 +39,11 @@ export function uncoveredHolderZones(passes, dropped) {
   const uncovered = (z) => !spans.some(s => z >= s.lo - 0.2 && z <= s.hi + 0.2);
   let worst = 0, cnt = 0;
   const zones = [];
+  const issuedAt = (x) => passes.some(p => p && p.type === 'long' && Number.isFinite(p.x) && Math.abs(p.x - x) < 1e-3);
   for (const zn of dropped) {
     const len = Math.abs(zn.zHi - zn.zLo);
     if (len < 1) continue;
+    if (zn.onlyIssued && !issuedAt(zn.x)) continue;
     let miss = 0;
     for (let i = 1; i <= 5; i++) if (uncovered(zn.zLo + (zn.zHi - zn.zLo) * i / 6)) miss++;
     if (miss >= 3) {
@@ -86,7 +89,9 @@ export function capStripZone(dropped, stockTopTab, dz, zCap, zFrom, x) {
  * varování nevzniklo (odlitek uživatele, úsek 6 zleva, PDJNR: šest hloubek
  * X 11,45…31,45 začínalo až v Z 149,5…165 místo na hranici Z 140, zbytek až
  * 13 mm bez hlášení). Sken běží pro tutéž hloubku víckrát — zóna se zapíše
- * jednou. Hlásí se přes `uncoveredHolderZones`, jen co nakonec nic nepokrylo.
+ * jednou. Hlásí se přes `uncoveredHolderZones`, jen co nakonec nic nepokrylo,
+ * a jen na hloubce, kde nějaký průchod vznikl (`onlyIssued`): sken s `mainScan`
+ * volá i bisekce uzavíracího kroku řetězu pro mezihloubky, které se nevydají.
  * @param {Array<{zLo:number,zHi:number,x:number}>} dropped  holderDroppedZones
  * @param {(z:number) => number|null} stockTopTab
  * @param {number} dz
@@ -98,7 +103,7 @@ export function noteEntryShiftStrip(dropped, stockTopTab, dz, zTo, zFrom, x) {
   const tmp = [];
   capStripZone(tmp, stockTopTab, dz, zTo, zFrom, x);
   for (const z of tmp) {
-    if (!dropped.some(d => Math.abs(d.x - z.x) < 1e-6 && Math.abs(d.zLo - z.zLo) < 1e-6 && Math.abs(d.zHi - z.zHi) < 1e-6)) dropped.push(z);
+    if (!dropped.some(d => Math.abs(d.x - z.x) < 1e-6 && Math.abs(d.zLo - z.zLo) < 1e-6 && Math.abs(d.zHi - z.zHi) < 1e-6)) dropped.push({ ...z, onlyIssued: true });
   }
 }
 
