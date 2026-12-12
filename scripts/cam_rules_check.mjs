@@ -1255,6 +1255,7 @@ async function check(file) {
     if (!e || typeof e !== 'object' || !Array.isArray(e.zones)) continue;
     const tag = /držák/i.test(e.msg) ? 'držák' : /^Hlídání (destičky|upichováku)/.test(e.msg) ? 'destička'
       : /^Začátek 📐 rozsahu [XZ] \(pravidlo 11\)/.test(e.msg) ? 'hranice'
+      : /^📐 [XZ] max \(pravidlo 12\)/.test(e.msg) ? 'za X max'
       : /rampa|vjezd|zanoř/i.test(e.msg) ? 'bez vjezdu' : /📐 X min/.test(e.msg) ? 'mez X min' : 'vynecháno';
     for (const z of e.zones) {
       if (face) {

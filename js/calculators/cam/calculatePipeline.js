@@ -38,6 +38,7 @@ import { applyPreDrillPlan } from './ops/borePreDrill.js';
 import { unmirrorErrorZones } from './ops/long/skipZones.js';
 import { noteXMinNoseShadow } from './ops/long/xMinNoseShadow.js';
 import { noteBoundaryWedge } from './ops/long/boundaryWedge.js';
+import { capLeadOutsAtXMax } from './ops/long/leadOutHead.js';
 import { roughingKey, mirrorsWorldZ, enforceInsertStrategy } from './roughingKey.js';
 
 export { roughingKey, mirrorsWorldZ, enforceInsertStrategy };
@@ -722,6 +723,8 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
     noteXMinNoseShadow({ prms, offsetPath, stockPathSegments, machiningRangeX, machiningRange, foundErrors });
     // Pravidlo 11: klín u začátku rozsahu, kam destička bez dotyku polotovaru za hranicí nedosáhne.
     noteBoundaryWedge({ prms, offsetPath, stockPathSegments, machiningRange, machiningRangeX, foundErrors });
+    // Pravidlo 12: dojezd po obrysu nevyjede nad X max (strop dráhy = X max + zdvih nosu).
+    capLeadOutsAtXMax(passes, machiningRangeX, getInsert(prms).noseLiftX || 0, foundErrors);
     // Úseky dělí jen pravidlo 1 (ops/long/sectionFeet.js) a plánuje se jednou.
     // Do 24. 9. 2026 se tu díl s hrbem plánoval dvakrát (s dělením uprostřed
     // hrbu a bez něj) a `planQuality` vybírala — obojí zrušeno s dělením

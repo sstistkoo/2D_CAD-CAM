@@ -21,7 +21,12 @@
 //  - Úsek 3 (začátek rozsahu Z107,236 na strmém svahu): klín u hranice
 //    destička nedosáhne bez dotyku polotovaru za hranicí — nahlásí se
 //    (boundaryWedge.js, pravidlo 11).
+//  - Úsek 5 (X max 28,702): dojezd po obrysu vyjel po stěně na límec X31,566
+//    a jel po něm — nad X max. Utne se na stropu (leadOutHead.js
+//    `capLeadOutsAtXMax`, pravidlo 12); pás za límcem, který dojezd dřív
+//    vybíral (nůž DJ: Z−7,9…−3,7), se nahlásí zónou.
 import { describe, it, expect } from 'vitest';
+import { capLeadOutRise } from '../js/calculators/cam/ops/long/leadOutHead.js';
 import { spawnSync } from 'child_process';
 import { join } from 'path';
 
@@ -70,6 +75,33 @@ describe('odlitek, neutrální držák PDNNN: bez kolize držáku', () => {
     const spans = out.split('\n').map(l => /^ {6}Z ([-\d.]+)…([-\d.]+):/.exec(l)).filter(Boolean).map(m => [+m[1], +m[2]]);
     expect(spans.filter(([a, b]) => a < 50 && b > 20)).toEqual([]);
   }, 300000);
+
+  it('úsek 5, nůž DJ: dojezd se zastaví na X max, pás za límcem je nahlášený', () => {
+    const out = rules(FIX('lathe-right-casting-xmax-leadout'));
+    expect(out).toMatch(/P2 kolize: 0/);
+    expect(out).toMatch(/Z -7\.\d…-3\.\d: .*\[varování: za X max\]/);
+    expect(unmarked(out)).toEqual([]);
+  }, 300000);
+
+  it('capLeadOutRise: úsečka i oblouk se utnou přesně na stropu', () => {
+    const lo = [
+      { type: 'line', x1: 20, z1: 30, x2: 20, z2: 20 },
+      { type: 'line', x1: 20, z1: 20, x2: 30, z2: 10 },
+      { type: 'line', x1: 30, z1: 10, x2: 30, z2: 0 },
+    ];
+    const removed = [];
+    expect(capLeadOutRise(lo, 25, removed)).toBe(true);
+    expect(lo).toHaveLength(2);
+    expect(lo[1].x2).toBeCloseTo(25, 3);
+    expect(lo[1].z2).toBeCloseTo(15, 3);
+    expect(removed).toHaveLength(2);
+    // Oblouk se středem (0, 0), r = 10, od úhlu 0 (x 0, z 10) do π/2 (x 10, z 0).
+    const arc = [{ type: 'arc', cx: 0, cz: 0, r: 10, startAngle: 0, endAngle: Math.PI / 2, x1: 0, z1: 10, x2: 10, z2: 0 }];
+    expect(capLeadOutRise(arc, 5)).toBe(true);
+    expect(arc[0].x2).toBeCloseTo(5, 3);
+    expect(arc[0].endAngle).toBeCloseTo(Math.PI / 6, 3);
+    expect(capLeadOutRise([{ type: 'line', x1: 0, z1: 5, x2: 4, z2: 0 }], 5)).toBe(false);
+  });
 
   it('úsek 3: klín u začátku rozsahu se nahlásí (pravidlo 11)', () => {
     const out = rules(FIX('lathe-right-casting-range-start-wedge'));

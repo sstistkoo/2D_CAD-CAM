@@ -67,3 +67,96 @@ export function capLeadOutDescent(lo, xMin) {
   }
   return lo;
 }
+
+/** Bod úseku dojezdu v parametru t ∈ [0, 1] (oblouk po úhlu, úsečka lineárně). */
+function segAt(s, t) {
+  if (s.type === 'arc' && [s.cx, s.cz, s.r, s.startAngle, s.endAngle].every(Number.isFinite)) {
+    const a = s.startAngle + (s.endAngle - s.startAngle) * t;
+    return { x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r, a };
+  }
+  return { x: s.x1 + (s.x2 - s.x1) * t, z: s.z1 + (s.z2 - s.z1) * t };
+}
+
+/**
+ * DOJEZD NAD 📐 X MAX SE UTNE (pravidlo 12, uživatel 12. 12. 2026: „zastav
+ * ho na X max"). Dojezd po obrysu („bez schodků") vyjížděl po stěně až
+ * na vršek schodu, i když ten leží nad X max — odlitek uživatele, úsek 5
+ * (X max 28,702): dobrání kapsy a dojezd vrstvy X27,566 vyjely po stěně
+ * na límec X31,566 a jely po něm. Dojezd se utne v místě, kde poprvé
+ * přejde strop (úsečka i oblouk se rozdělí přesně na stropu).
+ * @param {Array} lo dojezd (mění se na místě)
+ * @param {number} xMax strop dráhy (X max + zdvih nosu)
+ * @param {Array} [removed] sem se přidají odříznuté úseky (celé, i ten rozdělený)
+ * @returns {boolean} utnuto?
+ */
+export function capLeadOutRise(lo, xMax, removed) {
+  if (!Array.isArray(lo) || !Number.isFinite(xMax)) return false;
+  for (let k = 0; k < lo.length; k++) {
+    const s = lo[k];
+    const N = s.type === 'arc' ? 32 : 1;
+    let prevT = 0, hit = null;
+    for (let i = 1; i <= N; i++) {
+      const t = i / N;
+      if (segAt(s, t).x > xMax + TOL) { hit = [prevT, t]; break; }
+      prevT = t;
+    }
+    if (!hit) continue;
+    if (Array.isArray(removed)) removed.push(...lo.slice(k));
+    if (segAt(s, 0).x > xMax + TOL) { lo.splice(k, lo.length - k); return true; }
+    let [a, b] = hit;
+    for (let it = 0; it < 40; it++) { const m = (a + b) / 2; if (segAt(s, m).x > xMax) b = m; else a = m; }
+    const p = segAt(s, a);
+    const cut = { ...s, x2: p.x, z2: p.z };
+    if (p.a !== undefined) cut.endAngle = p.a;
+    lo.splice(k, lo.length - k);
+    if (Math.hypot(cut.x2 - cut.x1, cut.z2 - cut.z1) > 1e-3) lo.push(cut);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Pás za vršky nad stropem, který utnutý dojezd dřív vybíral: část odříznutého
+ * konce ZA jeho nejvyšším bodem, pokud znovu klesne pod strop (dojezd přejel
+ * límec nad X max a sjel za ním do materiálu — úsek 5 odlitku, nůž DJ:
+ * Z−0,3…−9,2). Bez přejetí nad X max se tam destička nedostane.
+ */
+function behindCrestZone(tail, xMax) {
+  const pts = [];
+  for (const s of tail) for (let i = 0; i <= (s.type === 'arc' ? 16 : 1); i++) pts.push(segAt(s, i / (s.type === 'arc' ? 16 : 1)));
+  if (pts.length < 2) return null;
+  let iTop = 0;
+  for (let i = 1; i < pts.length; i++) if (pts[i].x > pts[iTop].x) iTop = i;
+  const after = pts.slice(iTop);
+  if (!after.some(q => q.x < xMax - 0.05)) return null;
+  const zs = after.map(q => q.z);
+  return { zLo: Math.min(...zs), zHi: Math.max(...zs) };
+}
+
+/**
+ * Utne dojezdy všech podélných průchodů na stropu 📐 X max (viz capLeadOutRise).
+ * Pás, který utnutý dojezd vybíral za límcem nad stropem, se nahlásí zónou.
+ */
+export function capLeadOutsAtXMax(passes, machiningRangeX, noseLift = 0, foundErrors = null) {
+  const xHi = machiningRangeX && machiningRangeX.xHi;
+  if (!Number.isFinite(xHi) || !Array.isArray(passes)) return 0;
+  const xMax = xHi + noseLift;
+  let n = 0;
+  const zones = [];
+  for (const p of passes) {
+    const tail = [];
+    if (p && p.type === 'long' && Array.isArray(p.contourLeadOut) && capLeadOutRise(p.contourLeadOut, xMax, tail)) {
+      n++;
+      if (p.contourLeadOut.length === 0) delete p.contourLeadOut;
+      const zone = behindCrestZone(tail, xMax);
+      if (zone && zone.zHi - zone.zLo > 0.05) zones.push(zone);
+    }
+  }
+  if (zones.length && Array.isArray(foundErrors)) {
+    foundErrors.push({
+      type: 'warning', zones,
+      msg: `📐 X max (pravidlo 12): dojezd se zastavil na X max — za vrškem nad X max zůstane materiál, kam se destička bez přejetí nad X max nedostane. Dobere ho sousední úsek.`,
+    });
+  }
+  return n;
+}

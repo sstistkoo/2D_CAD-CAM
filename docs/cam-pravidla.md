@@ -354,7 +354,12 @@ nedotkne — ani podjetím pod něj.**
   nevznikne žádná dráha a nahlásí se to.
 - Platí pro podélné, čelní, zleva i dokončování. Materiál nad X max o méně
   než 0,05 mm se nepočítá (`XMAX_WALL_TOL`, cam/rangeX.js).
-- Test: `tests/cam-xrange.test.js`.
+- **Dojezd po obrysu se zastaví na X max** (uživatel 12. 12. 2026: *„zastav
+  ho na X max"*). Dojezd, který po stěně vyjíždí nad strop (X max + zdvih
+  nosu), se utne přesně na stropu (`ops/long/leadOutHead.js`
+  `capLeadOutsAtXMax`). Pás, který dojezd dřív vybíral za vrškem nad X max,
+  se nahlásí zónou (kontrola: štítek „za X max").
+- Test: `tests/cam-xrange.test.js`, `tests/cam-casting-neutral-holder.test.js`.
 
 ## Pravidlo 13 — Vnitřní obrábění (vyvrtávání) ✅ schváleno
 
