@@ -40,7 +40,7 @@ describe('kulatá destička u X min: stín na svahu se nahlásí', () => {
     const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'cam_rules_check.mjs'), FIX_END],
       { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     expect(r.status, r.stderr).toBe(0);
-    const end = r.stdout.split('\n').find(l => /^ {6}Z -7\.9…-0\.4/.test(l));
+    const end = r.stdout.split('\n').find(l => /^ {6}Z -8\.0…-0\.3/.test(l));
     expect(end).toMatch(/\[pod hranicí hrubování\]/);
   }, 300000);
 });

@@ -281,11 +281,25 @@ function toolReach(P, paths, allow, z0, dz, n, czLim = [-Infinity, Infinity], T 
   };
   const pts = [];
   for (const pl of paths) for (let i = 1; i < pl.length; i++) {
-    const a = pl[i - 1], b = pl[i], L = Math.hypot(b.x - a.x, b.z - a.z), s = Math.max(1, Math.ceil(L / 0.1));
+    const a = pl[i - 1], b = pl[i], dz = b.z - a.z;
+    // Úsečka se ořízne na mez středu nosu `czLim` a krajní bod leží PŘESNĚ na
+    // ní (12. 12. 2026). Dřív se body po 0,1 mm jen filtrovaly: poslední ležel
+    // až 0,1 mm před mezí a podle toho, od kterého konce úsečky se vzorkovalo,
+    // dosah pokryl, nebo nepokryl poslední vzorek u hranice rozsahu — úsek 2
+    // odlitku nožem PCLNR zleva hlásil u hranice Z107,24 zbytek 21,5 mm, zprava
+    // tentýž program nic.
+    let t0 = 0, t1 = 1;
+    if (Math.abs(dz) > 1e-12) {
+      const u = (czLim[0] - a.z) / dz, v = (czLim[1] - a.z) / dz;
+      t0 = Math.max(0, Math.min(u, v)); t1 = Math.min(1, Math.max(u, v));
+    } else if (a.z < czLim[0] || a.z > czLim[1]) continue;
+    if (!(t1 >= t0)) continue;
+    const L = Math.hypot(b.x - a.x, dz) * (t1 - t0), s = Math.max(1, Math.ceil(L / 0.1));
     // Střed nosu za osou nejede nikdy (offset uzavírací čáry po ose X−R).
     for (let j = 0; j <= s; j++) {
-      const cx = a.x + (b.x - a.x) * j / s, cz = a.z + (b.z - a.z) * j / s;
-      if ((T ? cz >= 0 : cx >= 0) && cz >= czLim[0] && cz <= czLim[1]) pts.push([cx, cz]);
+      const t = t0 + (t1 - t0) * j / s;
+      const cx = a.x + (b.x - a.x) * t, cz = a.z + dz * t;
+      if (T ? cz >= 0 : cx >= 0) pts.push([cx, cz]);
     }
   }
   // Čelně jen HORNÍ obálka dráhy (z obrobené strany): uzavřená dráha nosu
@@ -1040,6 +1054,13 @@ async function check(file) {
     fLo = Math.max(fLo, rangeZ[0]); fHi = Math.min(fHi, rangeZ[1]);
     czLim = [rangeZ[0] + extR.zNeg, rangeZ[1] - extR.zPos];
   }
+  // MŘÍŽKA NA NÁSOBCÍCH 0,25 mm (12. 12. 2026, průchod nožů zrcadlem): vzorky
+  // Z = fLo + 0,25·(k+1) začínaly od kraje dílu, takže úsek a jeho zrcadlo
+  // (zleva ↔ zprava, týž program) se měřily v jiných bodech. Na svahu
+  // rovnoběžném s bokem destičky to stačilo k opačnému verdiktu (odlitek,
+  // úsek 2 nožem PDNNN: Z107,5…115,2 zprava „pod hranicí", zleva neoznačeno).
+  // Mřížka ukotvená na nule je v zrcadle táž.
+  fLo = Math.floor(fLo / 0.25 + 1e-9) * 0.25;
   // Dráha středu nosu čistě GEOMETRICKY (offset dílu o rádius nosu, úzké
   // drážky offset sám zavře) — ne `finishRefPath`: ta je u podélného
   // napojená na čáru zanoření a schovala by klín pod ní, který P3 hlásí.

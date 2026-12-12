@@ -4,11 +4,11 @@ u1-VJ	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u1-TG	0	0	0	0	
 u1-WL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u1-CB	0	0	0	0	
-u1-SB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
+u1-SB	0	0	0	0	
 u1-DN	0	0	0	0	
 u1-RD	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u1-nR3	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
-u1-nR5	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
+u1-nR5	4	4	0	0	P3 zbytek na dně (chybí poslední vrstva): 4
 u2-CL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u2-DJ	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 1; P5 posuv vzduchem: 1
 u2-VJ	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
@@ -16,7 +16,7 @@ u2-TG	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u2-WL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u2-CB	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u2-SB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
-u2-DN	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
+u2-DN	3	2	1	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u2-RD	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u2-nR3	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u2-nR5	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Průchod nožů zrcadlem a přesnější kontrola pravidel** (12. 12. 2026). `node scripts/cam_tool_sweep.mjs --mirror` překlopí každý úsek odlitku v Z a prohodí stranu (zprava ↔ zleva, `scripts/lib/camSweepMirror.mjs` týmiž funkcemi jako vstup pipeline). Ověří, že program je bod po bodu zrcadlem původního, a změří ho kontrolou pravidel. Baseline je v `scripts/cam-sweep-baseline-mirror.tsv`. Všech 110 variant dává zrcadlově týž program. Výjimkou je 5 rychloposuvů ve vzduchu, které se liší o 0,001–0,05 mm (zaokrouhlení a hledání nájezdu po 0,05 mm), a ty kontrola toleruje.
+
+  Kontrola pravidel ale obě strany téhož programu měřila různě. Opravy v `cam_rules_check.mjs`:
+  - Mřížka vzorků zbytku na dně leží na násobcích 0,25 mm. Dřív začínala od kraje dílu, takže úsek a jeho zrcadlo se měřily v jiných bodech. Úsek 2 nožem PDNNN měl zprava pás Z107,5…115,2 „pod hranicí hrubování“, zleva neoznačený.
+  - Dosah nástroje u hranice rozsahu: úsečka dráhy se ořízne přesně na mez středu nosu. Dřív se body po 0,1 mm jen filtrovaly a poslední ležel až 0,1 mm před mezí. Nůž PCLNR zleva tak hlásil u hranice Z107,24 zbytek 21,5 mm, zprava nic.
+
+  Na pásu Z107,3…115,0 v úseku 2 nožem PDNNN zůstává 0,23 mm nad hranicí hrubování (kolmo asi 0,15 mm) podél čáry zanoření 62,5° u konce rozsahu. Je teď neoznačený, a to zprava, zleva i na karuselu stejně. Dřív ho zprava zakryla mřížka. Baseline: pravidla 124 / 262, průchod nožů soustruh 155 / 1 neoznačené, karusel 123 / 1, zrcadlo 161 / 1. Test `cam-sweep-mirror`.
 - **Hrubování: dojezd po obrysu se zastaví na 📐 X max** (12. 12. 2026, pravidlo 12, uživatel: „zastav ho na X max“). Odlitek uživatele, úsek 5 (X max 28,702): dojezd dobrání kapsy a dojezd vrstvy X27,566 vyjely po stěně na límec X31,566 a jely po něm, tedy nad X max. Nožem DJ dojezd přejel límec a sjel až do Z−9 před čelo dílu. Dojezdy podélných průchodů se teď utnou přesně na stropu (X max + zdvih nosu; úsečka i oblouk, `ops/long/leadOutHead.js` `capLeadOutsAtXMax`). Pás, který dojezd dřív vybíral za vrškem nad X max (nůž DJ, TG, CB: Z−7,9…−3,7), se nahlásí zónou; kontrola pravidel ho značí štítkem „za X max“.
 
   Otisk 32 dílů se proti předchozí verzi nezměnil. Průchod nožů: soustruh 155 porušení, 0 neoznačených, 0 kolizí (u5 CL/DJ/TG/CB +1 až +2 označené), karusel beze změny. Baseline pravidel 124 / 267 (nový díl `lathe-right-casting-xmax-leadout`), test `cam-casting-neutral-holder`.

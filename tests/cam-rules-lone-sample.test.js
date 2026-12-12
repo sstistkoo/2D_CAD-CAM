@@ -21,6 +21,6 @@ describe('cam_rules_check P3 — osamělý vzorek u kraje hranice hrubování', 
 
   it('part-10: vzorek u začátku hranice Z59,0 je označený', () => {
     const out = run('tests/fixtures/cam/part-10-zapich-casting.camprog');
-    expect(out).toMatch(/Z 59\.0…59\.7: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
+    expect(out).toMatch(/Z 59\.0…59\.8: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
   }, 120000);
 });

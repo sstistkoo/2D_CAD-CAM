@@ -25,24 +25,24 @@ describe('cam_rules_check P3 — stín čáry zanoření', () => {
     // Stín ramp programu (Z173 → 146) vysvětlí klín, párování se zónou bere
     // jen zbytek, který hranice nevysvětlí (pás Z175–195 hlásí držák).
     const out = run('tests/fixtures/cam/part-15-finish-zprava.camprog');
-    expect(out).toMatch(/Z 145\.5…194\.7: až [\d.]+ mm nad přídavkem {2}\[varování: držák\]/);
+    expect(out).toMatch(/Z 145\.5…194\.8: až [\d.]+ mm nad přídavkem {2}\[varování: držák\]/);
   }, 120000);
 
   it('range-chain-insert-shadow: řetěz ramp z ruční meze — klín Z282–330 je pod hranicí', () => {
     // První rampa začíná na Z330,35 za mezí rozsahu; stín ramp programu se
     // mezí ručního rozsahu neořezává (rampa je skutečný pohyb).
     const out = run('tests/fixtures/cam/range-chain-insert-shadow.camprog');
-    expect(out).toMatch(/Z 281\.9…330\.1: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
+    expect(out).toMatch(/Z 281\.8…330\.3: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
   }, 120000);
 
   it('range-chain-steep-face: roh u paty čela pod koncem řetězu ramp je pod hranicí', () => {
     const out = run('tests/fixtures/cam/range-chain-steep-face.camprog');
-    expect(out).toMatch(/Z 145\.6…172\.4: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
+    expect(out).toMatch(/Z 145\.5…172\.3: až [\d.]+ mm nad přídavkem {2}\[pod hranicí hrubování\]/);
   }, 120000);
 
   it('range-end-leadout: vrstvy pod vjezdem ohlášené jako vynechané zůstávají „bez vjezdu"', () => {
     const out = run('tests/fixtures/cam/range-end-leadout.camprog');
-    expect(out).toMatch(/Z 196\.3…203\.3: až [\d.]+ mm nad přídavkem {2}\[varování: bez vjezdu\]/);
+    expect(out).toMatch(/Z 196\.5…203\.3: až [\d.]+ mm nad přídavkem {2}\[varování: bez vjezdu\]/);
   }, 120000);
 
   it('part-22: pod čarou jede další úsek — zbytek zůstává u varování držáku', () => {

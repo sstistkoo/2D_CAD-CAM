@@ -15,6 +15,7 @@
 //   node scripts/cam_tool_sweep.mjs --check               # = --diff=scripts/cam-sweep-baseline.tsv
 //   node scripts/cam_tool_sweep.mjs --save-baseline       # po ZLEPŠENÍ uložit baseline
 //   node scripts/cam_tool_sweep.mjs --machine=carousel --check   # karusel „po X" (vlastní baseline)
+//   node scripts/cam_tool_sweep.mjs --mirror --check             # úseky z druhé strany (vlastní baseline)
 //
 // Výchozí projekt: odlitek uživatele v 10 úsecích (5 zprava, 4 zleva, 1 zprava
 // u stěny), tests/fixtures/cam-sweep/odlitek-10-useku.camprog.
@@ -24,6 +25,10 @@
 // --machine=carousel: každý úsek se převede na díl karuselu, jehož výpočet
 // v prohozených osách je zase ten úsek (scripts/lib/camSweepCarousel.mjs).
 // Varianty `k-uN-nůž`, baseline scripts/cam-sweep-baseline-carousel.tsv.
+//
+// --mirror: každý úsek se překlopí v Z a strana se prohodí (zprava ↔ zleva,
+// scripts/lib/camSweepMirror.mjs). Program musí být zrcadlově týž jako
+// u původního úseku. Varianty `z-uN-nůž`, baseline cam-sweep-baseline-mirror.tsv.
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'fs';
 import { join, dirname, basename } from 'path';
 import { tmpdir } from 'os';
@@ -60,20 +65,31 @@ for (const id of want) {
 const carousel = opt('machine', 'lathe') === 'carousel';
 const toCarousel = carousel ? (await imp('scripts/lib/camSweepCarousel.mjs')).carouselConverter : null;
 const conv = toCarousel ? await toCarousel(root) : null;
+const mirror = !carousel && args.includes('--mirror');
+const mir = mirror ? await imp('scripts/lib/camSweepMirror.mjs') : null;
+const toMirror = mir ? await mir.mirrorConverter(root) : null;
+const pairs = [];   // --mirror: [původní, zrcadlo] pro kontrolu shody
 const keep = opt('keep');
 const outD = keep || mkdtempSync(join(tmpdir(), 'skica-sweep-'));
 mkdirSync(outD, { recursive: true });
 const files = [];
 for (const s of parts) {
   const lathe = partProg(prog, s);
-  const base = lathe && conv ? conv(lathe) : lathe;
+  const base = lathe && conv ? conv(lathe) : lathe && toMirror ? toMirror(lathe) : lathe;
   if (!base) { if (lathe) console.error(`Úsek ${s}: na karusel nejde převést (strop kroku X max) — vynechán.`); continue; }
   for (const [id, k] of Object.entries(knives)) {
     const q = JSON.parse(JSON.stringify(base));
     q.params = { ...q.params, ...k.tool, toolName: k.name };
-    const f = join(outD, `${carousel ? 'k-' : ''}u${s}-${id}.camprog`);
+    const f = join(outD, `${carousel ? 'k-' : mirror ? 'z-' : ''}u${s}-${id}.camprog`);
     writeFileSync(f, JSON.stringify(q));
     files.push(f);
+    if (mirror) {
+      const o = JSON.parse(JSON.stringify(lathe));
+      o.params = { ...o.params, ...k.tool, toolName: k.name };
+      const fo = join(outD, `u${s}-${id}.camprog`);
+      writeFileSync(fo, JSON.stringify(o));
+      pairs.push([fo, f]);
+    }
   }
 }
 
@@ -121,13 +137,15 @@ const line = (n) => {
 const table = names.map(line);
 // Karusel: reálný G-kód (X ↔ Z, G2 ↔ G3) musí být prohozený výpočet, který kontrola měřila.
 const swapBad = carousel ? await (await imp('scripts/lib/camSweepCarousel.mjs')).swapConsistency(root, files) : [];
+// Zrcadlo: program úseku z druhé strany = zrcadlo programu původního úseku.
+const mirBad = mirror ? await mir.mirrorConsistency(root, pairs) : [];
 if (!keep) rmSync(outD, { recursive: true, force: true });
 
 const sum = names.reduce((a, n) => { const r = rows[n]; if (r && r.tot !== null) { a.tot += r.tot; a.un += r.unmarked; a.p2 += r.p2; } else a.bad++; return a; }, { tot: 0, un: 0, p2: 0, bad: 0 });
-console.log(`PRŮCHOD NOŽŮ${carousel ? ' (karusel po X)' : ''} · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+console.log(`PRŮCHOD NOŽŮ${carousel ? ' (karusel po X)' : mirror ? ' (zrcadlo: druhá strana)' : ''} · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 console.log(`Porušení ${sum.tot}, NEOZNAČENÁ ${sum.un}, kolize (P2) ${sum.p2}${sum.bad ? `, kontrola selhala u ${sum.bad}` : ''}`);
 
-const BASE = join(root, 'scripts', carousel ? 'cam-sweep-baseline-carousel.tsv' : 'cam-sweep-baseline.tsv');
+const BASE = join(root, 'scripts', carousel ? 'cam-sweep-baseline-carousel.tsv' : mirror ? 'cam-sweep-baseline-mirror.tsv' : 'cam-sweep-baseline.tsv');
 const saveF = opt('save', args.includes('--save-baseline') ? BASE : null), diffF = opt('diff', args.includes('--check') ? BASE : null);
 if (saveF) { writeFileSync(saveF, table.join('\n') + '\n'); console.log(`Uloženo: ${saveF}`); }
 if (diffF) {
@@ -154,4 +172,8 @@ if (carousel) {
   console.log(swapBad.length === 0 ? `G-kód karuselu = prohozený výpočet u všech ${files.length} variant.`
     : `✗ G-kód karuselu ≠ prohozený výpočet (${swapBad.length}):\n` + swapBad.map(b => `  ${basename(b.file, '.camprog')}: ${b.msg}`).join('\n'));
 }
-if (sum.bad > 0 || swapBad.length > 0) process.exit(1);
+if (mirror) {
+  console.log(mirBad.length === 0 ? `Program z druhé strany = zrcadlo původního u všech ${pairs.length} variant.`
+    : `✗ Program z druhé strany ≠ zrcadlo (${mirBad.length}):\n` + mirBad.map(b => `  ${basename(b.file, '.camprog')}: ${b.msg}`).join('\n'));
+}
+if (sum.bad > 0 || swapBad.length > 0 || mirBad.length > 0) process.exit(1);
