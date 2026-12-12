@@ -322,6 +322,10 @@ která projde, platí:**
   úsek. Kde by se dotkl, vjíždí se až tam, kde je celý mimo.
 - Klín, který tím u hranice zůstane, je klín pod mezní čarou
   (pravidlo 6) — nahlásí se.
+  Hlásí ho varování „Začátek 📐 rozsahu Z (pravidlo 11)" se zónou: obálka
+  destičky v polohách, kde se nedotkne polotovaru za hranicí, proti obálce
+  bez té podmínky (12. 12. 2026, odlitek úsek 3, strmý svah za Z107,236).
+  `cam/ops/long/boundaryWedge.js`, `tests/cam-casting-neutral-holder.test.js`.
 - Kotva rampy u hranice se hledá i v polotovaru ZA hranicí (neořezaná
   silueta): rampa, která by začínala v materiálu za hranicí, neexistuje
   (10. 12. 2026, převis odlitku zleva: kolmý sjezd `G1 X15.266`).

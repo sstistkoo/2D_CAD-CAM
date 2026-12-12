@@ -14517,6 +14517,7 @@ exports[`CAM pipeline regrese (G-kód + struktura) > part-24-zleva-finish-ramp.c
   "Tvar destičky (vrchol 90°, natočení 15°) nedosáhne na 11 úsek(ů) kontury (viz zvýrazněná místa na výkrese).",
   "Hlídání geometrie (držák): 5 hloubka/hloubek se nedá obrobit — držák by narazil do materiálu (čelo u osy, úzká kapsa, prostor za přírubou). Zbytek obrobte jiným nástrojem/upnutím.",
   "Hlídání geometrie (držák): 2 úsek(ů) polotovaru zůstalo NEOBROBENO (nejdelší 21 mm) — držák se k nim nedostane (klín za bossem/přírubou, na který nedosáhne destička). Obrobte je z druhé strany (Hrubování zprava/zleva) nebo jiným nástrojem.",
+  "Začátek 📐 rozsahu Z (pravidlo 11): u hranice zůstane klín až 2.78 mm — destička by se dotkla polotovaru za hranicí. Dobere ho sousední úsek nebo jiný nůž.",
   "Rozsah obrábění (📐): dokončování ořezáno na zadaný úsek — 0 úsek(ů) zkráceno, 6 vynecháno. Zbytek kontury dodělá operace pro sousední úsek.",
 ]
 `;
@@ -15817,6 +15818,7 @@ exports[`CAM pipeline regrese (G-kód + struktura) > range-chain-insert-shadow.c
   "Zanořování: 1 vrstva vynechána — vjezd by musel být kolmý a to tenhle plátek nesmí (rampa se tam nevejde). Materiál zůstává pro dokončování.",
   "Hlídání geometrie (držák): 9 hloubka/hloubek se nedá obrobit — držák by narazil do materiálu (čelo u osy, úzká kapsa, prostor za přírubou). Zbytek obrobte jiným nástrojem/upnutím.",
   "Hlídání geometrie (držák): 2 úsek(ů) polotovaru zůstalo NEOBROBENO (nejdelší 20 mm) — držák se k nim nedostane (klín za bossem/přírubou, na který nedosáhne destička). Obrobte je z druhé strany (Hrubování zprava/zleva) nebo jiným nástrojem.",
+  "Začátek 📐 rozsahu Z (pravidlo 11): u hranice zůstane klín až 3.60 mm — destička by se dotkla polotovaru za hranicí. Dobere ho sousední úsek nebo jiný nůž.",
 ]
 `;
 
@@ -15991,6 +15993,7 @@ exports[`CAM pipeline regrese (G-kód + struktura) > range-chain-steep-face.camp
   "Tvar destičky (vrchol 90°, natočení 15°) nedosáhne na 14 úsek(ů) kontury (viz zvýrazněná místa na výkrese).",
   "Zanořování: 1 vrstva vynechána — rampa pod úhlem zanoření se k ní nedostane (řetěz ramp nedosáhne, z povrchu by vzala víc než hloubku třísky). Materiál zůstává pro dokončování.",
   "Hlídání geometrie (držák): 8 hloubka/hloubek se nedá obrobit — držák by narazil do materiálu (čelo u osy, úzká kapsa, prostor za přírubou). Zbytek obrobte jiným nástrojem/upnutím.",
+  "Začátek 📐 rozsahu Z (pravidlo 11): u hranice zůstane klín až 5.60 mm — destička by se dotkla polotovaru za hranicí. Dobere ho sousední úsek nebo jiný nůž.",
 ]
 `;
 
@@ -16208,5 +16211,6 @@ exports[`CAM pipeline regrese (G-kód + struktura) > range-end-leadout.camprog �
   "Zanořování: 3 vrstvy vynechány — rampa pod úhlem zanoření se k nim nedostane (řetěz ramp nedosáhne, z povrchu by vzala víc než hloubku třísky). Materiál zůstává pro dokončování.",
   "Hlídání geometrie (držák): 6 hloubka/hloubek se nedá obrobit — držák by narazil do materiálu (čelo u osy, úzká kapsa, prostor za přírubou). Zbytek obrobte jiným nástrojem/upnutím.",
   "Hlídání geometrie (držák): 4 úsek(ů) polotovaru zůstalo NEOBROBENO (nejdelší 24 mm) — držák se k nim nedostane (klín za bossem/přírubou, na který nedosáhne destička). Obrobte je z druhé strany (Hrubování zprava/zleva) nebo jiným nástrojem.",
+  "Začátek 📐 rozsahu Z (pravidlo 11): u hranice zůstane klín až 1.34 mm — destička by se dotkla polotovaru za hranicí. Dobere ho sousední úsek nebo jiný nůž.",
 ]
 `;
