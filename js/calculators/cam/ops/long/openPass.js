@@ -11,7 +11,7 @@
 import { isFaceLeadOut, startLeadOutAtDepth, traceIfContinuous } from './segUtils.js';
 import { ENTRY_FIT_TOL, HOLDER_FIT_TOL, clipLeadOutToDepth, cutLeadOutAtDepth, segPeakX } from '../shared.js';
 import { entryApproachDz, plungeDisabled } from '../../camMath.js';
-import { trimAirStart } from './airStart.js';
+import { trimAirStart, airGapAfterWedge } from './airStart.js';
 import { boundaryClearZ } from './boundaryAnchor.js';
 import { fitFreshAnchorRamp } from './anchorRampFit.js';
 
@@ -25,7 +25,7 @@ export function emitOpenInterval(D) {
     pendingRampCompletions, plungeHolderFitsAt, pocketDoneRanges,
     rampedOutCorners, residEntryArea, skipCounters, stockEntryRamp, stockTopTab,
     straightRunEndZ, traceOffsetPath, rampSt, noseLiftX, anchorLiftX = noseLiftX,
-    blockedAt = null, leadOutPastRampWall = false, stockLoopFullL = null, rangeZHi = null,
+    blockedAt = null, leadOutPastRampWall = false, stockLoopFullL = null, rangeZHi = null, machiningRangeX = null,
   } = D;
   // Částečný krok řetězu (viz použití u zakázaného kolmého vjezdu níž).
   function partialChainStep() {
@@ -380,8 +380,12 @@ export function emitOpenInterval(D) {
       // vrstvách, kam rampa doopravdy dosáhne. Zbytek pod Hloubku
       // (ap) dokončí zákrok po skončení celého scanu níž (viz
       // rampSt.closed). Pravidlo 10: vynechaná vrstva se hlásí (ops/long/skipZones.js).
-      skipCounters.zones?.push({ kind: 'noRamp', zLo: Math.min(iv.zStart, iv.zEnd), zHi: Math.max(iv.zStart, iv.zEnd), x: currentX });
-      return;
+      // Za klínem u hranice ale může interval vést VZDUCHEM k dalšímu
+      // materiálu: vynechá se jen klín a vrstva začne ve vzduchu (airStart.js).
+      const zAir = airGapAfterWedge({ x: currentX, zStart: iv.zStart, zEnd: iv.zEnd }, offsetStockTopXAtZ, noseLiftX || 0);
+      skipCounters.zones?.push({ kind: 'noRamp', zLo: Math.min(zAir ?? iv.zEnd, iv.zStart), zHi: Math.max(zAir ?? iv.zEnd, iv.zStart), x: currentX });
+      if (zAir === null) return;
+      passObj.zStart = zAir;
     }
   }
   // Otevřený řez VŽDY dojíždí svůj vlastní schod po obrysu (níž), i
@@ -401,7 +405,9 @@ export function emitOpenInterval(D) {
     // stejně ořízne na to, kam držák smí, takže dřívější plošné
     // potlačení jen zbytečně mazalo i bezpečnou část dojezdu.
     const nextX = (depthIdx + 1 < depths.length) ? depths[depthIdx + 1] : -Infinity;
-    const prevX = depthIdx > 0 ? depths[depthIdx - 1] : null;
+    // První hloubka pod 📐 X max dojede schod po strop pásu (jako kapsa, roughLong `pocketLeadOut`).
+    const prevX = depthIdx > 0 ? depths[depthIdx - 1]
+      : machiningRangeX && Number.isFinite(machiningRangeX.xHi) ? Math.min(currentX + step, machiningRangeX.xHi + (noseLiftX || 0)) : null;
     // Dojezd je vždy KRÁTKÝ a LOKÁLNÍ: sleduje obrys jen do sousední
     // hloubky (nextX, dolů) nebo zpátky na vršek schodu (prevX,
     // nahoru) — nikdy nezajíždí hloub jen proto, že za stěnou čeká
@@ -641,6 +647,23 @@ export function emitOpenInterval(D) {
       } else {
         const run = finishLayerRun(leadOut, 1e-6);
         if (run) leadOut.push(...run);
+      }
+      // DOJETÍ VRSTVY KONČÍ U PATY STĚNY → vyjet po ní na předchozí hloubku
+      // (pravidlo 3, „bez schodků"). Dojezd přes hrb + dojetí vrstvy po
+      // polotovaru skončilo na stěně bez výjezdu — odlitek uživatele, úsek 5:
+      // vrstva X27,566 přes hrb Z67…55 až na Z18,01, pod límcem zůstal klín
+      // 1,3 mm (VNMG). Výjezd = týž dojezd po obrysu jako na konci těla.
+      if (Number.isFinite(prevX) && leadOut.length > 0) {
+        const last = leadOut[leadOut.length - 1];
+        if (Math.abs(last.x2 - currentX) < 0.02) {
+          const zc = findLeadOutEndZ(last.z2, prevX, nextX, traceFloorL);
+          if (Number.isFinite(zc) && zc < last.z2 - 1e-6) {
+            const up = holderTrimLeadOut(startLeadOutAtDepth(traceOffsetPath(last.z2, zc), currentX), true);
+            while (up.length > 0 && segPeakX(up[0]) <= currentX + 0.02 && Math.hypot(up[0].x2 - up[0].x1, up[0].z2 - up[0].z1) < 1) up.shift();
+            clipLeadOutToDepth(up, prevX, currentX);
+            if (up.length > 0 && Math.hypot(up[0].x1 - last.x2, up[0].z1 - last.z2) < 0.05 && segPeakX(up[up.length - 1]) > currentX + 0.05) leadOut.push(...up);
+          }
+        }
       }
     }
     // ── CO DOJEZD UŽ DOBRAL, SE NEVYDÁ PODRUHÉ ────────────────────────────

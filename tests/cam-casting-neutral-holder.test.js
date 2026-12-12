@@ -52,6 +52,10 @@ describe('odlitek, neutrální držák PDNNN: bez kolize držáku', () => {
     expect(out).toMatch(/P5 posuv vzduchem: 0/);
     expect(out).toMatch(/P7 vrstva přes hrb vcelku až na konec: 0/);
     expect(unmarked(out)).toEqual([]);
+    // Kapsa Z53…81 za klínem u hranice se obrobí (vjezd ze vzduchu, airStart.js
+    // `airGapAfterWedge`): dřív zůstala celá, zbytek až 19,4 mm.
+    const sizes = out.split('\n').map(l => /^ {6}Z .*až ([\d.]+) mm/.exec(l)).filter(Boolean).map(m => +m[1]);
+    expect(Math.max(...sizes)).toBeLessThan(10);
   }, 300000);
 
   it('úsek 3: klín u začátku rozsahu se nahlásí (pravidlo 11)', () => {

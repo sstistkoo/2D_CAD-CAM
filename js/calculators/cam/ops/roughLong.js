@@ -1370,7 +1370,7 @@ export function genLongPasses(ctx) {
         }
         const nBefore = passes.length;
         emitOpenInterval({
-          prms, passes, step, dzScan, DZ_CAP, capTab, currentX, iv, intervals,
+          prms, passes, step, dzScan, DZ_CAP, capTab, currentX, iv, intervals, machiningRangeX,
           entryZ: iv.zStart, entryCapped: false, entryRampIsPlunge, effZMin, effPlungeTanL,
           traceFloorL, depthIdx, depths, _region, chainTipIs, findLeadOutEndZ,
           findRampOutTarget, findSteepCorner, holderClampZEnd, holderEntryReachZ,
@@ -1414,7 +1414,7 @@ export function genLongPasses(ctx) {
         const nBeforeOpen = passes.length;
         const rampSt = { anchor: entryRampAnchor, closed: entryRampClosed };
         emitOpenInterval({
-          prms, passes, step, dzScan, DZ_CAP, capTab, currentX, iv, intervals,
+          prms, passes, step, dzScan, DZ_CAP, capTab, currentX, iv, intervals, machiningRangeX,
           entryZ, entryCapped, entryRampIsPlunge, effZMin, effPlungeTanL,
           traceFloorL, depthIdx, depths, _region, chainTipIs, findLeadOutEndZ,
           findRampOutTarget, findSteepCorner, holderClampZEnd, holderEntryReachZ,

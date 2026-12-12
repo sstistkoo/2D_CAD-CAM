@@ -52,3 +52,38 @@ export function trimAirStart(p, stockTopAt, R) {
   }
   return false;
 }
+
+/**
+ * VZDUCH ZA KLÍNEM U HRANICE (12. 12. 2026, pravidla 10 a 11). Vrstva na
+ * hranici rozsahu, kam rampa od hranice nedosáhne, se vynechávala CELÁ —
+ * i když interval na její hloubce za klínem u hranice vede vzduchem a
+ * materiál dál (kapsa) je odtud přístupný vodorovně. Odlitek uživatele,
+ * úsek 5 nožem VNMG: vrstva X27,566 od Z107,24 (klín na strmém čele
+ * polotovaru) přes vzduch nad údolím polotovaru Z~104…80 do kapsy Z80…67;
+ * kapsa zůstala celá stát (zbytek až 19,4 mm) a s ní 4 hlubší vrstvy.
+ * Vrací Z, kde po klínu začíná vzduch (aspoň AIR_START_MIN), za kterým
+ * na téže hloubce ještě stojí materiál; jinak null. Klín [z, zStart]
+ * zůstane a hlásí ho volající; začátek ve vzduchu dál hlídá openPass.js
+ * (trimAirStart + svislý sjezd s přísným hlídáním držáku).
+ * @param {{x:number, zStart:number, zEnd:number}} p interval vrstvy
+ * @param {(z:number) => number|null} stockTopAt offsetová čára polotovaru
+ * @param {number} R rádius nosu
+ * @returns {number|null}
+ */
+export function airGapAfterWedge(p, stockTopAt, R) {
+  if (![p.x, p.zStart, p.zEnd].every(Number.isFinite) || typeof stockTopAt !== 'function') return null;
+  const dir = p.zEnd > p.zStart ? 1 : -1, len = Math.abs(p.zEnd - p.zStart);
+  const H = 0.25;
+  if (!touches(stockTopAt, p.zStart, p.x, R)) return null;   // začíná ve vzduchu: řeší trimAirStart
+  let airFrom = null;
+  for (let d = H; d <= len + 1e-9; d += H) {
+    const z = p.zStart + dir * d;
+    const t = touches(stockTopAt, z, p.x, R);
+    if (!t && airFrom === null) airFrom = z;
+    else if (t && airFrom !== null) {
+      if (Math.abs(z - airFrom) >= AIR_START_MIN) return airFrom;
+      airFrom = null;   // krátká mezera: pořád klín
+    }
+  }
+  return null;
+}
