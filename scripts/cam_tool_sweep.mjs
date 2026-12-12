@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+// ╔══════════════════════════════════════════════════════════════╗
+// ║  PRŮCHOD NOŽŮ: každý úsek projektu × nože z ISO katalogu       ║
+// ╚══════════════════════════════════════════════════════════════╝
+// Úsek projektu (`opParts`) se změří kontrolou pravidel s každým nožem
+// z katalogu, ne jen s tím, který má uživatel nastavený. Tak se 11. 12. 2026
+// na odlitku uživatele našly chyby, které otisk 32 dílů ani baseline pravidel
+// neviděly (držák před hrotem, kapsa polygonu, dno těsně nad vrstvou…).
+//
+//   node scripts/cam_tool_sweep.mjs                       # výchozí projekt, všechny úseky
+//   node scripts/cam_tool_sweep.mjs --parts=6-10 --knives=DJ,VJ
+//   node scripts/cam_tool_sweep.mjs --save=pred.tsv       # stav PŘED zásahem
+//   node scripts/cam_tool_sweep.mjs --diff=pred.tsv       # PO zásahu: změny, exit 1 při zhoršení
+//   node scripts/cam_tool_sweep.mjs --keep=dir            # varianty .camprog nechat v dir
+//   node scripts/cam_tool_sweep.mjs --check               # = --diff=scripts/cam-sweep-baseline.tsv
+//   node scripts/cam_tool_sweep.mjs --save-baseline       # po ZLEPŠENÍ uložit baseline
+//
+// Výchozí projekt: odlitek uživatele v 10 úsecích (5 zprava, 4 zleva, 1 zprava
+// u stěny), tests/fixtures/cam-sweep/odlitek-10-useku.camprog.
+// Sloupce: varianta, porušení celkem, z toho označená, NEOZNAČENÁ, kolize (P2),
+// kategorie ✗. Zhoršení = víc neoznačených nebo víc kolizí než v --diff.
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'fs';
+import { join, dirname, basename } from 'path';
+import { tmpdir } from 'os';
+import { spawn } from 'child_process';
+import { fileURLToPath, pathToFileURL } from 'url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const opt = (k, d = null) => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
+const imp = (p) => import(pathToFileURL(join(root, p)).href);
+
+const projF = opt('project', join(root, 'tests', 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog'));
+const prog = JSON.parse(readFileSync(projF, 'utf8'));
+const { partProg, partCount } = await imp('scripts/lib/camRuleParts.mjs');
+const nParts = partCount(prog);
+if (nParts === 0) { console.error('Projekt nemá úseky (opParts).'); process.exit(2); }
+const [pFrom, pTo] = (opt('parts', `1-${nParts}`)).split('-').map(Number);
+const parts = [];
+for (let s = Math.max(1, pFrom); s <= Math.min(nParts, pTo || pFrom); s++) parts.push(s);
+
+// Nože: ISO katalog (polygon + kulatá RD) a úzké kulaté R3/R5 — táž sada
+// jako při průchodu 11. 12. 2026.
+const { buildIsoKnife } = await imp('js/calculators/isoToolCatalog.js');
+const { buildNarrowKnife } = await imp('js/calculators/narrowHolders.js');
+const ALL = ['CL', 'DJ', 'VJ', 'TG', 'WL', 'CB', 'SB', 'DN', 'RD', 'nR3', 'nR5'];
+const want = (opt('knives', ALL.join(','))).split(',').filter(Boolean);
+const knives = {};
+for (const id of want) {
+  const k = id === 'nR3' ? buildNarrowKnife({ kind: 'round', radius: 3 })
+    : id === 'nR5' ? buildNarrowKnife({ kind: 'round', radius: 5 }) : buildIsoKnife(id, {});
+  if (k) knives[id] = k; else console.error(`Nůž ${id} v katalogu není — vynechán.`);
+}
+
+const keep = opt('keep');
+const outD = keep || mkdtempSync(join(tmpdir(), 'skica-sweep-'));
+mkdirSync(outD, { recursive: true });
+const files = [];
+for (const s of parts) {
+  const base = partProg(prog, s);
+  if (!base) continue;
+  for (const [id, k] of Object.entries(knives)) {
+    const q = JSON.parse(JSON.stringify(base));
+    q.params = { ...q.params, ...k.tool, toolName: k.name };
+    const f = join(outD, `u${s}-${id}.camprog`);
+    writeFileSync(f, JSON.stringify(q));
+    files.push(f);
+  }
+}
+
+// Kontrola pravidel v dávkách (jedno spuštění měří víc souborů).
+const jobs = Math.max(1, Number(opt('jobs', '2')) || 2);
+const chunks = Array.from({ length: jobs }, () => []);
+files.forEach((f, i) => chunks[i % jobs].push(f));
+const runChunk = (list) => new Promise((res) => {
+  if (list.length === 0) { res(''); return; }
+  const p = spawn(process.execPath, [join(root, 'scripts', 'cam_rules_check.mjs'), '--all', ...list], { cwd: root });
+  let out = '';
+  p.stdout.on('data', d => { out += d; });
+  p.stderr.on('data', d => { out += d; });
+  p.on('close', () => res(out));
+});
+const t0 = Date.now();
+const outs = await Promise.all(chunks.map(runChunk));
+
+/**
+ * Řádky výpisu → { name → souhrn }. `CELKEM` je jeden za celé spuštění,
+ * takže počty dílu jsou součet řádků ✗; označené = detailní řádky se [značkou].
+ */
+function parse(text) {
+  const res = {};
+  let cur = null;
+  for (const l of text.split('\n')) {
+    const h = /^══ (\S+\.camprog)/.exec(l);
+    if (h) { cur = { name: h[1].replace(/\.camprog$/, ''), tot: 0, expl: 0, unmarked: 0, p2: 0, cats: [] }; res[cur.name] = cur; continue; }
+    if (!cur) continue;
+    let m;
+    if (/^CELKEM porušení/.test(l)) { cur = null; continue; }
+    if ((m = /^ {2}✗ (.*): (\d+)/.exec(l))) { cur.tot += +m[2]; cur.cats.push(`${m[1]}: ${m[2]}`); if (/^P2 /.test(m[1])) cur.p2 += +m[2]; }
+    else if (/^ {6}\S/.test(l)) { if (/\[/.test(l)) cur.expl++; else cur.unmarked++; }
+    else if (/chyba|Error/i.test(l) && !/^ {2}/.test(l)) cur.err = l.trim();
+  }
+  return res;
+}
+const rows = Object.assign({}, ...outs.map(parse));
+const names = files.map(f => basename(f, '.camprog'));
+const line = (n) => {
+  const r = rows[n];
+  if (!r || r.tot === null) return `${n}\t?\t?\t?\t?\t${r && r.err ? r.err : 'kontrola selhala'}`;
+  return `${n}\t${r.tot}\t${r.expl}\t${r.unmarked}\t${r.p2}\t${r.cats.join('; ')}`;
+};
+const table = names.map(line);
+if (!keep) rmSync(outD, { recursive: true, force: true });
+
+const sum = names.reduce((a, n) => { const r = rows[n]; if (r && r.tot !== null) { a.tot += r.tot; a.un += r.unmarked; a.p2 += r.p2; } else a.bad++; return a; }, { tot: 0, un: 0, p2: 0, bad: 0 });
+console.log(`PRŮCHOD NOŽŮ · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+console.log(`Porušení ${sum.tot}, NEOZNAČENÁ ${sum.un}, kolize (P2) ${sum.p2}${sum.bad ? `, kontrola selhala u ${sum.bad}` : ''}`);
+
+const BASE = join(root, 'scripts', 'cam-sweep-baseline.tsv');
+const saveF = opt('save', args.includes('--save-baseline') ? BASE : null), diffF = opt('diff', args.includes('--check') ? BASE : null);
+if (saveF) { writeFileSync(saveF, table.join('\n') + '\n'); console.log(`Uloženo: ${saveF}`); }
+if (diffF) {
+  const old = {};
+  for (const l of readFileSync(diffF, 'utf8').split('\n').filter(Boolean)) old[l.split('\t')[0]] = l;
+  let worse = 0, changed = 0;
+  for (const l of table) {
+    const n = l.split('\t')[0], o = old[n];
+    if (o === l) continue;
+    changed++;
+    const [, , , unO, p2O] = (o || '').split('\t').map(Number);
+    const [, , , unN, p2N] = l.split('\t').map(Number);
+    const bad = !o || !(unN <= unO) || !(p2N <= p2O);
+    if (bad) worse++;
+    console.log(`${bad ? '✗ ZHORŠENÍ' : '· změna   '}  ${o ? o.replace(/\t/g, ' | ') : '(nová varianta)'}\n             → ${l.replace(/\t/g, ' | ')}`);
+  }
+  console.log(changed === 0 ? 'Beze změny proti ' + diffF : `Změněno ${changed}, zhoršeno ${worse}.`);
+  if (worse > 0) process.exit(1);
+} else if (!saveF || args.includes('--list')) {
+  console.log('varianta\tcelkem\toznačeno\tneoznačeno\tP2\tkategorie');
+  for (const l of table) console.log(l);
+}
+if (sum.bad > 0) process.exit(1);
