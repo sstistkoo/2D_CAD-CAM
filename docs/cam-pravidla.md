@@ -98,6 +98,11 @@ tenčí, je ta poslední — a ta se udělá vždy.**
  „bez schodků“ — stopa offsetu začíná na hloubce vrstvy, ne u paty stěny
  (10. 12. 2026, odlitek zleva pod kuželem: držák u paty zahodil celý dojezd;
  `ops/long/segUtils.js` `startLeadOutAtDepth`, `lathe-left-shelf-under-cone`).
+- Kapsa mezi hranicí hrubování a koncem 📐 rozsahu Z se zužuje k místu, kde
+ hranice protne konec rozsahu. Poslední vrstva kapsy se udělá i tam: těsně
+ nad hranicí, rampou po hranici (12. 12. 2026, odlitek úsek 2 nožem PDNNN:
+ vrstva X33,23 měla okno 0,3 mm, další hloubka žádné — pás Z107…115 stál
+ 0,23 mm nad hranicí; `ops/long/rangeEndClose.js`).
 - **Výjimka (uživatel 23. 11. 2026):** první vrstva pod tenčím polotovarem
   smí být tenčí. Vrstvy jedou v jedné mřížce úseku; kde polotovar leží níž,
   první vrstva pod ním vyjde tenčí (lathe-zigzag-left-10 `N240` 1 mm při

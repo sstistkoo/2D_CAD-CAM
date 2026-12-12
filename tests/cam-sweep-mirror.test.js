@@ -19,13 +19,17 @@ import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
 const ROOT = join(__dirname, '..');
 const PROJ = join(ROOT, 'tests', 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
 
-/** Zbytky na dně: „Z a…b: až h [značka]", u zrcadla překlopené zpátky. */
-const floors = (out, mirrored) => out.split('\n')
+/**
+ * Zbytky na dně: rozsah Z a značka („Z a…b … [značka]"), u zrcadla překlopené
+ * zpátky; výška zvlášť — model materiálu ji v zrcadle zaokrouhlí o setinu jinak.
+ */
+const floorRows = (out, mirrored) => out.split('\n')
   .map(l => /^ {6}Z (-?[\d.]+)…(-?[\d.]+): až ([\d.]+) mm[^[]*(\[.*\])?/.exec(l)).filter(Boolean)
   .map(m => {
     const [a, b] = mirrored ? [-m[2], -m[1]] : [+m[1], +m[2]];
-    return `${a.toFixed(1)}…${b.toFixed(1)} ${m[3]} ${m[4] || ''}`.trim();
-  }).sort();
+    return { key: `${a.toFixed(1)}…${b.toFixed(1)} ${m[4] || ''}`.trim(), h: +m[3] };
+  }).sort((u, v) => (u.key < v.key ? -1 : 1));
+const floors = (out, mirrored) => floorRows(out, mirrored).map(r => r.key);
 
 describe('průchod nožů: úsek odlitku z druhé strany', () => {
   for (const knife of ['CL', 'DN']) {
@@ -49,6 +53,8 @@ describe('průchod nožů: úsek odlitku z druhé strany', () => {
         expect(outB).toBeTruthy();
         expect(floors(outA, false).length).toBeGreaterThan(0);
         expect(floors(outB, true)).toEqual(floors(outA, false));
+        const hA = floorRows(outA, false), hB = floorRows(outB, true);
+        hA.forEach((r, j) => expect(Math.abs(r.h - hB[j].h)).toBeLessThanOrEqual(0.02));
       } finally { rmSync(dir, { recursive: true, force: true }); }
     }, 300000);
   }

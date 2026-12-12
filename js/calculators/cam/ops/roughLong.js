@@ -26,7 +26,7 @@ import { makeDepthTabs } from './long/depthTabs.js';
 import { makeResidualGuard } from './long/residualGuard.js';
 import { makeHolderFit } from './long/holderFit.js';
 import { makeEntryRamp } from './long/entryRamp.js';
-import { trimChainRampsOverCut } from './long/rampOverCut.js';
+import { trimChainRampsOverCut } from './long/rampOverCut.js'; import { closePocketsAtRangeEnd } from './long/rangeEndClose.js';
 import { makeIntervalScan } from './long/intervalScan.js';
 import { makeRunScan } from './long/runScan.js';
 import { makeHolderTrim } from './long/holderTrim.js'; import { dropLeadOutHead, capLeadOutDescent } from './long/leadOutHead.js';
@@ -3013,7 +3013,7 @@ export function genLongPasses(ctx) {
   // tady, nad konečným pořadím a tvarem průchodů (ops/long/rampOverCut.js).
   trimChainRampsOverCut(passes, {
     T, noseLiftX: noseLiftL, plungeTan: effPlungeTanL, stockTopAt: offsetStockTopXAtZ,
-  }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
+  }); closePocketsAtRangeEnd(passes, { zLo: rangeZLoL, offsetXAt, step }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
 
   if (globalThis.__RESIDUAL_TRACKER_DUMP__) {
     const tracker = new ResidualTracker(prms, stockPathSegments, {
