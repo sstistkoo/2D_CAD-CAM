@@ -1095,6 +1095,31 @@ async function check(file) {
       if (Math.abs(dz) < 1e-6) continue;
       const slope = (lo.x - hi.x) / dz, sz = Math.sign(dz);
       const lineX = (z) => lo.x + slope * (z - lo.z);
+      // OFFSET ČÁRY UŘÍZNUTÝ PŘED JEJÍM KONCEM (12. 12. 2026): generátor
+      // může offset čáry uříznout už na čele dílu, za kterým čára jde dál
+      // vzduchem nad polotovarem (odlitek, úsek 5 kulatou R6: offset končí
+      // na čele Z−6,2, čára 45° až na Z−9,19). Hranice hrubování tu nespadne
+      // svisle — chybějící kus čáry se doplní jako dráha (posun o offset,
+      // u kulaté střed nosu o R výš). Pás pod ním je druhé strany (pravidlo 1).
+      const oR = g.offRough;
+      if (oR && oR.p1 && oR.p2 && Number.isFinite(oR.p1.x) && Number.isFinite(oR.p2.x)) {
+        const oLo = oR.p1.x <= oR.p2.x ? oR.p1 : oR.p2;
+        const ux = hi.x - lo.x, uz = hi.z - lo.z, L2 = ux * ux + uz * uz;
+        const t = ((oLo.x - lo.x) * ux + (oLo.z - lo.z) * uz) / L2;
+        const dX = oLo.x - (lo.x + t * ux), dZ = oLo.z - (lo.z + t * uz);
+        const end = { x: lo.x + dX, z: lo.z + dZ }, top = { x: hi.x + dX, z: hi.z + dZ };
+        if (t > 0.02 && Math.abs(end.z - oLo.z) >= 0.5) {
+          // Celá čára (i kus s offsetem): dosah tam jinak stahuje svislý pád
+          // offsetu na čele, který vrstvy nejedou.
+          const gap = toolReach(P, [[top, end]], allow, fLo + 0.25, 0.25, nK, czLim);
+          const gA = Math.min(top.z, end.z, hi.z, lo.z), gB = Math.max(top.z, end.z, hi.z, lo.z);
+          if (gap) for (let k = 0; k < reachPL.length; k++) {
+            const z = fLo + 0.25 * (k + 1);
+            if (z < gA || z > gB || !Number.isFinite(gap[k])) continue;
+            reachPL[k] = Number.isFinite(reachPL[k]) ? Math.max(reachPL[k], gap[k]) : gap[k];
+          }
+        }
+      }
       let zEnd = lo.z;
       for (let z = lo.z + sz * 0.25; sz > 0 ? z <= fHi : z >= fLo; z += sz * 0.25) {
         const lx = lineX(z), pa = topXOnLoop(allowLoop, z);
