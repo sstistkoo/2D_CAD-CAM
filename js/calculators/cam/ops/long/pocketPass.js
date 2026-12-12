@@ -612,8 +612,18 @@ if (!corner) {
 // jen na samotnou kapsu, místo aby zajížděla za ni do navazujícího
 // úseku kontury.
 const buildPocketPass = (X, gapHi, ivLocal, cornerLocal, withLeadIn, withLeadOut) => {
-  const leadIn = withLeadIn
+  const leadIn0 = withLeadIn
     ? clipLeadInToDepth(holderTrimLeadIn(traceOffsetPath(gapHi, cornerLocal.z)), X) : [];
+  // ZAČÁTEK NÁJEZDU V MATERIÁLU (12. 12. 2026, pravidlo 6). Nájezd po kontuře
+  // navazuje na konec předchozího intervalu téže hloubky. Když ten interval
+  // průchod nevydal (vynechaný vjezd), nad začátkem nájezdu stojí materiál
+  // a sjezd k němu je kolmý zápich — odlitek uživatele, úsek 5 nožem PCLNR:
+  // `G1 X27.566` na Z69,714, 17 mm². Kapsa pak vjede rampou z povrchu přes
+  // roh (stockEntryRamp níž), nájezd se zahodí.
+  const leadInBuried = leadIn0.length > 0 && typeof buriedCutArea === 'function'
+    && buriedCutArea([{ type: 'line', x1: leadIn0[0].x1 + step, z1: leadIn0[0].z1, x2: leadIn0[0].x1, z2: leadIn0[0].z1 }]) > 0.05
+    && !!stockEntryRamp(cornerLocal.x, cornerLocal.z);
+  const leadIn = leadInBuried ? [] : leadIn0;
   const dzRampFull = (cornerLocal.x - X) / effPlungeTanL;
   const availWidth = cornerLocal.z - ivLocal.zEnd;
   const dzRamp = Math.min(dzRampFull, availWidth);

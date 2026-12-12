@@ -397,6 +397,11 @@ export function emitOpenInterval(D) {
   // rohu) hlídá cornerAlreadyRampedOut (níž) — ten teď navíc ověřuje
   // dosaženou hloubku (reachedX), takže potlačí kapsu jen když ji
   // ramp opravdu vyřešil celou.
+  // Roh sjetý rampou dojezdu se zapíše (`rampedOutCorners`) až s VYDANÝM
+  // průchodem: vrstvu může ještě vynechat hlídání sjezdu níž a kapsa za
+  // hrbem by pak svou emisi potlačila kvůli rampě, která nikdy nejela
+  // (odlitek uživatele, úsek 5 nožem PCLNR: celý úsek bez průchodu, 12. 12. 2026).
+  let rampedCorner = null;
   if (prms.noStepRoughing && iv.blocked) {
     // Bez schodků: místo odskoku se dál sleduje kontura (G1/G2/G3),
     // aby se obrobil schod vůči sousedním zaberum a nezůstal materiál.
@@ -477,7 +482,7 @@ export function emitOpenInterval(D) {
       ? straightRunEndZ(currentX, rampTarget.z, effZMin)
       : null;
     // Roh pod vrstvou: rampa z něj ještě nejela (reachedX = roh, níž nic).
-    if (rampTarget) rampedOutCorners.push({ x: corner.x, z: corner.z, reachedX: headCutOk ? corner.x : rampTarget.x });
+    if (rampTarget) rampedCorner = { x: corner.x, z: corner.z, reachedX: headCutOk ? corner.x : rampTarget.x };
     // Ořízlá rampa nechala pod currentX klín materiálu, který žádná
     // hlubší vrstva sama nenajde (leží mimo její vlastní Z-interval) —
     // dokončí se až po skončení hloubkové smyčky tohoto regionu.
@@ -833,6 +838,7 @@ export function emitOpenInterval(D) {
       passObj.rampAllFeed = true;
     }
   }
+  if (rampedCorner) rampedOutCorners.push(rampedCorner);
   passes.push(passObj);
   // Schodová evidence (Fáze 3a): JEN ZKRÁCENÉ konce. Nezkrácený
   // průchod končí na stěně offsetu — ta už je v siluetě zakázané

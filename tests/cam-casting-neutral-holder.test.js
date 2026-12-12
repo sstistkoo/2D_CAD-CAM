@@ -14,6 +14,10 @@
 //    dno u stěny za vrstvou (`wallLeadOut`) a první vrstva pod 📐 X max bez
 //    dojezdu (roughLong `prevX` = strop pásu). Dojezd nesmí spárovat kusy přes
 //    hrb, na jehož vrchol nevyjede (humpOrder.js) — jinak tříska 6 mm (VJ).
+//  - Úsek 5 nožem PCLNR: celý úsek bez průchodu. Vynechaný otevřený vjezd
+//    si zapsal „roh sjetý rampou" a kapsa za hrbem kvůli němu potlačila
+//    emisi (openPass.js `rampedCorner`); nájezd kapsy pak začínal v
+//    materiálu (kolmý zápich, pocketPass.js `leadInBuried`).
 //  - Úsek 3 (začátek rozsahu Z107,236 na strmém svahu): klín u hranice
 //    destička nedosáhne bez dotyku polotovaru za hranicí — nahlásí se
 //    (boundaryWedge.js, pravidlo 11).
@@ -56,6 +60,15 @@ describe('odlitek, neutrální držák PDNNN: bez kolize držáku', () => {
     // `airGapAfterWedge`): dřív zůstala celá, zbytek až 19,4 mm.
     const sizes = out.split('\n').map(l => /^ {6}Z .*až ([\d.]+) mm/.exec(l)).filter(Boolean).map(m => +m[1]);
     expect(Math.max(...sizes)).toBeLessThan(10);
+  }, 300000);
+
+  it('úsek 5 nožem PCLNR: kapsa za hrbem Z18…50 se obrobí, bez kolmého zápichu', () => {
+    const out = rules(FIX('lathe-right-casting-cl-hump-pocket'));
+    expect(out).toMatch(/P2 kolize: 0/);
+    expect(out).toMatch(/P6 zanoření strměji než dovoleno: 0/);
+    expect(unmarked(out)).toEqual([]);
+    const spans = out.split('\n').map(l => /^ {6}Z ([-\d.]+)…([-\d.]+):/.exec(l)).filter(Boolean).map(m => [+m[1], +m[2]]);
+    expect(spans.filter(([a, b]) => a < 50 && b > 20)).toEqual([]);
   }, 300000);
 
   it('úsek 3: klín u začátku rozsahu se nahlásí (pravidlo 11)', () => {
