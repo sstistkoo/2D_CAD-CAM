@@ -14,11 +14,16 @@
 //   node scripts/cam_tool_sweep.mjs --keep=dir            # varianty .camprog nechat v dir
 //   node scripts/cam_tool_sweep.mjs --check               # = --diff=scripts/cam-sweep-baseline.tsv
 //   node scripts/cam_tool_sweep.mjs --save-baseline       # po ZLEPŠENÍ uložit baseline
+//   node scripts/cam_tool_sweep.mjs --machine=carousel --check   # karusel „po X" (vlastní baseline)
 //
 // Výchozí projekt: odlitek uživatele v 10 úsecích (5 zprava, 4 zleva, 1 zprava
 // u stěny), tests/fixtures/cam-sweep/odlitek-10-useku.camprog.
 // Sloupce: varianta, porušení celkem, z toho označená, NEOZNAČENÁ, kolize (P2),
 // kategorie ✗. Zhoršení = víc neoznačených nebo víc kolizí než v --diff.
+//
+// --machine=carousel: každý úsek se převede na díl karuselu, jehož výpočet
+// v prohozených osách je zase ten úsek (scripts/lib/camSweepCarousel.mjs).
+// Varianty `k-uN-nůž`, baseline scripts/cam-sweep-baseline-carousel.tsv.
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'fs';
 import { join, dirname, basename } from 'path';
 import { tmpdir } from 'os';
@@ -52,17 +57,21 @@ for (const id of want) {
   if (k) knives[id] = k; else console.error(`Nůž ${id} v katalogu není — vynechán.`);
 }
 
+const carousel = opt('machine', 'lathe') === 'carousel';
+const toCarousel = carousel ? (await imp('scripts/lib/camSweepCarousel.mjs')).carouselConverter : null;
+const conv = toCarousel ? await toCarousel(root) : null;
 const keep = opt('keep');
 const outD = keep || mkdtempSync(join(tmpdir(), 'skica-sweep-'));
 mkdirSync(outD, { recursive: true });
 const files = [];
 for (const s of parts) {
-  const base = partProg(prog, s);
-  if (!base) continue;
+  const lathe = partProg(prog, s);
+  const base = lathe && conv ? conv(lathe) : lathe;
+  if (!base) { if (lathe) console.error(`Úsek ${s}: na karusel nejde převést (strop kroku X max) — vynechán.`); continue; }
   for (const [id, k] of Object.entries(knives)) {
     const q = JSON.parse(JSON.stringify(base));
     q.params = { ...q.params, ...k.tool, toolName: k.name };
-    const f = join(outD, `u${s}-${id}.camprog`);
+    const f = join(outD, `${carousel ? 'k-' : ''}u${s}-${id}.camprog`);
     writeFileSync(f, JSON.stringify(q));
     files.push(f);
   }
@@ -110,13 +119,15 @@ const line = (n) => {
   return `${n}\t${r.tot}\t${r.expl}\t${r.unmarked}\t${r.p2}\t${r.cats.join('; ')}`;
 };
 const table = names.map(line);
+// Karusel: reálný G-kód (X ↔ Z, G2 ↔ G3) musí být prohozený výpočet, který kontrola měřila.
+const swapBad = carousel ? await (await imp('scripts/lib/camSweepCarousel.mjs')).swapConsistency(root, files) : [];
 if (!keep) rmSync(outD, { recursive: true, force: true });
 
 const sum = names.reduce((a, n) => { const r = rows[n]; if (r && r.tot !== null) { a.tot += r.tot; a.un += r.unmarked; a.p2 += r.p2; } else a.bad++; return a; }, { tot: 0, un: 0, p2: 0, bad: 0 });
-console.log(`PRŮCHOD NOŽŮ · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+console.log(`PRŮCHOD NOŽŮ${carousel ? ' (karusel po X)' : ''} · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 console.log(`Porušení ${sum.tot}, NEOZNAČENÁ ${sum.un}, kolize (P2) ${sum.p2}${sum.bad ? `, kontrola selhala u ${sum.bad}` : ''}`);
 
-const BASE = join(root, 'scripts', 'cam-sweep-baseline.tsv');
+const BASE = join(root, 'scripts', carousel ? 'cam-sweep-baseline-carousel.tsv' : 'cam-sweep-baseline.tsv');
 const saveF = opt('save', args.includes('--save-baseline') ? BASE : null), diffF = opt('diff', args.includes('--check') ? BASE : null);
 if (saveF) { writeFileSync(saveF, table.join('\n') + '\n'); console.log(`Uloženo: ${saveF}`); }
 if (diffF) {
@@ -139,4 +150,8 @@ if (diffF) {
   console.log('varianta\tcelkem\toznačeno\tneoznačeno\tP2\tkategorie');
   for (const l of table) console.log(l);
 }
-if (sum.bad > 0) process.exit(1);
+if (carousel) {
+  console.log(swapBad.length === 0 ? `G-kód karuselu = prohozený výpočet u všech ${files.length} variant.`
+    : `✗ G-kód karuselu ≠ prohozený výpočet (${swapBad.length}):\n` + swapBad.map(b => `  ${basename(b.file, '.camprog')}: ${b.msg}`).join('\n'));
+}
+if (sum.bad > 0 || swapBad.length > 0) process.exit(1);

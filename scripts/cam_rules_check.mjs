@@ -334,6 +334,8 @@ async function check(file) {
   // měření = poloměr). Z původních `prog.zLimits` se hlásil zbytek i mimo
   // rozsah X (u3-beyond poloměr 69…526 při rozsahu 705,9…901; audit 24. 11. 2026).
   const zLim = (carouselXZ ? xz.S.zLimits : prog.zLimits) || {};
+  // Totéž pro meze X: u karuselu rozsah výšky stroje = X min / X max měření.
+  const xLimM = (carouselXZ ? xz.S.xLimits : prog.xLimits) || {};
   const P = r.params;
   const ap = parseFloat(P.depthOfCut);
   // ČELNÍ HRUBOVÁNÍ: vrstva má hloubku v Z a průchod jede v X. Měří se stejným
@@ -922,7 +924,7 @@ async function check(file) {
 
   // P7 — první vrstva pod vrcholem hrbu jede přes hrb vcelku (scripts/lib/camRuleHump.mjs).
   // Strop 📐 X max (pravidlo 12) posunutý o zdvih nosu jako v generátoru (roughLong `rxHi`).
-  const humpXMax = carouselXZ ? null : rangeX.xBoundValue(prog.xLimits, 'max');
+  const humpXMax = rangeX.xBoundValue(xLimM, 'max');
   found.humpBreak = face ? [] : checkHumpContinuity(sp, offsetXAt, { zigzag: P.roughingStrategy === 'zigzag',
     xCap: humpXMax === null ? null : humpXMax + (ins.noseLiftX || 0) });
 
@@ -1252,7 +1254,7 @@ async function check(file) {
   for (const e of [...(r.errors || []), ...((r.S && r.S.genNotes) || [])]) {
     if (!e || typeof e !== 'object' || !Array.isArray(e.zones)) continue;
     const tag = /držák/i.test(e.msg) ? 'držák' : /^Hlídání (destičky|upichováku)/.test(e.msg) ? 'destička'
-      : /^Začátek 📐 rozsahu Z/.test(e.msg) ? 'hranice'
+      : /^Začátek 📐 rozsahu [XZ] \(pravidlo 11\)/.test(e.msg) ? 'hranice'
       : /rampa|vjezd|zanoř/i.test(e.msg) ? 'bez vjezdu' : /📐 X min/.test(e.msg) ? 'mez X min' : 'vynecháno';
     for (const z of e.zones) {
       if (face) {
@@ -1272,7 +1274,7 @@ async function check(file) {
     // ZBYTEK MIMO 📐 ROZSAH X (pravidlo 12, úseky „do Ø…"): volba uživatele.
     // Zbytek, který jen zčásti leží nad X min, se zúží na tu část (úsek 3
     // odlitku 9. 12.: pás Z 39…107 pod mezí + převis Z ~106 nad ní).
-    const inX = !face && !carouselXZ ? floorInXRange(rangeX, prog.xLimits, f,
+    const inX = !face ? floorInXRange(rangeX, xLimM, f,
       (z) => ({ top: topAt(TL(rm.model.loops), z), pt: topXOnLoop(allowLoop, z) ?? 0 }), TOL_FLOOR) : null;
     if (inX === 'outside') { f.xRange = true; continue; }
     if (inX && (inX.z0 > f.z0 || inX.z1 < f.z1)) {
