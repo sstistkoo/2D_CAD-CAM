@@ -39,13 +39,16 @@ const H = 0.25;
  * @param {(p:object) => boolean} o.holderBad   držák se nevejde (vjezd i průchod)
  * @param {Array<{zLo:number,zHi:number,x:number}>} [o.avoidZones]  dna, kam se držák nevejde
  *   (`pocketHolder` z pocketPass.js) — tam se uzavírací krok nevkládá
+ * @param {boolean} [o.leadOut]  bez schodků: krok, který skončí o stoupající offset,
+ *   dojede po něm nahoru na hladinu vrstvy (`wallLeadOut`)
  * @returns {number} počet vložených průchodů
  */
-export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, stockTopAt = null, clearOf, holderBad, avoidZones = [] }) {
+export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, stockTopAt = null, clearOf, holderBad, avoidZones = [], leadOut = false }) {
   if (!(step > 0) || !(plungeTan > 0) || typeof offsetXAt !== 'function') return 0;
   // Tolerance sklonu: svah přesně pod úhlem zanoření (kužel 15° při 15°).
   const tanMax = Math.tan(Math.atan(plungeTan) + 0.25 * Math.PI / 180);
   let added = 0;
+  wallLeadIns({ passes, from, step, tanMax, offsetXAt, stockTopAt, clearOf, holderBad });
   // Dvě kola. Druhé (`beyond`) zkouší pod VLOŽENÝMI kroky i cíle dál po dně
   // (`tailTargets`) — až po prvním, aby `takenBefore` viděl všechny kroky
   // prvního kola (jinak by krok pod krokem zdvojil pozdější krok na dno a ten
@@ -65,7 +68,7 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
       }
       const add = [];
       for (const run of runs) {
-        const c = tailCandidate(p.x, run, { passes, step, plungeTan, tanMax, offsetXAt, stockTopAt, clearOf, beyond });
+        const c = tailCandidate(p.x, run, { passes, step, plungeTan, tanMax, offsetXAt, stockTopAt, clearOf, beyond, leadOut });
         if (c && !holderBad(c) && !inAvoid(c, avoidZones, step)) add.push(c);
       }
       if (add.length === 0) continue;
@@ -97,7 +100,7 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
  * Uzavírací krok pod úsekem `run` hladiny `x` (nebo null): klín tenčí než ap,
  * nepokrytý hlubším průchodem, rampa nejvýš pod úhlem zanoření.
  */
-function tailCandidate(x, run, { passes, step, plungeTan, tanMax, offsetXAt, stockTopAt, clearOf, beyond = false }) {
+function tailCandidate(x, run, { passes, step, plungeTan, tanMax, offsetXAt, stockTopAt, clearOf, beyond = false, leadOut = false }) {
   const dir = Math.sign(run.zE - run.zS);
   if (dir === 0) return null;
   const t = tailOf(x, run.zS, run.zE, dir, offsetXAt);
@@ -144,6 +147,10 @@ function tailCandidate(x, run, { passes, step, plungeTan, tanMax, offsetXAt, sto
     // Nad dráhou kroku musí stát polotovar (offsetová čára polotovaru JE
     // materiál, pravidlo 9) — jinak by jel vzduchem.
     if (stockTopAt && !stockAbove(c, stockTopAt)) return null;
+    if (leadOut && wall) {
+      const lo = wallLeadOut(xb, ze, run.zE, dir, x, offsetXAt, clearOf);
+      if (lo.length > 0) c.contourLeadOut = lo;
+    }
     return c;
   }
   return null;
@@ -249,4 +256,110 @@ function stockAbove(c, stockTopAt) {
     }
   }
   return len >= 1;
+}
+
+/**
+ * DOJEZD KROKU PO STOUPAJÍCÍM DNĚ (12. 12. 2026, pravidlo 3). Krok skončí
+ * tam, kde offset začne stoupat nad jeho hloubku — na zakřiveném dně drážky
+ * je to hned za nejnižším bodem. Odlitek uživatele, úsek 5 (drážka R23,5,
+ * PDNNN i PVJNR): krok X20,247 jel jen Z35,1…34,1 a pravá půlka dna až
+ * k vrstvě X23,566 (Z23…34) zůstala až 3 mm nad přídavkem. Krok teď dojede
+ * po offsetu nahoru na hladinu vrstvy `xTop` (jako dojezd bez schodků),
+ * tětivami po 0,5 mm; tětiva, která by škrtla konturu (`clearOf`), dojezd
+ * ukončí.
+ * @returns {Array<object>} úsečky dojezdu (prázdné = žádný)
+ */
+function wallLeadOut(xb, ze, zLimit, dir, xTop, offsetXAt, clearOf) {
+  const out = [];
+  let px = xb, pz = ze;
+  const DZL = 0.5;
+  for (let z = ze + dir * DZL; dir * (zLimit - z) >= -1e-9; z += dir * DZL) {
+    const o = offsetXAt(z);
+    if (o === null || o < px - 1e-3) break;            // offset klesá: konec svahu
+    let nz = z, nx = o;
+    if (o >= xTop) {                                   // hladina vrstvy: dosednout přesně
+      let a = pz, b = z;
+      for (let k = 0; k < 30; k++) { const m = (a + b) / 2, om = offsetXAt(m); if (om !== null && om >= xTop) b = m; else a = m; }
+      nz = b; nx = xTop;
+    }
+    if (!clearOf(px, pz, nx, nz)) break;
+    out.push({ type: 'line', x1: px, z1: pz, x2: nx, z2: nz });
+    px = nx; pz = nz;
+    if (nx >= xTop - 1e-6) break;
+  }
+  return out;
+}
+
+/**
+ * VJEZD PO MÍRNÉ STĚNĚ MÍSTO RAMPY Z POVRCHU (12. 12. 2026, pravidla 3 a 10).
+ * Vrstva, která vjíždí rampou z povrchu polotovaru (`ramp.surfX`), nechá nad
+ * stěnou za sebou klín: rampa jde pod úhlem zanoření, stěna mírněji, a mezi
+ * nimi stojí polotovar tenčí než ap. Odlitek uživatele, úsek 5 (drážka
+ * R23,5, levý svah ~33°): vrstva X23,566 sjela z povrchu Z49,2 a klín
+ * Z47,8…52,8 zůstal až 2,3 mm nad přídavkem (PDNNN; PVJNR 1,6 mm). Kde je
+ * stěna mírnější než úhel zanoření a od místa, kde se jí dotkne povrch
+ * polotovaru, ji lze sjet tětivami po 0,5 mm mimo konturu (`clearOf`) a
+ * nejvýš o ap (pravidlo 3), vrstva vjede po stěně (pravidlo 10, bod 1) a
+ * klín vezme. Držák musí projít (`holderBad`, pravidlo 2).
+ */
+function wallLeadIns({ passes, from, step, tanMax, offsetXAt, stockTopAt, clearOf, holderBad }) {
+  if (typeof stockTopAt !== 'function') return;
+  for (let i = from; i < passes.length; i++) {
+    const p = passes[i];
+    if (!p || p.type !== 'long' || !p.ramp || !Number.isFinite(p.ramp.surfX) || p.contourLeadIn
+        || p.pocketReposition || p.rampFeedFrom || p.emitChainFrom || p.noRetract
+        || !Number.isFinite(p.x) || !Number.isFinite(p.zStart) || !Number.isFinite(p.zEnd)) continue;
+    const dir = Math.sign(p.zEnd - p.zStart);
+    if (dir === 0) continue;
+    const r = p.ramp;
+    // Kde offset dosedne na hloubku vrstvy (začátek těla po stěně).
+    const o0 = offsetXAt(p.zStart);
+    if (o0 === null || Math.abs(o0 - p.x) > 0.3) continue;
+    // Zpět po stěně (proti směru řezu) až tam, kde se jí dotkne materiál nad
+    // ní: polotovar, nejvýš hladina mělčí vrstvy, ze které rampa začíná (`r.x0`).
+    const pts = [{ x: Math.max(o0, p.x), z: p.zStart }];
+    let gap = 0, ok = false;
+    for (let z = p.zStart - dir * 0.5, k = 0; k < 80; z -= dir * 0.5, k++) {
+      const o = offsetXAt(z), st0 = stockTopAt(z);
+      if (o === null || st0 === null) break;
+      const st = Math.min(st0, r.x0);
+      if (o < pts[pts.length - 1].x - 1e-3) break;            // stěna nestoupá
+      if (st <= o + 0.05) {                                     // materiál končí na stěně
+        const prev = pts[pts.length - 1];
+        let a = prev.z, b = z;                                  // dosednout přesně na hladinu
+        for (let n = 0; n < 30; n++) {
+          const m = (a + b) / 2, om = offsetXAt(m), sm = stockTopAt(m);
+          if (om !== null && sm !== null && om >= Math.min(sm, r.x0) - 0.05) b = m; else a = m;
+        }
+        const ob = offsetXAt(b);
+        if (ob === null || ob - p.x > step + 0.05) break;       // víc než ap
+        pts.push({ x: ob, z: b });
+        ok = true; break;
+      }
+      if (o - p.x > step + 0.05) break;                         // víc než ap
+      pts.push({ x: o, z });
+      gap = Math.max(gap, st - o);
+    }
+    if (!ok || gap < 0.3 || pts.length < 3) continue;
+    const top = pts[pts.length - 1];
+    // Jen když rampa klín opravdu nechá: povrch na stěně leží za jejím začátkem.
+    if (dir * (r.z0 - top.z) < 0.5) continue;
+    pts.reverse();
+    const li = [];
+    let bad = false;
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      if (Math.abs(a.x - b.x) / Math.abs(a.z - b.z) > tanMax || !clearOf(a.x, a.z, b.x, b.z)) { bad = true; break; }
+      li.push({ type: 'line', x1: a.x, z1: a.z, x2: b.x, z2: b.z });
+    }
+    if (bad || li.length === 0) continue;
+    const last = li[li.length - 1];
+    last.x2 = p.x;
+    const c = { ...p, contourLeadIn: li };
+    delete c.ramp; delete c.rampAllFeed; delete c.entryRangeRamp;
+    if (holderBad(c)) continue;
+    p.contourLeadIn = li;
+    p.wallLeadIn = true;
+    delete p.ramp; delete p.rampAllFeed; delete p.entryRangeRamp;
+  }
 }

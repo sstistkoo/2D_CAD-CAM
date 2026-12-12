@@ -1448,7 +1448,7 @@ export function genLongPasses(ctx) {
         buriedCutArea: newCutArea,   // pojistka zasypaného dobrání (pocketCornerBuried.js), všechny tvary
         // Klíč plátku `pocketLeadOutNoStep` (dnes jen kulatá): dojezd schodu.
         pocketLeadOut: ins.pocketLeadOutNoStep && prms.noStepRoughing ? {
-          prevX: depthIdx > 0 ? depths[depthIdx - 1] : null,
+          prevX: depthIdx > 0 ? depths[depthIdx - 1] : machiningRangeX && Number.isFinite(machiningRangeX.xHi) ? Math.min(currentX + step, machiningRangeX.xHi + noseLiftL) : null,   // 1. hloubka pod 📐 X max: dojezd po strop pásu (pravidlo 3)
           nextX: depthIdx + 1 < depths.length ? depths[depthIdx + 1] : -Infinity,
           findLeadOutEndZ,
         } : null,
@@ -2978,7 +2978,7 @@ export function genLongPasses(ctx) {
   // měření (test potřebuje stav „po všech průchodech"). V produkci by to byla
   // druhá, zahozená stavba téhož — a od zapnutí `orderAwareHolder` výchozí
   // by běžela při každém přepočtu.
-  if (!plungeDisabled(prms) && !isParting) addSlopeTails({ passes, from: passesAtStart, step, plungeTan: effPlungeTanL, offsetXAt, stockTopAt: offsetStockTopXAtZ, clearOf: rampClearOfContour, avoidZones: skipZones.filter(z => z.kind === 'pocketHolder'), holderBad: (q) => holderFitAreaAlong(q) > HOLDER_FIT_TOL || holderFitArea(q.zStart, q.x, 0, ownCutOf(q, [])) > HOLDER_FIT_TOL || (orderAware && residEntryArea(q, [], RESIDUAL_FIT_TOL) > RESIDUAL_FIT_TOL) });   // tenká poslední vrstva po svahu (ops/long/slopeTail.js)
+  if (!plungeDisabled(prms) && !isParting) addSlopeTails({ passes, from: passesAtStart, step, plungeTan: effPlungeTanL, offsetXAt, stockTopAt: offsetStockTopXAtZ, clearOf: rampClearOfContour, avoidZones: skipZones.filter(z => z.kind === 'pocketHolder'), leadOut: !!prms.noStepRoughing, holderBad: (q) => holderFitAreaAlong(q) > HOLDER_FIT_TOL || holderFitArea(q.zStart, q.x, 0, ownCutOf(q, [])) > HOLDER_FIT_TOL || (orderAware && residEntryArea(q, [], RESIDUAL_FIT_TOL) > RESIDUAL_FIT_TOL) });   // tenká poslední vrstva po svahu (ops/long/slopeTail.js)
   // Vrstva pokračuje přes nízký hrb — viz ops/long/humpMerge.js.
   const hummockMerges = mergeLayersOverHump(passes, ins, offsetXAt, dzScan, DZ_CAP);
 

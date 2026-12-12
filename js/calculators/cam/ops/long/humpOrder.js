@@ -74,6 +74,16 @@ function topTouched(keyed, upTo, end) {
   return false;
 }
 
+// Dojezd, který vyjel nad vrstvu, ale NE na vrchol hrbu mezi oběma kusy,
+// přes hrb nepřejede — `humpMerge.js` je nespojí (obálka vyčnívá nad dojezd)
+// a spárování by jen zrušilo odložení: kus za hrbem a s ním hlubší vrstvy
+// před hrbem pak jely dřív než mělčí vrstva (odlitek uživatele, úsek 5, VJ:
+// dojezd X27,566 k límci X28,742, hrb X31,57 → tříska 6 mm, 12. 12. 2026).
+function humpAboveLeadOut(end, b, humps) {
+  if (!end || !Number.isFinite(end.x2) || !Number.isFinite(end.z2) || !Number.isFinite(b.zStart)) return false;
+  return humps.some(h => h.zBack <= end.z2 + TOL && h.zBack >= b.zStart - TOL && h.top > end.x2 + HUMP_TOP_TOL);
+}
+
 // Totéž pro VRCHOL HRBU mezi dvěma kusy vrstvy: projela ho už dřívější
 // dráha — tělem, nájezdem, dojezdem nebo rampou — na jeho výšce nebo níž?
 // První vrstva, která na hrb narazí, přes něj vede dojezdem (ne tělem), takže
@@ -151,7 +161,8 @@ export function orderByHumps(list, offsetXAt, opts = {}) {
       && !(b.contourLeadIn || b.pocketReposition || b.pocketEntry)
       && lo && lo.length > 0 && lo[lo.length - 1].x2 > a.x + 0.01
       && !topTouched(keyed, n - 1, lo[lo.length - 1])
-      && !humpRidden(keyed, n - 1, a, b, humps);
+      && !humpRidden(keyed, n - 1, a, b, humps)
+      && !humpAboveLeadOut(lo[lo.length - 1], b, humps);
     if (pair) keyed[n].k = keyed[n - 1].k;
     else if (keyed[n].k > keyed[n - 1].k) deferredSeen = true;
   }

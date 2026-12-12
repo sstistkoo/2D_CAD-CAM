@@ -31,11 +31,11 @@ u3-DN	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u3-RD	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u3-nR3	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u3-nR5	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
-u4-CL	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
+u4-CL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u4-DJ	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u4-VJ	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u4-TG	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
-u4-WL	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
+u4-WL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u4-CB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u4-SB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u4-DN	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
@@ -44,12 +44,12 @@ u4-nR3	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u4-nR5	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-CL	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-DJ	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
-u5-VJ	7	3	4	0	P3 zbytek na dně (chybí poslední vrstva): 6; P7 vrstva přes hrb vcelku až na konec: 1
+u5-VJ	4	4	0	0	P3 zbytek na dně (chybí poslední vrstva): 4
 u5-TG	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-WL	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-CB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u5-SB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
-u5-DN	6	3	3	0	P3 zbytek na dně (chybí poslední vrstva): 6
+u5-DN	4	4	0	0	P3 zbytek na dně (chybí poslední vrstva): 4
 u5-RD	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u5-nR3	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-nR5	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
@@ -93,7 +93,7 @@ u9-TG	0	0	0	0
 u9-WL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u9-CB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u9-SB	0	0	0	0	
-u9-DN	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
+u9-DN	0	0	0	0	
 u9-RD	0	0	0	0	
 u9-nR3	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u9-nR5	0	0	0	0	

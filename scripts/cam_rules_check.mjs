@@ -921,7 +921,10 @@ async function check(file) {
   found.plunge = onePerLine(found.plunge);
 
   // P7 — první vrstva pod vrcholem hrbu jede přes hrb vcelku (scripts/lib/camRuleHump.mjs).
-  found.humpBreak = face ? [] : checkHumpContinuity(sp, offsetXAt, { zigzag: P.roughingStrategy === 'zigzag' });
+  // Strop 📐 X max (pravidlo 12) posunutý o zdvih nosu jako v generátoru (roughLong `rxHi`).
+  const humpXMax = carouselXZ ? null : rangeX.xBoundValue(prog.xLimits, 'max');
+  found.humpBreak = face ? [] : checkHumpContinuity(sp, offsetXAt, { zigzag: P.roughingStrategy === 'zigzag',
+    xCap: humpXMax === null ? null : humpXMax + (ins.noseLiftX || 0) });
 
   for (const q of hRuns) {
     if (q.len > 1 && q.cut > 0.05 && q.worst > 0.05 && q.worst < ap - THIN && (!rmPlan.model || q.worstPlan < ap - THIN))

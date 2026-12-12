@@ -252,6 +252,11 @@ Doplněno uživatelem 29. 9. 2026 večer (díly `projekt_2026-09-29 (7)–(9)`):
    končí na konci nájezdu — žádný přejezd k mezi a šikmý návrat zpět
    („taneček" u meze úseku 1).
 
+- Hrb, jehož vrchol leží nad stropem 📐 X max (pravidlo 12, u kulaté + R),
+  vrstva kopírovat nesmí — přeruší se na něm a kontrola to za porušení
+  nebere (`scripts/lib/camRuleHump.mjs`, `xCap`; odlitek uživatele, úsek 5,
+  12. 12. 2026). Test: `tests/cam-casting-neutral-holder.test.js`.
+
 ## Pravidlo 8 — Pořadí úseků ✅ schváleno
 
 **Úseky se obrábějí po řadě od strany, odkud se obrábí — Ú1, Ú2, Ú3, … —

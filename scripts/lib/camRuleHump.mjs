@@ -27,9 +27,11 @@ const HUG_ABOVE = 0.15;   // mm nad čarou kopírování (numerika oblouků)
  * @param sp        simPath (body { x, z, type })
  * @param offsetXAt offset dráhy (střed nosu) na z, null = mimo
  * @param opts.zigzag  Cik cak — hrb smí pokrýt i dvojice jízd (viz níž)
+ * @param opts.xCap    strop dráhy středu nosu (📐 X max + zdvih nosu), null = bez stropu;
+ *                     hrb s vrcholem nad ním vrstva přejet nesmí (pravidlo 12)
  * @returns [{ i, x, h0, h1, top }] — i = index pohybu, kde vrstva za hrbem začala zvlášť
  */
-export function checkHumpContinuity(sp, offsetXAt, { zigzag = false } = {}) {
+export function checkHumpContinuity(sp, offsetXAt, { zigzag = false, xCap = null } = {}) {
   const out = [];
   // Vrstvy = hloubky vodorovných posuvů delších než 1 mm; směr jízdy z nich.
   const depthSet = new Map();
@@ -74,6 +76,10 @@ export function checkHumpContinuity(sp, offsetXAt, { zigzag = false } = {}) {
       // (round-r10-valley-holder: vrchol X60,58, vrstva 60,545 hrb přejela
       // `N390 G1 X60.581`, hlášena byla 58,045; audit 22. 11. 2026).
       if (depths.some(d => d > x + 1e-3 && d < h.top + 1e-3)) continue;
+      // Vrchol nad stropem 📐 X max: kopírovat hrb by znamenalo jet nad X max
+      // (pravidlo 12), vrstva se na něm přerušit MUSÍ (odlitek uživatele,
+      // úsek 5 s X max 28,702, hrb X 31,57 — 12. 12. 2026).
+      if (Number.isFinite(xCap) && h.top > xCap + HUMP_TOP_TOL) continue;
       const before = (p) => dir > 0 ? p.z < h.h0 : p.z > h.h1;
       const after = (p) => dir > 0 ? p.z > h.h1 : p.z < h.h0;
       // Řeže vrstva z obou stran hrbu?
