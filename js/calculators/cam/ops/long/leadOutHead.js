@@ -68,10 +68,18 @@ export function capLeadOutDescent(lo, xMin) {
   return lo;
 }
 
-/** Bod úseku dojezdu v parametru t ∈ [0, 1] (oblouk po úhlu, úsečka lineárně). */
+/**
+ * Bod úseku dojezdu v parametru t ∈ [0, 1] (oblouk po úhlu, úsečka lineárně).
+ * Úhly oblouku se narovnají podle smyslu jako v emisi (roughEmit.js): 'G2' =
+ * klesající úhel, 'G3' = rostoucí — `atan2` vrací konec na ±π a bez toho by
+ * se oblouk přes ±π interpoloval po opačné straně kružnice.
+ */
 function segAt(s, t) {
   if (s.type === 'arc' && [s.cx, s.cz, s.r, s.startAngle, s.endAngle].every(Number.isFinite)) {
-    const a = s.startAngle + (s.endAngle - s.startAngle) * t;
+    let a1 = s.endAngle;
+    if (s.dir === 'G2' && a1 > s.startAngle) a1 -= 2 * Math.PI;
+    if (s.dir === 'G3' && a1 < s.startAngle) a1 += 2 * Math.PI;
+    const a = s.startAngle + (a1 - s.startAngle) * t;
     return { x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r, a };
   }
   return { x: s.x1 + (s.x2 - s.x1) * t, z: s.z1 + (s.z2 - s.z1) * t };

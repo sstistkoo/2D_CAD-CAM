@@ -3013,7 +3013,7 @@ export function genLongPasses(ctx) {
   // tady, nad konečným pořadím a tvarem průchodů (ops/long/rampOverCut.js).
   trimChainRampsOverCut(passes, {
     T, noseLiftX: noseLiftL, plungeTan: effPlungeTanL, stockTopAt: offsetStockTopXAtZ,
-  }); closePocketsAtRangeEnd(passes, { zLo: rangeZLoL, offsetXAt, step }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
+  }); closePocketsAtRangeEnd(passes, { zLo: rangeZLoL, offsetXAt, step, plungeTan: effPlungeTanL }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
 
   if (globalThis.__RESIDUAL_TRACKER_DUMP__) {
     const tracker = new ResidualTracker(prms, stockPathSegments, {

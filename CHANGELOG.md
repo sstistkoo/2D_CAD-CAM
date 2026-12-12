@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Hrubování: uzavírací vrstva kapsy u konce rozsahu** (12. 12. 2026, pravidlo 3). Kapsa mezi hranicí hrubování a koncem 📐 rozsahu Z se zužuje k místu, kde hranice protne konec rozsahu. Odlitek uživatele, úsek 2 nožem PDNNN (konec rozsahu Z107,236, čára zanoření 62,5°): poslední vrstva kapsy X33,23 měla okno jen 0,3 mm a další hloubka už žádné. Uzavírací bisekce bere jen vrstvy otevřené zprava, takže klín k čáře zanoření (X32,67 na mezi) zůstal a bok destičky ho protáhl po svahu Z107…115 (0,7 mm nad přídavkem, 0,23 mm nad hranicí hrubování). Nový `ops/long/rangeEndClose.js` vloží za poslední vrstvu kapsy, která končí na mezi rozsahu, uzavírací vrstvu těsně nad hranicí (X32,78). Vrstva vjíždí rampou po hranici 62,5°. Zbytek se snížil na 0,24 mm pod hranicí hrubování. Otisk 32 dílů se nezměnil, baseline pravidel 124 / 262. Průchod nožů soustruh 155, karusel 123 a zrcadlo 161 porušení, ve všech 0 neoznačených a 0 kolizí.
+
+  Kontrola kódu (12. 12. 2026) doplnila pojistky:
+  - Rampa uzavírací vrstvy se nevydá, pokud by byla strmější než úhel zanoření nebo pokud by hranice mezi jejími konci vystoupila nad přímku rampy (vypouklý oblouk offsetu by rampa ukrojila).
+  - `capLeadOutRise` (`leadOutHead.js`) narovnává úhly oblouku podle G2/G3 jako emise. Oblouk dojezdu s koncem na ±π by se jinak interpoloval po opačné straně kružnice a utnul by se, i když strop nepřekročí.
+  - Test `cam-range-end-close`. Otisk, baseline a průchody nožů se nezměnily.
 - **Průchod nožů zrcadlem a přesnější kontrola pravidel** (12. 12. 2026). `node scripts/cam_tool_sweep.mjs --mirror` překlopí každý úsek odlitku v Z a prohodí stranu (zprava ↔ zleva, `scripts/lib/camSweepMirror.mjs` týmiž funkcemi jako vstup pipeline). Ověří, že program je bod po bodu zrcadlem původního, a změří ho kontrolou pravidel. Baseline je v `scripts/cam-sweep-baseline-mirror.tsv`. Všech 110 variant dává zrcadlově týž program. Výjimkou je 5 rychloposuvů ve vzduchu, které se liší o 0,001–0,05 mm (zaokrouhlení a hledání nájezdu po 0,05 mm), a ty kontrola toleruje.
 
   Kontrola pravidel ale obě strany téhož programu měřila různě. Opravy v `cam_rules_check.mjs`:

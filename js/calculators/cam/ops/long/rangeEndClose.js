@@ -18,7 +18,9 @@
 // dlouhé `MIN_BODY` (jako u ostatních vrstev, kratší se nevydává). Hranice pod
 // ní nesmí nikde vystoupit nad vrstvu (jinak by řízla hotový tvar) a vrstva je
 // nejvýš o ap pod poslední (pravidlo 3, tříska). Vjíždí rampou po hranici
-// od začátku poslední vrstvy kapsy.
+// od začátku poslední vrstvy kapsy: přímka rampy nesmí být strmější než úhel
+// zanoření (pravidlo 6) a hranice pod ní nesmí vystoupit nad ni (vypouklý
+// oblouk offsetu by rampa ukrojila, pravidlo 1).
 
 const MIN_BODY = 0.06;   // nejkratší tělo vrstvy [mm]
 const TOL = 1e-3;
@@ -29,10 +31,11 @@ const TOL = 1e-3;
  * @param {number} o.zLo konec rozsahu (dolní mez Z středu nosu, souřadnice generátoru)
  * @param {(z:number) => (number|null)} o.offsetXAt hranice hrubování v Z
  * @param {number} o.step hloubka záběru ap
+ * @param {number} o.plungeTan tangens dovoleného úhlu zanoření (ΔX / ΔZ)
  * @returns {number} počet vložených vrstev
  */
-export function closePocketsAtRangeEnd(passes, { zLo, offsetXAt, step }) {
-  if (!Array.isArray(passes) || !Number.isFinite(zLo) || typeof offsetXAt !== 'function' || !(step > 0)) return 0;
+export function closePocketsAtRangeEnd(passes, { zLo, offsetXAt, step, plungeTan }) {
+  if (!Array.isArray(passes) || !Number.isFinite(zLo) || typeof offsetXAt !== 'function' || !(step > 0) || !(plungeTan > 0)) return 0;
   const atEnd = (q) => q && q.type === 'long' && Number.isFinite(q.x) && Math.abs(q.zEnd - zLo) < TOL;
   let n = 0;
   for (let i = 0; i < passes.length; i++) {
@@ -51,6 +54,15 @@ export function closePocketsAtRangeEnd(passes, { zLo, offsetXAt, step }) {
     for (let k = 0; k <= 8 && clear; k++) {
       const o = offsetXAt(zLo + (zS - zLo) * k / 8);
       if (o !== null && o > xc + TOL) clear = false;
+    }
+    if (!clear) continue;
+    // Rampa (p.x, p.zStart) → (xc, zS): sklon nejvýš úhel zanoření a hranice
+    // pod přímkou rampy (offset nad ní = ukrojený hotový tvar).
+    const dzR = p.zStart - zS;
+    if (!(dzR > TOL) || (p.x - xc) / dzR > plungeTan * (1 + 1e-3)) continue;
+    for (let k = 1; k < 16 && clear; k++) {
+      const z = zS + dzR * k / 16, o = offsetXAt(z);
+      if (o !== null && o > xc + (p.x - xc) * k / 16 + TOL) clear = false;
     }
     if (!clear) continue;
     // Vjezd RAMPOU po hranici od začátku kapsy (pravidlo 6): kolmý sjezd na

@@ -12,6 +12,9 @@
 // Překlápí se tytéž věci a týmiž funkcemi jako ve vstupu pipeline
 // (calculatePipeline.js: mirrorParamsZ, mirrorZLimits, mirrorPointChain),
 // navíc ruční mezní čáry (mirrorGuides). Meze X se nemění.
+// Z-souřadnice jiných operací v parametrech (závit threadZ…, vrtání drillZ…,
+// vyvrtávání boreZStart, upichnutí partOffZ) se NEpřeklápějí — průchod měří
+// podélné hrubování a pipeline je při zrcadlení taky nepřeklápí.
 import { pathToFileURL } from 'url';
 import { join } from 'path';
 
