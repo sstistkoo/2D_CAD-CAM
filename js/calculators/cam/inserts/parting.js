@@ -94,6 +94,7 @@ export function partingInsert(prms) {
     skipPocketsCuttingNothing: false,
     leadInRapidOverCut: false,
     pocketLeadOutNoStep: false,
+    xMinNoseShadow: false,
     pocketRampAlongWall: false,
     pocketLeadInFromPrev: false,
     leadInTailBelowPrev: false,

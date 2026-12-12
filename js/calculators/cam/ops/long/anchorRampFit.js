@@ -37,6 +37,10 @@ export function fitFreshAnchorRamp({
     if (residEntryArea(c, [], entryTol) > entryTol) return null;
     return zS;
   };
+  // Rampa, která se do vrstvy nevejde ani geometricky, se tu neřeší —
+  // vynechání „rampa se nedostane" hlásí dál původní větev v openPass.js.
+  const zRaw = anchor.z - (anchor.x - currentX) / effPlungeTanL;
+  if (!(zRaw > zEnd + 0.05)) return { x0: anchor.x, z0: anchor.z, zStart: zRaw, shifted: false };
   const zS0 = fits(anchor.x, anchor.z);
   if (zS0 !== null) return { x0: anchor.x, z0: anchor.z, zStart: zS0, shifted: false };
   for (let d = 0.5; d < 40; d += 0.5) {

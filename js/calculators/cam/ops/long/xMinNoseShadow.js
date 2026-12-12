@@ -15,6 +15,7 @@
 // (zleva i zprava).
 import { maxXAt } from '../../passHelpers.js';
 import { insertExtent } from '../../materialRemoval.js';
+import { getInsert } from '../../inserts/index.js';
 
 const DZ = 0.1;      // krok vzorkování [mm]
 const MIN_H = 0.05;  // menší stín se nehlásí [mm]
@@ -30,7 +31,7 @@ const MIN_H = 0.05;  // menší stín se nehlásí [mm]
  * @returns {number} počet nahlášených úseků
  */
 export function noteXMinNoseShadow({ prms, offsetPath, stockPathSegments, machiningRangeX, machiningRange = null, foundErrors }) {
-  if (!prms || prms.toolShape !== 'round' || !machiningRangeX) return 0;
+  if (!prms || !getInsert(prms).xMinNoseShadow || !machiningRangeX) return 0;
   const xLo = machiningRangeX.xLo;
   if (!Number.isFinite(xLo) || !(xLo > 0)) return 0;   // X min na ose: pod ní nic není
   if (!Array.isArray(offsetPath) || offsetPath.length === 0 || !Array.isArray(stockPathSegments)) return 0;

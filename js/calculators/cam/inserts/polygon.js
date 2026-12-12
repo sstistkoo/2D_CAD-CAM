@@ -119,6 +119,7 @@ export function polygonInsert(prms) {
     //   baseline pravidel beze změny, průchod 11 nožů × úseky 6–10 mění jen
     //   tyto tři úseky (každý 1 → 0 porušení).
     pocketLeadOutNoStep: true,
+    xMinNoseShadow: false,
     pocketRampAlongWall: false,
     // pocketLeadInFromPrev — další zákrok kapsy (zanoření v kapse) začne nájezd
     //   tam, kde skončil předchozí (prevRampEnd), ne znovu od rohu kapsy.

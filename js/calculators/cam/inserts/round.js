@@ -141,6 +141,9 @@ export function roundInsert(prms) {
     //   pocketLeadOutNoStep      — kapsový průchod dojede schod po obrysu
     //                              k předchozí vrstvě (jako otevřený)
     pocketLeadOutNoStep: true,
+    //   xMinNoseShadow — pás svahu nad 📐 X min, kam nos nedosáhne (střed nejníž
+    //                    na X min + R), se nahlásí (pravidlo 16, ops/long/xMinNoseShadow.js).
+    xMinNoseShadow: true,
     //   pocketRampAlongWall      — zanoření v kapse (další krok řetězu) po
     //                              KONKÁVNÍ stěně jede po offsetu (G1/G3), ne
     //                              tětivou nad ní, a dobrání dna kapsy na
