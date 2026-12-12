@@ -16,7 +16,7 @@ u2-TG	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u2-WL	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u2-CB	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u2-SB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
-u2-DN	8	3	5	3	P2 kolize: 3; P3 zbytek na dně (chybí poslední vrstva): 3; P5 posuv vzduchem: 2
+u2-DN	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u2-RD	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u2-nR3	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u2-nR5	3	3	0	0	P3 zbytek na dně (chybí poslední vrstva): 3
@@ -49,7 +49,7 @@ u5-TG	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-WL	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-CB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
 u5-SB	1	1	0	0	P3 zbytek na dně (chybí poslední vrstva): 1
-u5-DN	12	3	9	5	P2 kolize: 5; P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 6
+u5-DN	7	3	4	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 6
 u5-RD	3	2	1	0	P3 zbytek na dně (chybí poslední vrstva): 3
 u5-nR3	2	2	0	0	P3 zbytek na dně (chybí poslední vrstva): 2
 u5-nR5	2	1	1	0	P3 zbytek na dně (chybí poslední vrstva): 2

@@ -13,6 +13,7 @@ import { ENTRY_FIT_TOL, HOLDER_FIT_TOL, clipLeadOutToDepth, cutLeadOutAtDepth, s
 import { entryApproachDz, plungeDisabled } from '../../camMath.js';
 import { trimAirStart } from './airStart.js';
 import { boundaryClearZ } from './boundaryAnchor.js';
+import { fitFreshAnchorRamp } from './anchorRampFit.js';
 
 export function emitOpenInterval(D) {
   const {
@@ -337,6 +338,21 @@ export function emitOpenInterval(D) {
     // vzala ap + rádius (part-11 zleva u čelistí: 5,8 mm při ap 5, 12. 10. 2026).
     const freshTooDeep = rampSt.anchor && rampSt.anchor.first
       && rampSt.anchor.x - (anchorLiftX || 0) + (noseLiftX || 0) - currentX > step + 0.05;
+    // Rampu z čerstvé kotvy (z povrchu) hlídá držák stejně přísně jako
+    // ostatní vjezdy, případně kotvu posune po řezu (anchorRampFit.js, pravidlo 2).
+    const fresh = rampSt.anchor && rampSt.anchor.first && rampSt.anchor.x > currentX + 0.05 && !freshTooDeep
+      ? fitFreshAnchorRamp({ anchor: rampSt.anchor, currentX, zEnd: iv.zEnd, step, effPlungeTanL,
+        offsetStockTopXAtZ, anchorLiftX: anchorLiftX || 0, noseLiftX: noseLiftX || 0,
+        holderFitAreaAlong, residEntryArea, entryTol: ENTRY_FIT_TOL })
+      : undefined;
+    if (fresh === null) {
+      skipCounters.plungeForbidden++; skipCounters.zones?.push({ kind: 'plungeForbidden', zLo: Math.min(iv.zStart, iv.zEnd), zHi: Math.max(iv.zStart, iv.zEnd), x: currentX });
+      return;
+    }
+    if (fresh && fresh.shifted) {
+      rampSt.anchor = { x: fresh.x0, z: fresh.z0, first: true };
+      passObj.rampAllFeed = true;
+    }
     if (rampSt.anchor && rampSt.anchor.x > currentX + 0.05 && !freshTooDeep) {
       const zS = rampSt.anchor.z - (rampSt.anchor.x - currentX) / effPlungeTanL;
       if (zS > iv.zEnd + 0.05) {

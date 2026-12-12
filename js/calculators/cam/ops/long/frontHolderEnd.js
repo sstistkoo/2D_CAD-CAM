@@ -55,6 +55,21 @@ export function clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop
   if (!tracker.valid) return 0;
   const areaAt = (x, z) => front.reduce((s, l) => s + holderAreaInResidual(tracker.loops, l, x, z), 0);
   const chainsInto = (q) => !!q && !!(q.pocketReposition || q.cleanApproach || q.emitChainFrom || q.rampFeedFrom);
+  // KAM SMÍ KONEC USTOUPIT, když na vrstvu navazuje další průchod (12. 12. 2026).
+  // Zanoření v kapse (`pocketReposition`) se vrací na `rampFeedFrom` — začátek
+  // této vrstvy —, takže kratší konec navázání nevadí, jen nesmí ustoupit za
+  // ten bod. `emitChainFrom` platí jen s `noRetract` předchozí vrstvy (ta se
+  // nezkracuje vůbec); bez něj je to zbylá značka po přeřazení. Ostatní
+  // navázání (`cleanApproach`, zanoření bez bodu) konec drží.
+  // Nález: odlitek, úsek 5 nožem DN — vrstvy X 11,57 a 8,58 v údolí Z 83…96
+  // končily přední částí držáku v levém svahu (validátor 1,3 a 7 mm²).
+  const endLimit = (p, q) => {
+    if (!q || !(q.pocketReposition || q.cleanApproach || q.rampFeedFrom)) return Infinity;
+    if (q.cleanApproach) return p.zEnd;
+    const f = q.rampFeedFrom;
+    if (!f) return p.zEnd;
+    return Math.abs(f.x - p.x) < 0.05 ? f.z : Infinity;
+  };
   const zones = [];
   // Zóna varování: od nového konce přes původní konec / dojezd po kontuře
   // (nejmenší z) až o dosah přední části držáku dál — tam se kvůli ní nedá dojet.
@@ -62,11 +77,12 @@ export function clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop
   const leadOutLo = (p) => (p.contourLeadOut || []).reduce((m, s) => Math.min(m, s.z1, s.z2), p.zEnd) - reach;
   for (let i = 0; i < passes.length; i++) {
     const p = passes[i];
-    const free = p && p.type === 'long' && Number.isFinite(p.x) && p.zStart > p.zEnd
-      && !p.noRetract && !chainsInto(passes[i + 1]);
-    if (free && p.zStart > p.zEnd + dz && areaAt(p.x, p.zEnd) > tol) {
+    const own = p && p.type === 'long' && Number.isFinite(p.x) && p.zStart > p.zEnd && !p.noRetract;
+    const free = own && !chainsInto(passes[i + 1]);
+    const zLim = own ? Math.min(p.zStart, endLimit(p, passes[i + 1])) : -Infinity;
+    if (own && zLim > p.zEnd + dz && areaAt(p.x, p.zEnd) > tol) {
       let z = p.zEnd + dz, ok = null;
-      for (; z < p.zStart - 1e-9; z += dz) if (areaAt(p.x, z) <= tol) { ok = z; break; }
+      for (; z < zLim - 1e-9; z += dz) if (areaAt(p.x, z) <= tol) { ok = z; break; }
       if (ok !== null) {
         zones.push(zoneOf(leadOutLo(p), ok, p.x));
         p.zEnd = ok;
