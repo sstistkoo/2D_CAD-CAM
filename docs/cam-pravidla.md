@@ -487,8 +487,11 @@ nesmí žádná část plátku — ne jen programovaný bod (střed nosu).**
   - **X min na ose či pod ní** se neposouvá (pod osou materiál není).
   - **X max** (strop) se posouvá jen o rádius kulaté — nad stropem je
     v obráběné zóně vzduch; stěnu nad stropem hlídá konec rozsahu Z.
+- Pás svahu nad X min, kam kulatá destička nedosáhne (střed nejníž na
+  X min + R, tečný bod o R·(1 − cos β) výš), se nahlásí se zónou
+  (`cam/ops/long/xMinNoseShadow.js`, 12. 12. 2026).
 - Testy: `tests/cam-xrange-round-nose.test.js`, `tests/cam-chuck-traced-leads.test.js`,
-  `tests/cam-face-first-layer-nose.test.js`.
+  `tests/cam-face-first-layer-nose.test.js`, `tests/cam-xmin-round-shadow.test.js`.
 
 ## Pravidlo 17 — Zápich libovolné šířky (Upich) ✅ schváleno
 
