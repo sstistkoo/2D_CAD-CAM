@@ -6,6 +6,10 @@
 //  - Úsek 5: vrstvy X 11,57 a 8,58 v údolí Z 83…96 končily přední částí
 //    držáku v levém svahu (1,3 a 7 mm²); zkrácení konce (frontHolderEnd.js)
 //    je vynechalo, protože na ně navazovalo zanoření v kapse (pravidlo 2).
+//  - Úsek 5: dojezd uzavíracího kroku (nextX = −∞) sjel přes límec po
+//    hraniční čáře z X 31,57 na X 15,18 a vzal trojúhelník před čelem dílu
+//    naráz (tříska 12,1 mm při ap 4, pravidlo 3). leadOutHead.js
+//    `capLeadOutDescent`: sestup nejvýš o ap, zbytek vezme řetěz ramp.
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { join } from 'path';
@@ -28,8 +32,9 @@ describe('odlitek, neutrální držák PDNNN: bez kolize držáku', () => {
     expect(unmarked(out)).toEqual([]);
   }, 300000);
 
-  it('úsek 5: vrstvy v údolí končí před svahem', () => {
+  it('úsek 5: vrstvy v údolí končí před svahem, dojezd na konci bez třísky nad ap', () => {
     const out = rules(FIX('lathe-right-casting-front-holder-chain'));
     expect(out).toMatch(/P2 kolize: 0/);
+    expect(out).toMatch(/P3 tříska větší než ap: 0/);
   }, 300000);
 });

@@ -29,7 +29,7 @@ import { makeEntryRamp } from './long/entryRamp.js';
 import { trimChainRampsOverCut } from './long/rampOverCut.js';
 import { makeIntervalScan } from './long/intervalScan.js';
 import { makeRunScan } from './long/runScan.js';
-import { makeHolderTrim } from './long/holderTrim.js'; import { dropLeadOutHead } from './long/leadOutHead.js';
+import { makeHolderTrim } from './long/holderTrim.js'; import { dropLeadOutHead, capLeadOutDescent } from './long/leadOutHead.js';
 import { makePlungeLines } from './long/plungeLines.js';
 import { emitOpenInterval } from './long/openPass.js';
 import { emitPocketInterval } from './long/pocketPass.js';
@@ -1653,7 +1653,7 @@ export function genLongPasses(ctx) {
         if (prms.noStepRoughing) {
           const lo = holderTrimLeadOut(
             traceOffsetPath(bestCiv.zEnd, findLeadOutEndZ(bestCiv.zEnd, entryRampAnchor.x, -Infinity, traceFloorL)), true);
-          dropLeadOutHead(lo, bestX);
+          dropLeadOutHead(lo, bestX); capLeadOutDescent(lo, bestX - step);   // pravidlo 3: sestup nejvýš o ap (leadOutHead.js)
           // Průchod skončil o DRŽÁK, ne o konturu (okno z `scan`) → offset na
           // jeho konci leží POD hloubkou a dojezd by začínal pod ní. Emise jede
           // jen koncové body (viz výš), takže vyjede rovnou z konce průchodu;

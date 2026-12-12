@@ -40,3 +40,30 @@ export function dropLeadOutHead(lo, x) {
   lo.splice(0, k);
   return lo;
 }
+
+/**
+ * SESTUP DOJEZDU NEJVÝŠ O JEDNU HLOUBKU ZÁBĚRU (12. 12. 2026, pravidlo 3).
+ * Uzavírací krok řetězu (`finalPass` v roughLong.js) sleduje obrys s
+ * `nextX = −∞`, aby dobral schod pod sebou. Na konci úseku ale obrys vede
+ * přes límec dílu a dál po hraniční čáře (pravidlo 1) až tam, kde vyjde
+ * z polotovaru: odlitek uživatele, úsek 5 nožem PDNNN — dojezd z X 31,57
+ * sjel po čáře 62,5° na X 15,18 a vzal trojúhelník před čelem dílu naráz
+ * (tříska 12,1 mm při ap 4). Dojezd se utne tam, kde klesne pod `xMin`.
+ * @param {Array} lo dojezd (mění se na místě)
+ * @param {number} xMin nejnižší dovolená poloha dráhy (vrstva − ap)
+ * @returns {Array} lo
+ */
+export function capLeadOutDescent(lo, xMin) {
+  for (let k = 0; k < lo.length; k++) {
+    const s = lo[k];
+    if (Math.min(s.x1, s.x2) >= xMin - TOL) continue;
+    if (s.type === 'line' && s.x1 > xMin + TOL && s.x2 < s.x1) {
+      const t = (s.x1 - xMin) / (s.x1 - s.x2);
+      lo.splice(k, lo.length - k, { ...s, x2: xMin, z2: s.z1 + (s.z2 - s.z1) * t });
+    } else {
+      lo.splice(k, lo.length - k);
+    }
+    break;
+  }
+  return lo;
+}
