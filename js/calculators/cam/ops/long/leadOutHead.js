@@ -74,7 +74,7 @@ export function capLeadOutDescent(lo, xMin) {
  * klesající úhel, 'G3' = rostoucí — `atan2` vrací konec na ±π a bez toho by
  * se oblouk přes ±π interpoloval po opačné straně kružnice.
  */
-function segAt(s, t) {
+export function segAt(s, t) {
   if (s.type === 'arc' && [s.cx, s.cz, s.r, s.startAngle, s.endAngle].every(Number.isFinite)) {
     let a1 = s.endAngle;
     if (s.dir === 'G2' && a1 > s.startAngle) a1 -= 2 * Math.PI;

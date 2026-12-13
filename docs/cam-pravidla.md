@@ -364,12 +364,22 @@ nedotkne — ani podjetím pod něj.**
   nosu), se utne přesně na stropu (`ops/long/leadOutHead.js`
   `capLeadOutsAtXMax`). Pás, který dojezd dřív vybíral za vrškem nad X max,
   se nahlásí zónou (kontrola: štítek „za X max").
+- **Nájezd přes zbytek nad X max → upozornění s dotazem** (uživatel
+  13. 12. 2026: *„dej upozornění, že by došlo k překročení nastavení max
+  v ose, s dotazem o zdvihnutí maximálního dojezdu v ose"*). Vrstva, ke které
+  by nájezd (rampa nebo nájezd po obrysu) jel přes polotovar nad X max, se
+  nevydá, a s ní i vrstvy, které na ni navazují rampou nebo řetězem. Upozornění
+  řekne, na kolik by bylo potřeba X max zvednout, a v panelu ⚠ nabídne
+  tlačítko „Zvednout X max na …“ (`ops/long/xMaxEntry.js`,
+  `cam/sim/raiseXMax.js`). Kůže do 0,2 mm nad X max (nepřesnost po
+  předchozím úseku) se nepočítá. Odlitek, úsek 5: límec X30,82 po úseku 4.
 - Kontrola (`cam_rules_check`, „P12 řez nad X max“, `scripts/lib/camRuleXMax.mjs`):
   porušení je každý pohyb posuvem se středem nosu nad stropem. Výjimkou je
   odskok a přísun v X na strop. Platí i pro úsek „po předchozím“: jeho
   polotovar je už obrobený předchozími úseky, takže co nad X max stojí, je
-  skutečný zbytek.
-- Test: `tests/cam-xrange.test.js`, `tests/cam-casting-neutral-holder.test.js`, `tests/cam-rule-xmax.test.js`.
+  skutečný zbytek. Nájezd shora, který nad X max řeže nejvýš kůži do 0,2 mm,
+  se nepočítá (stejná tolerance jako generátor).
+- Test: `tests/cam-xrange.test.js`, `tests/cam-casting-neutral-holder.test.js`, `tests/cam-rule-xmax.test.js`, `tests/cam-xmax-entry.test.js`.
 
 ## Pravidlo 13 — Vnitřní obrábění (vyvrtávání) ✅ schváleno
 

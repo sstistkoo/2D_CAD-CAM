@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1106';
+const CACHE_NAME = 'skica-v1107';
 const ASSETS = [
   './',
   './index.html',
@@ -181,6 +181,7 @@ const ASSETS = [
   './js/calculators/cam/ops/long/skipZones.js',
   './js/calculators/cam/ops/long/slopeTail.js',
   './js/calculators/cam/ops/long/wallEntry.js',
+  './js/calculators/cam/ops/long/xMaxEntry.js',
   './js/calculators/cam/ops/long/xMinNoseShadow.js',
   './js/calculators/cam/ops/partOff.js',
   './js/calculators/cam/ops/roughEmit.js',
@@ -255,6 +256,7 @@ const ASSETS = [
   './js/calculators/cam/sim/paramsPanelsHtml.js',
   './js/calculators/cam/sim/pointIds.js',
   './js/calculators/cam/sim/programSanity.js',
+  './js/calculators/cam/sim/raiseXMax.js',
   './js/calculators/cam/sim/sectionFinishAtEnd.js',
   './js/calculators/cam/sim/sendToCanvas.js',
   './js/calculators/cam/sim/singleBlock.js',

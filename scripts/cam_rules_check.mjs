@@ -555,7 +555,7 @@ async function check(file) {
     const prevR = lastLoopsR; lastLoopsR = loopsBeforeR;
     const loopsBeforePlanR = rmPlan.model ? rmPlan.model.loops : null;
     if (b.type !== 'G0') {
-      xMaxChk.note(i, a, b, a.type, sp[i + 1] ? sp[i + 1].type : null, finishFromLine >= 0 && sp[i].originalLineIdx > finishFromLine);
+      xMaxChk.note(i, a, b, a.type, sp[i + 1] ? sp[i + 1].type : null, finishFromLine >= 0 && sp[i].originalLineIdx > finishFromLine, (z) => topAt(loopsBefore, z));
       // Pohyb jede po hrubovacím offsetu stěny (P3/P6 — viz `offsetPoly`).
       const onWall = () => {
         if (!offsetPoly) return false;

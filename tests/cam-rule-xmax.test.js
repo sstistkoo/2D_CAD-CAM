@@ -3,11 +3,11 @@ import { describe, it, expect } from 'vitest';
 import { makeXMaxCheck } from '../scripts/lib/camRuleXMax.mjs';
 
 // Projede dráhu jako cam_rules_check: note() jen pro posuvy.
-const run = (pts, o) => {
+const run = (pts, o, topAt = null) => {
   const chk = makeXMaxCheck(o);
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
-    if (b.type !== 'G0') chk.note(i, a, b, a.type, pts[i + 1] ? pts[i + 1].type : null);
+    if (b.type !== 'G0') chk.note(i, a, b, a.type, pts[i + 1] ? pts[i + 1].type : null, false, topAt);
   }
   return chk.found;
 };
@@ -35,6 +35,14 @@ describe('P12 řez nad X max', () => {
   it('řez nad stropem po dosednutí pod něj je chyba', () => {
     const p = [P('G0', 50, 0), P('G0', 30, 0), P('G1', 28, 0), P('G1', 28, -5), P('G1', 30, -7), P('G1', 30, -12), P('G0', 50, -12)];
     expect(run(p, { xMax: 28.702 }).length).toBe(2);
+  });
+  it('nájezd přes kůži do 0,2 mm se nepočítá, přes límec ano', () => {
+    expect(run(ramp, { xMax: 28.702 }, () => 28.8)).toEqual([]);
+    // Přísun na X31,7 jede nad límcem vzduchem, řeže až rampa.
+    expect(run(ramp, { xMax: 28.702 }, () => 30.82).map(q => q.i)).toEqual([3]);
+  });
+  it('vrstva nad stropem se počítá i ve vzduchu', () => {
+    expect(run(layer, { xMax: 28.702 }, () => 28.8).length).toBeGreaterThan(0);
   });
   it('bez X max nic', () => {
     expect(run(layer, { xMax: null })).toEqual([]);

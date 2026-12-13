@@ -1105,6 +1105,14 @@ začátku řetězu nezanoří kolmo. Začátek se posune po kontuře tam, kde z�
 jen přídavek, a najede se odtud rampou; oblouk se objede celý, nebo vůbec.
 Vynechaný kus hlásí panel ⚠ větou **„Dokončování: … řetěz(ů) začíná dál"**.
 
+**Nájezd přes materiál nad X max.** Když po předchozím úseku zůstal nad
+nastaveným **Rozsah X max** zbytek (límec) a k vrstvě pod ním by se nůž
+dostal jen přes něj, vrstva se nevydá. Panel ⚠ to hlásí větou **„nájezd na
+vrstvu by řezal polotovar nad nastaveným X max … Zvednout X max na …?"**
+a nabídne zelené tlačítko **Zvednout X max na …**. To nastaví Rozsah X max
+na navrženou hodnotu a dráhy přepočítá (vrátit jde přes ↩ Zpět). Zbytek
+tenčí než 0,2 mm se nepočítá.
+
 **Vnější / vnitřní obrábění.** Pod **Zleva / Zprava** je přepínač
 **◯ Vnější / ◎ Vnitřní** — říká, kde se obrábí, a patří k záložce operace:
 **Hrub. + ◎ Vnitřní** = vyvrtávání díry vyvrtávací tyčí (dřív samostatná

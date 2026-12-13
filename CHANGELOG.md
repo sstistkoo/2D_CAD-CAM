@@ -9,9 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování: nájezd přes zbytek nad 📐 X max → upozornění s tlačítkem „Zvednout X max“** (13. 12. 2026, pravidlo 12, uživatel: „dej upozornění, že by došlo k překročení nastavení max v ose, s dotazem o zdvihnutí maximálního dojezdu v ose“). Odlitek uživatele, úsek 5: po úseku 4 zůstal límec X30,82 nad X max 28,702. Vrstva pod ním (X27,566, Z−2,7…−9,2) leží pod X max, ale jde se k ní jen přes límec. Rampa nožů DN, CL a VJ a nájezd kulatých RD, R3 a R5 do něj proto řízly nad X max.
+
+  Nový `ops/long/xMaxEntry.js` takovou vrstvu nevydá, a s ní ani vrstvy, které na ni navazují rampou nebo řetězem. Upozornění řekne, na kolik by bylo potřeba X max zvednout (vršek zbytku, kudy by nájezd řezal). Panel ⚠ k němu ukáže zelené tlačítko **Zvednout X max na …** (`cam/sim/raiseXMax.js`), které hodnotu nastaví a dráhy přepočítá; vrátit jde přes ↩ Zpět. Kůže do 0,2 mm nad X max (nepřesnost po předchozím úseku) se nepočítá v generátoru ani v kontrole P12.
+
+  U kulaté destičky se počítá i bok nosu: R3 se středem na X30,82 má spodek pod X max, bokem ale řeže límec. Zbytek pod límcem kontrola značí štítkem „za X max“.
+
+  Výsledky:
+  - Průchod nožů: soustruh 157 a zrcadlo 163 porušení, ve všech 0 neoznačených a 0 kolizí (dřív 15 neoznačených P12); karusel beze změny.
+  - Otisk 32 dílů je shodný. Baseline pravidel 124 / 264.
+  - Testy `cam-xmax-entry` a `cam-rule-xmax`.
+
 - **Kontrola pravidel měří pravidlo 12 (řez nad 📐 X max) a hrubování nevydá vrstvu nad stropem** (12. 12. 2026). `cam_rules_check.mjs` hlásí nový řádek „P12 řez nad X max“ (`scripts/lib/camRuleXMax.mjs`). Jako porušení počítá každý pohyb posuvem, jehož střed nosu vyjede nad strop (X max + zdvih nosu). Výjimkou je odskok a přísun v X na strop. Kontrola hned našla chybu: odlitek uživatele, úsek 5 nožem PDNNN, uzavírací krok řetězu ramp (`roughLong.js`) bisekcí přistál na hloubce X30,087, tedy 1,4 mm nad stropem 28,702. Vydal tak vrstvu Z102,8…15 posuvem nad X max. Uzavírací krok se nad stropem už nevydá.
 
-  Úsek „po předchozím“ nemá výjimku (oprava 13. 12. 2026). Polotovar úseku je v projektu už obrobený předchozími úseky (`sectionPathsNow` → `machinedFor`). Co nad X max stojí, je proto skutečný zbytek, ne vzduch. Odlitek uživatele, úsek 5: límec X30,82 v Z9,5…0 zbyl po úseku 4 nad X max 28,702. Nůž z projektu (PSBNR) ho nechá stát, ale rampa nožů DN, CL a VJ a nájezd kulatých RD, R3 a R5 do něj zaříznou. Průchod nožů to hlásí jako 15 neoznačených porušení P12 (soustruh i zrcadlo; karusel úsek 5 nepřevádí); oprava generátoru je otevřená. Výjimka „nájezd vzduchem po předchozím úseku“ z 12. 12. vycházela z omylu, že kontrola měří surový polotovar, a je odstraněná. Test `cam-rule-xmax`.
+  Úsek „po předchozím“ nemá výjimku (oprava 13. 12. 2026). Polotovar úseku je v projektu už obrobený předchozími úseky (`sectionPathsNow` → `machinedFor`). Co nad X max stojí, je proto skutečný zbytek, ne vzduch. Odlitek uživatele, úsek 5: límec X30,82 v Z9,5…0 zbyl po úseku 4 nad X max 28,702. Nůž z projektu (PSBNR) ho nechá stát, ale rampa nožů DN, CL a VJ a nájezd kulatých RD, R3 a R5 do něj zaříznou. Průchod nožů to hlásil jako 15 neoznačených porušení P12; opravu popisuje bod výš. Výjimka „nájezd vzduchem po předchozím úseku“ z 12. 12. vycházela z omylu, že kontrola měří surový polotovar, a je odstraněná. Test `cam-rule-xmax`.
 
 - **Hrubování: uzavírací vrstva kapsy u konce rozsahu** (12. 12. 2026, pravidlo 3). Kapsa mezi hranicí hrubování a koncem 📐 rozsahu Z se zužuje k místu, kde hranice protne konec rozsahu. Odlitek uživatele, úsek 2 nožem PDNNN (konec rozsahu Z107,236, čára zanoření 62,5°): poslední vrstva kapsy X33,23 měla okno jen 0,3 mm a další hloubka už žádné. Uzavírací bisekce bere jen vrstvy otevřené zprava, takže klín k čáře zanoření (X32,67 na mezi) zůstal a bok destičky ho protáhl po svahu Z107…115 (0,7 mm nad přídavkem, 0,23 mm nad hranicí hrubování). Nový `ops/long/rangeEndClose.js` vloží za poslední vrstvu kapsy, která končí na mezi rozsahu, uzavírací vrstvu těsně nad hranicí (X32,78). Vrstva vjíždí rampou po hranici 62,5°. Zbytek se snížil na 0,24 mm pod hranicí hrubování. Otisk 32 dílů se nezměnil, baseline pravidel 124 / 262. Průchod nožů soustruh 155, karusel 123 a zrcadlo 161 porušení, ve všech 0 neoznačených a 0 kolizí.
 

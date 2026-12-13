@@ -76,7 +76,7 @@ import { radialFlip } from './cam/toolRadialFlip.js';
 import { nextBlockTarget } from './cam/sim/singleBlock.js'; import { sectionFinishBegin, sectionFinishEnd, baseFinishOnly } from './cam/sim/sectionFinishAtEnd.js';
 import { newPointId, dedupePointIds } from './cam/sim/pointIds.js';
 import { escapeHtml as escHTML } from '../htmlEscape.js';
-import { writeClipboard } from '../clipboard.js';
+import { writeClipboard } from '../clipboard.js'; import { warnItemHtml, bindRaiseXMax } from './cam/sim/raiseXMax.js';
 // Verze logiky generování drah. ZVYŠ při každé změně, která mění vygenerovaný
 // G-kód (hrubování/dokončování/hlídání/…). Uložený manualGCode s jinou verzí se
 // při otevření CAM zahodí a dráhy se přegenerují automaticky — jinak by uživatel
@@ -2192,9 +2192,9 @@ export function openCamSimulator(initialContour, initialGCode) {
         <span class="cam-sim-err-chevron">${open ? '▲' : '▼'}</span>
       </button>
       <div class="cam-sim-errors-body${open ? '' : ' cam-sim-collapsed'}">
-        <ul>${S.errors.map(e => '<li>' + (e.msg || e) + '</li>').join('')}</ul>
+        <ul>${S.errors.map(warnItemHtml).join('')}</ul>
       </div>`;
-    errorsDiv.querySelector('[data-act="errors-toggle"]').addEventListener('click', () => {
+    bindRaiseXMax(errorsDiv, { S, pushHistory, applyChange }); errorsDiv.querySelector('[data-act="errors-toggle"]').addEventListener('click', () => {
       S.errorsOpen = !S.errorsOpen;
       showErrors();
     });

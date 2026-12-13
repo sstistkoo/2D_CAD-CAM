@@ -41,6 +41,8 @@ describe('kulatá destička u X min: stín na svahu se nahlásí', () => {
       { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     expect(r.status, r.stderr).toBe(0);
     const end = r.stdout.split('\n').find(l => /^ {6}Z -8\.0…-0\.3/.test(l));
-    expect(end).toMatch(/\[pod hranicí hrubování\]/);
+    // Od 13. 12. 2026 vrstva pod límcem nad X max nevyjde (ops/long/xMaxEntry.js)
+    // a zbytek vysvětluje upozornění „za X max“ — obojí je označený zbytek.
+    expect(end).toMatch(/\[(pod hranicí hrubování|varování: za X max)\]/);
   }, 300000);
 });
