@@ -71,6 +71,11 @@ z materiálu.**
   dojezdu po kontuře nesmí přední část vjet do materiálu, který tam
   v tu chvíli stojí (za hranicí rozsahu, stěna) — vrstva / dojezd skončí
   dřív. *(Rozšířeno 11. 12. 2026, schválil uživatel.)*
+- **Čelně platí totéž** (13. 12. 2026): čelní průchod jede radiálně a před
+  hrotem (strana dalších vrstev) stojí materiál v plné výšce. Přední část
+  neutrálního držáku se hlídá proti syrovému polotovaru a kontuře; průchod
+  se zkrátí, nebo vynechá, a upozornění to řekne (`ops/face/holderFront.js`).
+  Držák, který před destičku nepřesahuje (upichovák), se nehlídá.
 - Kde se držák nevejde, dráha začne/skončí dřív a zbytek se nahlásí.
 
 ## Pravidlo 3 — Hloubka záběru (ap) ✅ schváleno

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: hlídá se i část držáku před hrotem** (13. 12. 2026, pravidlo 2). Odlitek uživatele, kotouč před čelem dílu Z−8,5…0 (Ø62 × 8,5 mm) zůstal po všech 10 úsecích stát. Vzít ho jde operací Čelně zleva. S kulatým nožem v neutrálním držáku SRDCN ale první vrstva jela na osu a přední část držáku (±12,5 mm kolem hrotu) projela neobrobeným polotovarem dalších vrstev: validátor hlásil 9 kolizí po 131 mm². Hlídání držáku (`ops/face/holderGuard.js`) mělo jen spodek na obrobené straně.
+
+  Nový `ops/face/holderFront.js` přidává profil přední části. Průchod smí jen tak hluboko, aby přední část prošla nad syrovým polotovarem a konturou. Zkrácení upozornění nahlásí jako „částí PŘED hrotem“. Držák, který před destičku nepřesahuje (čepel upichováku končí v rovině plátku), se nehlídá.
+
+  Výsledky:
+  - Otisk 32 dílů je shodný.
+  - Nová fixtura `lathe-left-casting-face-neutral-holder`, baseline pravidel 125 / 266.
+  - Test `cam-face-holder-front`.
+
+  S noži CL, DJ, WL, TG a VJ vezme Čelně zleva kotouč celý.
+
 - **Hrubování: nájezd přes zbytek nad 📐 X max → upozornění s tlačítkem „Zvednout X max“** (13. 12. 2026, pravidlo 12, uživatel: „dej upozornění, že by došlo k překročení nastavení max v ose, s dotazem o zdvihnutí maximálního dojezdu v ose“). Odlitek uživatele, úsek 5: po úseku 4 zůstal límec X30,82 nad X max 28,702. Vrstva pod ním (X27,566, Z−2,7…−9,2) leží pod X max, ale jde se k ní jen přes límec. Rampa nožů DN, CL a VJ a nájezd kulatých RD, R3 a R5 do něj proto řízly nad X max.
 
   Nový `ops/long/xMaxEntry.js` takovou vrstvu nevydá, a s ní ani vrstvy, které na ni navazují rampou nebo řetězem. Upozornění řekne, na kolik by bylo potřeba X max zvednout (vršek zbytku, kudy by nájezd řezal). Panel ⚠ k němu ukáže zelené tlačítko **Zvednout X max na …** (`cam/sim/raiseXMax.js`), které hodnotu nastaví a dráhy přepočítá; vrátit jde přes ↩ Zpět. Kůže do 0,2 mm nad X max (nepřesnost po předchozím úseku) se nepočítá v generátoru ani v kontrole P12.

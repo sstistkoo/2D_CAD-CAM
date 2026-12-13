@@ -10,6 +10,7 @@ import { insertBodyZ } from '../../materialRemoval.js';
 import { HOLDER_CLAMP_MARGIN, holderBottomProfile, insertReachZ } from '../../toolEnvelope.js';
 import { getInsert } from '../../inserts/index.js';
 import { tiltedEdge } from './layerDepth.js';
+import { holderFrontProfile } from './holderFront.js';
 
 export function makeHolderGuardFace(deps) {
   const {
@@ -41,7 +42,7 @@ export function makeHolderGuardFace(deps) {
 // idempotentní), takže s počítadly vevnitř by varování „Materiál pod mezí obrobte
 // jinou strategií“ z prvního volání zmizelo úplně (změřeno: 30 zkrácených,
 // 16 vynechaných průchodů uživateli přestalo hlásit ⚠).
-let holderAdjusted = 0, holderDropped = 0, holderTrimmed = 0;
+let holderAdjusted = 0, holderDropped = 0, holderTrimmed = 0, holderFrontHit = 0;
 const holderGuardFace = (report) => {
   if (!prms.respectInsertGeometry || globalThis.__DISABLE_HOLDER_CLAMP__) return;
   const hb = holderBottomProfile(prms);
@@ -50,6 +51,7 @@ const holderGuardFace = (report) => {
     const dirM = faceLeft ? -1 : 1;           // směr k obrobené straně
     const kerf = Math.max(insertBodyZ(prms), 0);
     const hStep = Math.max(0.2, hb.reach / 60);
+    const hf = holderFrontProfile(prms);
     // Schodiště: rovné dno nechává jen průchod BEZ dojezdu (s dojezdem
     // „bez schodků" jde dno po kontuře, tu pokrývá offsetXAt) a průchod
     // vynechaný — tam stojí SYROVÝ polotovar (`raw`, vzorkuje se až
@@ -147,6 +149,25 @@ const holderGuardFace = (report) => {
     // povrch (tělo destičky ho zarovnává v úrovni programovaného bodu),
     // takže se z něj NEODEČÍTÁ.
     const tipR = Math.max(parseFloat(prms.toolRadius) || 0, 0);
+    // PŘEDNÍ ČÁST DRŽÁKU (neutrální držák, ops/face/holderFront.js): před
+    // hrotem stojí materiál dalších vrstev v plné výšce — syrový polotovar
+    // (plánovací obrys, jako `raw` pás schodiště) a kontura dílu.
+    const minTipXFront = (z) => {
+      if (!hf) return -Infinity;
+      let need = -Infinity;
+      for (let d = hf.insFront; d <= hf.reach + 1e-9; d += hStep) {
+        const hx = hf.bottomAt(d);
+        if (hx === null) continue;
+        const zq = z - dirM * d;
+        let floor = planLoopFC ? topXOnLoop(planLoopFC, zq) : null;
+        if (floor === null) { const s = castingOuterOrNull(zq); floor = s === null ? null : s + clrXFC; }
+        const oc = offsetXAt(zq);
+        if (oc !== null && (floor === null || oc - tipR > floor)) floor = oc - tipR;
+        if (floor === null) continue;
+        need = Math.max(need, floor - hx + HOLDER_CLAMP_MARGIN);
+      }
+      return need;
+    };
     const minTipX = (z) => {
       let need = -Infinity;
       for (let d = kerf; d <= hb.reach + 1e-9; d += hStep) {
@@ -161,7 +182,7 @@ const holderGuardFace = (report) => {
         const cand = floor - hx + HOLDER_CLAMP_MARGIN;
         if (cand > need) need = cand;
       }
-      return need;
+      return Math.max(need, minTipXFront(z));
     };
     // Odskok po řezu jede o `rDist` v X a `rDistZ` v Z K OBROBENÉ STRANĚ —
     // tam se okno držáku posune o rDistZ dál, takže konec průchodu musí
@@ -225,6 +246,7 @@ const holderGuardFace = (report) => {
           drop.add(p);
           holderDropped++;
         } else {
+          if (minTipXFront(p.z) >= need - 1e-6) holderFrontHit++;
           p.xEnd = need;
           p.holderClamped = true;
           holderAdjusted++;
@@ -261,7 +283,9 @@ const holderGuardFace = (report) => {
     if (holderAdjusted + holderDropped > 0) {
       foundErrors.push({ type: 'warning', msg: `Hlídání držáku (čelně): ${holderAdjusted} průchodů zkráceno`
         + (holderDropped > 0 ? `, ${holderDropped} vynecháno` : '')
-        + ` — hlouběji by držák (šířka ${hb.reach.toFixed(0)} mm) narazil do materiálu na obrobené straně. Materiál pod mezí obrobte jinou strategií (podélně / zleva) nebo štíhlejším nožem.` });
+        + ` — hlouběji by držák (šířka ${hb.reach.toFixed(0)} mm) narazil do materiálu`
+        + (holderFrontHit > 0 ? ` (${holderFrontHit}× částí PŘED hrotem do materiálu dalších vrstev — neutrální držák)` : ' na obrobené straně')
+        + `. Materiál pod mezí obrobte jinou strategií (podélně / zleva) nebo štíhlejším nožem.` });
     } else if (holderTrimmed > 0) {
       foundErrors.push({ type: 'warning', msg: `Hlídání držáku (čelně): ${holderTrimmed} dojezdů zkráceno, aby držák nenarazil do stoupající kontury.` });
     }
