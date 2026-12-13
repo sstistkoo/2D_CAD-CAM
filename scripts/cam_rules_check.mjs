@@ -540,7 +540,7 @@ async function check(file) {
   const hRuns = [];
   let hRun = null;
   // P12: řez nad 📐 X max (scripts/lib/camRuleXMax.mjs), jen podélně.
-  const xMaxChk = makeXMaxCheck({ xMax: face ? null : rangeX.xBoundValue(xLimM, 'max'), noseLift: ins.noseLiftX || 0, afterPrev: !!xLimM.afterPrev });
+  const xMaxChk = makeXMaxCheck({ xMax: face ? null : rangeX.xBoundValue(xLimM, 'max'), noseLift: ins.noseLiftX || 0 });
   // Vysvětlené posuvy vzduchem (scripts/lib/camRuleAirMarks.mjs): zbytek před
   // předchozím pohybem a úběr každého pohybu.
   let lastLoopsR = null;
@@ -1421,7 +1421,7 @@ function report(c) {
   row('P7 vrstva přes hrb vcelku až na konec', F.humpBreak, (q) => `${c.N(q.i)}: vrstva X${q.x.toFixed(3)} se na hrbu Z${Math.min(q.h0, q.h1).toFixed(1)}…${Math.max(q.h0, q.h1).toFixed(1)} (vrchol X${q.top.toFixed(2)}) přerušila   | ${c.txt(q.i)}`);
   row('P8 pořadí úseků', c.order.found.order, (q) => `${c.N(q.i)}: úsek Z${q.A.zLo.toFixed(1)}…${q.A.zHi.toFixed(1)} jde pod vrch úseku Z${q.B.zLo.toFixed(1)}…${q.B.zHi.toFixed(1)} (${q.B.top.toFixed(1)}), ten ještě není hotový   | ${c.txt(q.i)}`);
   row('P4 vrstva končí uprostřed materiálu', F.endMid, (q) => `${c.N(q.i)}: za koncem ${q.v.toFixed(2)} mm${q.warn ? `  [varování: ${q.warn}]` : ''}   | ${c.txt(q.i)}`);
-  row('P12 řez nad X max', F.xmax || [], (q) => `${c.N(q.i)}: střed nosu ${q.v.toFixed(2)} mm nad stropem${q.fin ? ' (dokončení)' : ''}${q.mark ? ` [${q.mark}]` : ''}   | ${c.txt(q.i)}`);
+  row('P12 řez nad X max', F.xmax || [], (q) => `${c.N(q.i)}: střed nosu ${q.v.toFixed(2)} mm nad stropem${q.fin ? ' (dokončení)' : ''}   | ${c.txt(q.i)}`);
   row('P22 dokončení bere víc než 2× přídavek', F.fin22, (q) => `${c.N(q.i)}: ⌀ ${q.v.toFixed(2)} mm (smí ${q.lim.toFixed(2)})   | ${c.txt(q.i)}`);
   const sum = c.coll.length + F.chip.length + F.thin.length + c.floors.length + F.air.length + F.plunge.length + F.endMid.length + c.order.found.hump.length + c.order.found.order.length + F.humpBreak.length + F.fin22.length + (F.xmax || []).length;
   return { name: c.name, text: lines.join('\n'), cnt, total: sum, shadow: c.floors.filter(q => q.maxPL <= TOL_FLOOR).length,

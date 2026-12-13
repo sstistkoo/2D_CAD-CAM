@@ -13,14 +13,13 @@
 //  - odskok: stoupá z místa na stropu nebo pod ním a po něm jede rychloposuv;
 //  - nájezd: po rychloposuvu sjede čistě v X na strop nebo pod něj.
 //
-// ÚSEK „PO PŘEDCHOZÍM" (xLimits.afterPrev): materiál nad X max vzal předchozí
-// úsek, ale generátor i emise počítají se surovým polotovarem — nájezd
-// (rampa z povrchu, nájezd po límci) proto začne nad stropem a sjede pod něj.
-// Ve skutečnosti jede vzduchem: takový NÁJEZD (běh posuvů od rychloposuvu až
-// po první bod pod stropem) se hlásí označený. Oříznout ho v generátoru nejde
-// bez modelu materiálu po předchozích úsecích — zkoušeno 12. 12. 2026: začátek
-// rampy na stropu dal sjezd surovým polotovarem pod 52–90° (P6). Vrstva, která
-// pod strop vůbec nesjede, a řez nad stropem po dosednutí zůstávají chybou.
+// Úsek „po předchozím" NEMÁ výjimku: jeho polotovar je v projektu už obrobený
+// předchozími úseky (camSimulator.js `sectionPathsNow` → `machinedFor`), takže
+// co nad X max stojí, je skutečný zbytek. Odlitek uživatele, úsek 5: límec
+// X30,82 Z9,5…0 po úseku 4 nad X max 28,702 — nůž z projektu (PSBNR) ho nechá,
+// rampa nožů DN/CL/VJ a nájezd kulatých do něj zaříznou. (12. 12. 2026 tu byla
+// chybná výjimka „nájezd vzduchem po předchozím úseku" — vychází z omylu,
+// že kontrola měří surový polotovar; 13. 12. odstraněna.)
 // Čelní strategie se tu neměří (prohozené osy měření).
 
 const TOL_X = 0.02;   // mm nad stropem, než se bod počítá
@@ -29,36 +28,21 @@ const TOL_X = 0.02;   // mm nad stropem, než se bod počítá
  * @param {object} o
  * @param {number|null} o.xMax 📐 X max (null = neplatí)
  * @param {number} o.noseLift zdvih nosu (strop dráhy = xMax + noseLift)
- * @param {boolean} [o.afterPrev] úsek „po předchozím" (nájezd nad stropem = vzduch)
  */
-export function makeXMaxCheck({ xMax, noseLift = 0, afterPrev = false }) {
+export function makeXMaxCheck({ xMax, noseLift = 0 }) {
   const found = [];
   const on = Number.isFinite(xMax);
   const ceiling = on ? xMax + noseLift : Infinity;
   const over = (x) => x > ceiling + TOL_X;
-  // Běh posuvů od posledního rychloposuvu: pohyby nad stropem před prvním
-  // bodem pod ním čekají, než se ukáže, jestli šlo o nájezd.
-  let pending = [], below = true;
-  const flush = (entry) => {
-    for (const q of pending) found.push(entry && afterPrev ? { ...q, mark: 'nájezd vzduchem po předchozím úseku' } : q);
-    pending = [];
-  };
   /**
    * Pohyb posuvem a → b; `prevType` / `nextType` = typ pohybu před ním / za ním.
    */
   const note = (i, a, b, prevType, nextType, fin = false) => {
-    if (!on) return;
-    if (prevType === 'G0') { flush(false); below = !over(a.x); }
-    if (over(a.x) || over(b.x)) {
-      const retract = !over(a.x) && b.x > a.x && (nextType === 'G0' || nextType === null);
-      const approach = prevType === 'G0' && Math.abs(b.z - a.z) < 1e-6 && b.x < a.x && !over(b.x);
-      if (!retract && !approach) {
-        const q = { i, v: Math.max(a.x, b.x) - ceiling, fin };
-        if (below) found.push(q); else pending.push(q);
-      }
-    }
-    if (!below && !over(b.x)) { below = true; flush(true); }
-    if (nextType === 'G0' || nextType === null) { flush(false); below = true; }
+    if (!on || (!over(a.x) && !over(b.x))) return;
+    const retract = !over(a.x) && b.x > a.x && (nextType === 'G0' || nextType === null);
+    const approach = prevType === 'G0' && Math.abs(b.z - a.z) < 1e-6 && b.x < a.x && !over(b.x);
+    if (retract || approach) return;
+    found.push({ i, v: Math.max(a.x, b.x) - ceiling, fin });
   };
   return { note, found, ceiling };
 }

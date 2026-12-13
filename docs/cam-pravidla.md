@@ -366,9 +366,9 @@ nedotkne — ani podjetím pod něj.**
   se nahlásí zónou (kontrola: štítek „za X max").
 - Kontrola (`cam_rules_check`, „P12 řez nad X max“, `scripts/lib/camRuleXMax.mjs`):
   porušení je každý pohyb posuvem se středem nosu nad stropem. Výjimkou je
-  odskok a přísun v X na strop. V úseku „po předchozím“ se nájezd, který
-  začne nad stropem a sjede pod něj, hlásí označený: materiál nad X max vzal
-  předchozí úsek, ale model počítá se surovým polotovarem.
+  odskok a přísun v X na strop. Platí i pro úsek „po předchozím“: jeho
+  polotovar je už obrobený předchozími úseky, takže co nad X max stojí, je
+  skutečný zbytek.
 - Test: `tests/cam-xrange.test.js`, `tests/cam-casting-neutral-holder.test.js`, `tests/cam-rule-xmax.test.js`.
 
 ## Pravidlo 13 — Vnitřní obrábění (vyvrtávání) ✅ schváleno

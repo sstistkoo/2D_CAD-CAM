@@ -19,18 +19,14 @@ const ramp = [P('G0', 50, 0), P('G0', 33.5, 0), P('G1', 31.7, 0), P('G1', 27.566
 const layer = [P('G0', 50, 80), P('G0', 30.087, 80), P('G1', 30.087, 40), P('G1', 32.087, 42), P('G0', 50, 42)];
 
 describe('P12 řez nad X max', () => {
-  it('nájezd v úseku „po předchozím" je označený, jinde chyba', () => {
-    const ap = run(ramp, { xMax: 28.702, afterPrev: true });
-    expect(ap.length).toBe(2);
-    expect(ap.every(q => q.mark)).toBe(true);
-    const plain = run(ramp, { xMax: 28.702 });
-    expect(plain.length).toBe(2);
-    expect(plain.some(q => q.mark)).toBe(false);
+  it('rampa z povrchu nad stropem je chyba (i v úseku „po předchozím")', () => {
+    // Polotovar úseku „po předchozím" je už obrobený — co nad X max stojí,
+    // je skutečný zbytek (límec X30,82 po úseku 4), ne vzduch.
+    const f = run(ramp, { xMax: 28.702 });
+    expect(f.map(q => q.i)).toEqual([2, 3]);
   });
-  it('vrstva, která pod strop nesjede, je chyba i po předchozím úseku', () => {
-    const f = run(layer, { xMax: 28.702, afterPrev: true });
-    expect(f.length).toBeGreaterThan(0);
-    expect(f.some(q => q.mark)).toBe(false);
+  it('vrstva, která pod strop nesjede, je chyba', () => {
+    expect(run(layer, { xMax: 28.702 }).length).toBeGreaterThan(0);
   });
   it('odskok a přísun v X na strop se nepočítá', () => {
     const p = [P('G0', 50, 0), P('G0', 30, 0), P('G1', 28.5, 0), P('G1', 28.5, -9), P('G1', 30.5, -7), P('G0', 50, -7)];
@@ -38,9 +34,7 @@ describe('P12 řez nad X max', () => {
   });
   it('řez nad stropem po dosednutí pod něj je chyba', () => {
     const p = [P('G0', 50, 0), P('G0', 30, 0), P('G1', 28, 0), P('G1', 28, -5), P('G1', 30, -7), P('G1', 30, -12), P('G0', 50, -12)];
-    const f = run(p, { xMax: 28.702, afterPrev: true });
-    expect(f.length).toBe(2);
-    expect(f.some(q => q.mark)).toBe(false);
+    expect(run(p, { xMax: 28.702 }).length).toBe(2);
   });
   it('bez X max nic', () => {
     expect(run(layer, { xMax: null })).toEqual([]);
