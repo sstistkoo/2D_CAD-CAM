@@ -168,9 +168,28 @@ const holderGuardFace = (report) => {
       }
       return need;
     };
-    const minTipX = (z) => {
+    // `zKerf` (dojezd): pás vyčistila destička na Z PRŮCHODU, ne v bodě dojezdu.
+    // Dojezd šplhá k obrobené straně a držák tam jede nad materiálem, kterým
+    // destička neprojela (průchod nožů čelně 14. 12. 2026: úzký držák R3 — destička
+    // širší než čepel, pás `kerf` zakryl celý držák a dojezd ho zavezl do osazení).
+    // Mřížka od `kerf` zůstává (ostrá stěna v ní leží tam, kde dřív); dojezd k ní
+    // přidá vzorky od kraje pásu průchodu po `kerf` — jen když čepel pás
+    // nepřesahuje (původní mřížka by nezměřila nic). U širšího držáku by vzorky
+    // u hrotu nad dnem mělčí vrstvy jen přidaly rezervu a utnuly dojezdy, které
+    // nekolidují (part-16: +8 mm² zbytku, validátor 0 kolizí i předtím).
+    const narrowBlade = hb.reach < kerf + hStep;
+    const holderDs = (z, zKerf) => {
+      const ds = [];
+      if (zKerf !== null && narrowBlade) {
+        const d0 = Math.max(0, kerf - dirM * (z - zKerf));
+        for (let d = d0; d < Math.min(kerf, hb.reach + 1e-9); d += hStep) ds.push(d);
+      }
+      for (let d = kerf; d <= hb.reach + 1e-9; d += hStep) ds.push(d);
+      return ds;
+    };
+    const minTipX = (z, zKerf = null) => {
       let need = -Infinity;
-      for (let d = kerf; d <= hb.reach + 1e-9; d += hStep) {
+      for (const d of holderDs(z, zKerf)) {
         const hx = hb.bottomAt(d);
         if (hx === null) continue;
         const zq = z + dirM * d;
@@ -202,7 +221,7 @@ const holderGuardFace = (report) => {
       const keep = [];
       let clipped = false;
       for (const s of p.contourLeadOut) {
-        if (s.x2 + 1e-9 >= minTipX(s.z2)) { keep.push(s); continue; }
+        if (s.x2 + 1e-9 >= minTipX(s.z2, p.z)) { keep.push(s); continue; }
         // Úsek mez držáku PROTÍNÁ. Zahodit ho celý znamená zastavit dojezd
         // už na začátku úseku, i když po něm ještě kus volně projede —
         // na strmém čele (jeden úsek přes 23 mm v X) tím zůstal schodek,
@@ -216,7 +235,7 @@ const holderGuardFace = (report) => {
         for (let k = 1; k <= N; k++) {
           const t = k / N;
           const x = s.x1 + (s.x2 - s.x1) * t, z = s.z1 + (s.z2 - s.z1) * t;
-          if (x + 1e-9 < minTipX(z)) break;
+          if (x + 1e-9 < minTipX(z, p.z)) break;
           tOk = t;
         }
         if (tOk > 1e-6) { keep.push({ ...s, x2: s.x1 + (s.x2 - s.x1) * tOk, z2: s.z1 + (s.z2 - s.z1) * tOk }); clipped = true; }
@@ -226,6 +245,10 @@ const holderGuardFace = (report) => {
       // žádný nevypadne, je počet stejný jako předtím — a ořez by se tiše
       // zahodil. Proto vlastní příznak.
       if (!clipped && keep.length === p.contourLeadOut.length) return false;
+      // Sjezd po stěně (ops/face/wallLayers.js) jede do pásu, kterým žádná vrstva
+      // neprojela — utnutý by nechal destičku v materiálu a výjezd v X by jím
+      // projel (průchod nožů čelně 14. 12. 2026, úzký držák R3: rychloposuv 5 mm²).
+      if (p.wallDescent) { delete p.contourLeadOut; delete p.wallDescent; return true; }
       if (keep.length > 0) p.contourLeadOut = keep; else delete p.contourLeadOut;
       return true;
     };

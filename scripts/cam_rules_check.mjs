@@ -533,9 +533,16 @@ async function check(file) {
     }
     return false;
   };
-  const pastRange = (q) => !face && (q.dir < 0
-    ? q.e - 1 - extR.zNeg < rangeZ[0] - 0.05
-    : q.e + 1 + extR.zPos > rangeZ[1] + 0.05);
+  // Čelně jede vrstva po poloměru k ose (řádek = X): konec na 📐 X min (+ přesah
+  // nosu pod střed) je konec rozsahu, ne konec uprostřed materiálu (průchod nožů
+  // čelně 14. 12. 2026, úsek „do Ø“ s X min 28,7).
+  const xMinFace = face ? rangeX.xBoundValue(xLimM, 'min') : null;
+  const xBelowFace = face ? Math.max(0, -Math.min(...toolFootprint(P).map(q => q.x))) : 0;
+  const pastRange = (q) => (face
+    ? q.dir < 0 && xMinFace !== null && q.e - 1 - xBelowFace < xMinFace - 0.05
+    : (q.dir < 0
+      ? q.e - 1 - extR.zNeg < rangeZ[0] - 0.05
+      : q.e + 1 + extR.zPos > rangeZ[1] + 0.05));
 
   const hRuns = [];
   let hRun = null;
@@ -1238,13 +1245,22 @@ async function check(file) {
       }
     }
   }
+  // Čelně s rozsahem: zbylý materiál se ořízne pásem rozsahu, ne jen jeho vršek.
+  // Materiál ZA mezí na volné straně (šikmý polotovar sousedního úseku) by jinak
+  // ořezem vršku „stál“ na mezi a vzduch pod ním se počítal jako zbytek (průchod
+  // nožů čelně 14. 12. 2026: úsek Z 140…207 zleva, „Z 40,5: 66 mm“).
+  const restIn = (() => {
+    const L = TL(rm.model.loops);
+    if (!hRange) return L;
+    try { return polyIntersect(L, [[{ x: -1e6, z: -1e6 }, { x: hRange[1], z: -1e6 }, { x: hRange[1], z: 1e6 }, { x: -1e6, z: 1e6 }]]); } catch { return L; }
+  })();
   for (let k = 0, z = fLo + 0.25; z < fHi; k++, z += 0.25) {
     const ptRaw = topXOnLoop(allowLoop, z);
     // Čelně: řádek nad průměrem dílu nemá přídavkovou čáru (podélně tam je osa = 0).
     // Kam destička nedosáhne ani po hotovní čáře (dno V-drážky užší než
     // kulatá R10 — lathe-zigzag-left-10 Z554…562), tam zbytek NENÍ chybějící
     // vrstva, ale tvar nástroje: mez je výš z přídavkové čáry a dosahu.
-    let ptA = ptRaw ?? (face ? null : 0), top = topAt(TL(rm.model.loops), z);
+    let ptA = ptRaw ?? (face ? null : 0), top = topAt(restIn, z);
     // ČELNĚ A ROZSAH Z (14. 12. 2026): osy měření jsou prohozené (řádek =
     // poloměr, výška = sF·Z), takže ořez `fLo/fHi` rozsah nehlídá. Materiál
     // za mezí rozsahu na volné straně se nepočítá a dno neleží níž než

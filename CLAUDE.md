@@ -42,6 +42,7 @@ node scripts/cam_tool_sweep.mjs --check              # úseky odlitku × 11 nož
 node scripts/cam_tool_sweep.mjs --save-baseline      # po ZLEPŠENÍ (--parts=6-10 --knives=DJ,VJ pro cílené měření)
 node scripts/cam_tool_sweep.mjs --machine=carousel --check  # totéž na karuselu po X (+ G-kód = prohozený výpočet; ~1 min)
 node scripts/cam_tool_sweep.mjs --mirror --check            # úseky z druhé strany (zprava ↔ zleva) + program = zrcadlo (~1,5 min)
+node scripts/cam_tool_sweep.mjs --face --check              # úseky hrubované ČELNĚ (vlastní baseline, ~2 min)
 node scripts/cam_rules_check.mjs --fixtures --check-baseline  # porušení pravidel nesmí vzrůst (test cam-rules-baseline)
 node scripts/cam_rules_check.mjs --fixtures --save-baseline   # po ZLEPŠENÍ snížit baseline
 ```

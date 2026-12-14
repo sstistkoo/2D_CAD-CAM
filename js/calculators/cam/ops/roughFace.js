@@ -2,7 +2,7 @@
 
 import { getInsert } from '../inserts/index.js';
 import { topXOnLoop, rapidFeedGap, quantizeUp, isAngleBetween, intersectVerticalLineSegment, intersectVerticalLineArc, samplePartingEnvelope, stockClearances, stockClearanceIsZero } from '../camMath.js';
-import { offsetStockLoop, stockPlanLoop, insertBodyZ, insertExtent, toolFootprint } from '../materialRemoval.js';
+import { offsetStockLoop, stockPlanLoop, insertBodyZ, insertExtent, toolFootprint, toolFootprintVisual } from '../materialRemoval.js';
 import { insertReachZ } from '../toolEnvelope.js';
 import { SKIM_MIN_LAYER } from './shared.js';
 import { guardInsertFace } from './face/insertGuard.js';
@@ -775,7 +775,7 @@ export function genFacePasses(ctx) {
     }
   }
   // Konec dojezdu, který nic neodebere (schod vzal už nos předchozího průchodu) — pravidlo 5.
-  trimIdleLeadOuts({ passes, foot: toolFootprint(prms), faceLeft, step });
+  trimIdleLeadOuts({ passes, foot: toolFootprintVisual(prms) || toolFootprint(prms), faceLeft, step, stockLoop: planLoopFC });   // skutečný tvar destičky (vedlejší břit CL 5° schod sebere)
 }
 
 // PODÉLNÉ HRUBOVÁNÍ (RIGHT → LEFT, standardní soustružení).

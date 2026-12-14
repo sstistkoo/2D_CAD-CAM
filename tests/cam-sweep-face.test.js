@@ -1,0 +1,67 @@
+// Průchod nožů čelně (scripts/cam_tool_sweep.mjs --face, 14. 12. 2026).
+// Úseky odlitku se hrubují ČELNĚ; nálezy, které průchod odhalil:
+//  - u2 / u6 úzký držák R3: destička je širší než čepel, pás `kerf` zakryl celý
+//    držák a dojezd po hranici ho zavezl do osazení (holderGuard.js `zKerf`);
+//    utnutý sjezd po stěně nechal destičku v materiálu → zahodí se celý;
+//  - u3 DJ: konec vrstvy na 📐 X min hlášen jako „konec uprostřed materiálu“;
+//  - u6 CL: materiál ZA mezí rozsahu ořezem vršku „stál“ na mezi (66 mm zbytku);
+//  - u5 SB: dojezd po kuželu měřen plánovací stopou → posuv vzduchem po každé vrstvě
+//    (u čela Z < 1 zůstává dojezd nad sraženým polotovarem — plánovací obrys s vůlí
+//    ho ještě kryje; ořez nové plochy polotovarem by vzal i dojezd part-23 po 45°);
+//  - u7 CL: 23 mm po dně vzduchem držel krátký přesah za rohem.
+import { describe, it, expect } from 'vitest';
+import { spawnSync } from 'child_process';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { partProg } from '../scripts/lib/camRuleParts.mjs';
+import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
+import { buildNarrowKnife } from '../js/calculators/narrowHolders.js';
+
+const ROOT = join(__dirname, '..');
+const PROJ = join(ROOT, 'tests', 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
+const knife = (id) => (id === 'nR3' ? buildNarrowKnife({ kind: 'round', radius: 3 }) : buildIsoKnife(id, {}));
+
+/** Výpis kontroly → { varianta → { kategorie ✗ → počet, neoznačené řádky } }. */
+function parse(out) {
+  const res = {};
+  let cur = null;
+  for (const l of out.split('\n')) {
+    const h = /^══ (\S+)\.camprog/.exec(l);
+    if (h) { cur = res[h[1]] = { cats: {}, unmarked: [] }; continue; }
+    if (!cur) continue;
+    let m;
+    if ((m = /^ {2}✗ (.*): (\d+)/.exec(l))) cur.cats[m[1]] = +m[2];
+    else if (/^ {6}\S/.test(l) && !/\[/.test(l)) cur.unmarked.push(l.trim());
+  }
+  return res;
+}
+
+describe('průchod nožů čelně: úseky odlitku', () => {
+  it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
+    const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL']];
+    const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
+    try {
+      const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
+      const files = cases.map(([u, s, id]) => {
+        const q = partProg(prog, s);
+        const k = knife(id);
+        q.params = { ...q.params, ...k.tool, toolName: k.name, roughingStrategy: 'face' };
+        const f = join(dir, `f-${u}-${id}.camprog`);
+        writeFileSync(f, JSON.stringify(q));
+        return f;
+      });
+      const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'cam_rules_check.mjs'), '--all', ...files],
+        { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+      expect(r.status, r.stderr).toBe(0);
+      const res = parse(r.stdout);
+      for (const [u, , id] of cases) {
+        const v = res[`f-${u}-${id}`];
+        expect(v, `f-${u}-${id}`).toBeTruthy();
+        expect(v.cats['P2 kolize'] || 0, `f-${u}-${id} kolize`).toBe(0);
+        const rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
+        expect(rest, `f-${u}-${id}`).toEqual([]);
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }, 600000);
+});

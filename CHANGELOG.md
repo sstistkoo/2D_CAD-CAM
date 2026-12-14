@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Průchod nožů čelně (`cam_tool_sweep.mjs --face`) a opravy, které našel** (14. 12. 2026). Úseky odlitku uživatele se nově hrubují i ČELNĚ všemi 11 noži (varianty `f-uN-nůž`, baseline `scripts/cam-sweep-baseline-face.tsv`). První běh dal 316 neoznačených porušení a 11 kolizí, teď je to 149 a 0.
+
+  Opravy v generátoru (`ops/face/`):
+  - **Hlídání držáku u dojezdu** (`holderGuard.js`, pravidlo 2). U úzkého držáku R3 je destička širší než čepel. Pás, který vyčistila destička (`kerf`), tak zakryl celý držák a hlídání neměřilo nic. U čepele užší než pás se teď pás měří od Z průchodu, ne od bodu dojezdu (u širšího držáku by to jen utnulo dojezdy, které nekolidují). Dojezd po hranici k začátku rozsahu ho pak zavezl do osazení (10,6 mm²). Utnutý sjezd po stěně (`wallLayers.js`) se zahodí celý, protože jinak by destička zůstala v nevybraném pásu a výjezd v X by jím projel.
+  - **Dojezd vzduchem** (`leadOutIdle.js`, pravidlo 5):
+    - měří se skutečným tvarem destičky (vedlejší břit CL/WL 5° schod sebere už průchod);
+    - úsek, jehož stopa leží celá nad plánovacím obrysem polotovaru, jede vzduchem (ořez nové plochy polotovarem ne: obálka předchozích průchodů je větší než skutečný úběr a vypadl by dojezd po 45° mezní čáře u part-23, 1,65 mm²);
+    - krátký přesah za rohem nedrží úsek před sebou, který jede vzduchem (23 mm po dně).
+
+  Opravy v kontrole pravidel (čelně):
+  - zbylý materiál se ořízne pásem 📐 rozsahu Z, ne jen jeho vršek (falešný zbytek „Z 40,5: 66 mm“ z polotovaru za mezí);
+  - konec vrstvy na 📐 X min není „konec uprostřed materiálu“ (P4).
+
+  Ověření:
+  - Otisk se změnil u 3 čelních dílů (face-cylinder, part-18-face-big-radius, part-20): ubyly nečinné dojezdy, zbylý materiál je stejný (±0,01 mm²).
+  - Baseline pravidel 125 / 265 beze změny.
+  - Test `cam-sweep-face`.
+
+  Zbývá:
+  - nůž DN (neutrální 62,5°) v úsecích 1–9, přibližně 95 nálezů;
+  - dojezd nad sraženým polotovarem u čela v úseku 5 (Z < 1);
+  - úvody vzduchem u širokých destiček SB/CB, kde emise zvedá rychloposuv kvůli tělu destičky nad osazením.
+
 - **Kontrola pravidel: čelní hrubování respektuje 📐 rozsah Z** (14. 12. 2026). Čelně má kontrola prohozené osy měření: řádek je poloměr, výška je Z. Ořez rozsahem tak u zbytku na dně neplatil vůbec. Čelně zleva na odlitku v rozsahu Z12…−13 hlásila „Z 30,8…50,3: 104 mm“: byla to příruba dílu za rozsahem. Materiál za mezí rozsahu se teď nepočítá a dno neleží níž než vzdálená mez posunutá o přesah destičky (meze platí pro obrys destičky, pravidlo 16, stejně jako `czLim` podélně). Kulatá R6 tak smí středem nejvýš 6 mm před mez a pás za tím je dosah nástroje. Fixtura `lathe-left-casting-face-neutral-holder` má 2 → 1 porušení, ostatní fixtury beze změny; baseline 125 / 265.
 
 - **Kontrola kódu: tlačítko „Zvednout X max“ na karuselu** (14. 12. 2026). Karusel počítá v prohozených osách a upozornění z prohozeného výpočtu jen přepisuje text (`xzSwap.js` `finishSwappedCalc`). Hodnota `raiseXMax` je tam ale výška (osa Z karuselu), takže tlačítko by ji zapsalo do poloměru X max. Na karuselu se proto pole zahodí a tlačítko se neukáže; text upozornění zůstává. Test v `cam-xmax-entry`.
