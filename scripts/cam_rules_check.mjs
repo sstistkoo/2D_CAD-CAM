@@ -1054,6 +1054,11 @@ async function check(file) {
   // Z101,9 — Z102–116 je stín kulaté R10, střed nosu smí nejvýš na mez + přesah
   // (audit 27. 11. 2026; dřív vráceno jako „nečitelné", po rozboru oprávněné).
   let czLim = [-Infinity, Infinity];
+  // Vzdálená mez (dno) se posune o přesah destičky k ní — meze platí pro obrys
+  // destičky (pravidlo 16), jako `czLim` podélně: kulatá R6 smí středem nejvýš
+  // o R před mez, pás za tím je dosah nástroje, ne chybějící vrstva.
+  const hRange = face && (Number.isFinite(rangeZ[0]) || Number.isFinite(rangeZ[1]))
+    ? [Math.min(sF * rangeZ[0], sF * rangeZ[1]) + (sF < 0 ? extR.zPos : extR.zNeg), Math.max(sF * rangeZ[0], sF * rangeZ[1])] : null;
   if (!face) {
     fLo = Math.max(fLo, rangeZ[0]); fHi = Math.min(fHi, rangeZ[1]);
     czLim = [rangeZ[0] + extR.zNeg, rangeZ[1] - extR.zPos];
@@ -1239,7 +1244,16 @@ async function check(file) {
     // Kam destička nedosáhne ani po hotovní čáře (dno V-drážky užší než
     // kulatá R10 — lathe-zigzag-left-10 Z554…562), tam zbytek NENÍ chybějící
     // vrstva, ale tvar nástroje: mez je výš z přídavkové čáry a dosahu.
-    const ptA = ptRaw ?? (face ? null : 0), top = topAt(TL(rm.model.loops), z);
+    let ptA = ptRaw ?? (face ? null : 0), top = topAt(TL(rm.model.loops), z);
+    // ČELNĚ A ROZSAH Z (14. 12. 2026): osy měření jsou prohozené (řádek =
+    // poloměr, výška = sF·Z), takže ořez `fLo/fHi` rozsah nehlídá. Materiál
+    // za mezí rozsahu na volné straně se nepočítá a dno neleží níž než
+    // vzdálená mez (odlitek, kotouč před čelem čelně zleva v rozsahu
+    // Z12…−13: „Z 30,8…50,3: 104 mm" = příruba dílu za rozsahem).
+    if (hRange) {
+      if (top !== null) top = Math.min(top, hRange[1]);
+      if (ptA !== null) ptA = Math.max(ptA, hRange[0]);
+    }
     // (+0,1 = tětivy oblouků a mřížka dosahu — jinak řada hlášení „0,11 mm".)
     // Úsek se vymezí proti přídavkové čáře (jako dřív) a vypustí se, jen když
     // ho dosah vysvětlí CELÝ — jinak by dosah jeden zbytek rozsekal na víc.

@@ -27,5 +27,9 @@ describe('čelně: přední část držáku', () => {
     expect(r.stdout).toMatch(/✓ P2 kolize: 0/);
     // Zbytek pod zkrácenými vrstvami vysvětluje varování držáku.
     expect(r.stdout).toMatch(/\[varování: držák\]/);
+    // Rozsah Z se čelně uplatní i v kontrole (14. 12. 2026): dřív „Z 30,8…50,3:
+    // 104 mm" za rozsahem a pás u meze, kam kulatá R6 obrysem nesmí.
+    const bad = r.stdout.split('\n').filter(l => /^ {6}(Z |N\d+:)/.test(l) && !/\[/.test(l));
+    expect(bad).toEqual([]);
   }, 300000);
 });

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Kontrola pravidel: čelní hrubování respektuje 📐 rozsah Z** (14. 12. 2026). Čelně má kontrola prohozené osy měření: řádek je poloměr, výška je Z. Ořez rozsahem tak u zbytku na dně neplatil vůbec. Čelně zleva na odlitku v rozsahu Z12…−13 hlásila „Z 30,8…50,3: 104 mm“: byla to příruba dílu za rozsahem. Materiál za mezí rozsahu se teď nepočítá a dno neleží níž než vzdálená mez posunutá o přesah destičky (meze platí pro obrys destičky, pravidlo 16, stejně jako `czLim` podélně). Kulatá R6 tak smí středem nejvýš 6 mm před mez a pás za tím je dosah nástroje. Fixtura `lathe-left-casting-face-neutral-holder` má 2 → 1 porušení, ostatní fixtury beze změny; baseline 125 / 265.
+
+- **Kontrola kódu: tlačítko „Zvednout X max“ na karuselu** (14. 12. 2026). Karusel počítá v prohozených osách a upozornění z prohozeného výpočtu jen přepisuje text (`xzSwap.js` `finishSwappedCalc`). Hodnota `raiseXMax` je tam ale výška (osa Z karuselu), takže tlačítko by ji zapsalo do poloměru X max. Na karuselu se proto pole zahodí a tlačítko se neukáže; text upozornění zůstává. Test v `cam-xmax-entry`.
+
 - **Čelní hrubování: hlídá se i část držáku před hrotem** (13. 12. 2026, pravidlo 2). Odlitek uživatele, kotouč před čelem dílu Z−8,5…0 (Ø62 × 8,5 mm) zůstal po všech 10 úsecích stát. Vzít ho jde operací Čelně zleva. S kulatým nožem v neutrálním držáku SRDCN ale první vrstva jela na osu a přední část držáku (±12,5 mm kolem hrotu) projela neobrobeným polotovarem dalších vrstev: validátor hlásil 9 kolizí po 131 mm². Hlídání držáku (`ops/face/holderGuard.js`) mělo jen spodek na obrobené straně.
 
   Nový `ops/face/holderFront.js` přidává profil přední části. Průchod smí jen tak hluboko, aby přední část prošla nad syrovým polotovarem a konturou. Zkrácení upozornění nahlásí jako „částí PŘED hrotem“. Držák, který před destičku nepřesahuje (čepel upichováku končí v rovině plátku), se nehlídá.

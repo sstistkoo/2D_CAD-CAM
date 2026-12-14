@@ -406,7 +406,9 @@ export function finishSwappedCalc(S, S2, calc2, lightOnly, simOf) {
   out.worldPoints = resolvePointsToAbsolute(S.contourPoints)
     .map(p => ({ ...p, xReal: S.params.mode === 'DIAMON' ? p.xAbs / 2 : p.xAbs, zReal: p.zAbs }));
   const zl = S.zLimits || {};
-  S.errors = (S2.errors || []).map(e => (e && typeof e.msg === 'string' ? { ...e, msg: swapAxisWords(e.msg) } : e));
+  // `raiseXMax` (ops/long/xMaxEntry.js) je v prohozeném světě VÝŠKA — tlačítko
+  // „Zvednout X max" (cam/sim/raiseXMax.js) by ji zapsalo do poloměru, proto pryč.
+  S.errors = (S2.errors || []).map(e => (e && typeof e.msg === 'string' ? { ...e, msg: swapAxisWords(e.msg), raiseXMax: undefined } : e));
 
   // Bezpečná poloha uvnitř obrysu polotovaru: program by do ní na konci
   // sjel přes díl (na karuselu typicky Z pod vrchem dílu).

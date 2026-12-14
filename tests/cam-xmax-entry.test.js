@@ -1,6 +1,8 @@
 // Nájezd přes zbytek polotovaru nad 📐 X max (js/calculators/cam/ops/long/xMaxEntry.js).
 import { describe, it, expect } from 'vitest';
 import { dropEntriesOverXMax, entryCutOverXMax } from '../js/calculators/cam/ops/long/xMaxEntry.js';
+import { finishSwappedCalc } from '../js/calculators/cam/xzSwap.js';
+import { warnItemHtml } from '../js/calculators/cam/sim/raiseXMax.js';
 
 const L = (x1, z1, x2, z2) => ({ type: 'line', p1: { x: x1, z: z1 }, p2: { x: x2, z: z2 } });
 // Odlitek, úsek 5: límec X30,82 v Z9,5…0 nad X max 28,702, pak svah k čelu Z−8,2.
@@ -34,6 +36,14 @@ describe('nájezd přes zbytek nad X max', () => {
   it('kulatá: bok nosu v límci se počítá, i když spodek je pod X max', () => {
     const p = { type: 'long', x: 26.82, zStart: -8.71, zEnd: -8.71, ramp: { x0: 30.82, z0: -4.71 } };
     expect(entryCutOverXMax(p, collar, 28.702, 3)).not.toBeNull();
+  });
+  it('karusel: upozornění bez tlačítka (raiseXMax je v prohozeném světě výška)', () => {
+    const S = { params: { mode: 'RADIUS', safeX: 500, safeZ: 500 }, contourPoints: [], zLimits: {} };
+    const S2 = { errors: [{ type: 'warning', msg: '📐 X max (pravidlo 12): … Zvednout X max na 30.49?', raiseXMax: 30.49 }] };
+    finishSwappedCalc(S, S2, { passes: [] }, true, () => ({}));
+    expect(S.errors[0].raiseXMax).toBeUndefined();
+    expect(warnItemHtml(S.errors[0])).not.toMatch(/raise-xmax/);
+    expect(warnItemHtml({ msg: 'x', raiseXMax: 30.49 })).toMatch(/data-act="raise-xmax" data-v="30.49"/);
   });
   it('bez X max nic', () => {
     const p = passes();
