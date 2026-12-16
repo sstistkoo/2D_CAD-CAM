@@ -627,7 +627,15 @@ export function buildMachinableContour(segs, guides) {
   let result = pocket.result;
   // Potlačit náběhové čáry ležící ve stínu vyšší (rovnoběžné) čáry.
   const dominated = markDominatedGuides(guides, pocket.consumed);
-  for (let gi = 0; gi < guides.length; gi++) {
+  // Nejdřív MOSTY (oba konce na kontuře), pak čáry na polotovar. Čára na
+  // polotovar mění konturu u svého rohu — a tam může končit most: krátká čára
+  // u Z 74,45 uřízla vrchol (15,585; 74,378), dlouhá čára přes kapsu pak svůj
+  // konec nenašla, vložila se jako „most na polotovar" obráceně, offset ji
+  // posunul k ose a vyhodil kus zaoblení — čelně chyběla vrstva Z 107,662
+  // (průchod nožů čelně 16. 12. 2026, úsek 8 CL/WL: tříska 5,99 mm při ap 4).
+  const bothOn = (g) => !!(_locateOnContour(result, { x: g.x1, z: g.z1 }) && _locateOnContour(result, { x: g.x2, z: g.z2 }));
+  const order = guides.map((g, i) => ({ i, k: bothOn(g) ? 0 : 1 })).sort((a, b) => a.k - b.k || a.i - b.i).map(o => o.i);
+  for (const gi of order) {
     if (pocket.consumed.has(gi) || dominated.has(gi)) continue;
     const g = guides[gi];
     const A = { x: g.x1, z: g.z1 }, B = { x: g.x2, z: g.z2 };

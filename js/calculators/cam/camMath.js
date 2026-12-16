@@ -807,7 +807,15 @@ export function dropTinyArcs(path) {
     const s = path[i];
     if (!s || s.type !== 'arc') continue;
     const a = segStartPoint(s), b = segEndPoint(s);
-    if (Math.hypot(a.x - b.x, a.z - b.z) < 0.2) {
+    const chord = Math.hypot(a.x - b.x, a.z - b.z);
+    // Obíhá-li oblouk skoro dokola (sweep > 1,5π) s tětivou pod půlkou rádiusu,
+    // je to totéž: ořez mu dal úhly OBRÁCENĚ (konec padl za začátek). Průchod
+    // nožů čelně 16. 12. 2026, úsek 8: zbytek zaoblení R10 za mostem přes kapsu,
+    // tětiva 0,27 mm — falešný průsečík vrstvy Z 103,662 na X 25,69 místo 15,05.
+    const pi2 = 2 * Math.PI;
+    const sweep = s.dir === 'G2' ? s.startAngle - s.endAngle : s.endAngle - s.startAngle;
+    const wraps = Number.isFinite(sweep) && ((sweep % pi2) + pi2) % pi2 > 1.5 * Math.PI && chord < 0.5 * (s.r || 0);
+    if (chord < 0.2 || wraps) {
       const line = { type: 'line', p1: a, p2: b };
       if (s.chainBreak) line.chainBreak = true;
       if (s.unreachable) line.unreachable = true;
