@@ -87,24 +87,24 @@ f-u8-RD	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
 f-u8-nR3	0	0	0	0	
 f-u8-nR5	0	0	0	0	
 f-u9-CL	0	0	0	0	
-f-u9-DJ	1	0	1	0	P5 posuv vzduchem: 1
-f-u9-VJ	1	0	1	0	P5 posuv vzduchem: 1
+f-u9-DJ	0	0	0	0	
+f-u9-VJ	0	0	0	0	
 f-u9-TG	0	0	0	0	
 f-u9-WL	1	1	0	0	P4 vrstva končí uprostřed materiálu: 1
 f-u9-CB	0	0	0	0	
 f-u9-SB	0	0	0	0	
-f-u9-DN	1	0	1	0	P5 posuv vzduchem: 1
+f-u9-DN	0	0	0	0	
 f-u9-RD	0	0	0	0	
 f-u9-nR3	0	0	0	0	
 f-u9-nR5	0	0	0	0	
-f-u10-CL	1	1	0	0	P6 zanoření strměji než dovoleno: 1
-f-u10-DJ	1	1	0	0	P6 zanoření strměji než dovoleno: 1
-f-u10-VJ	1	1	0	0	P6 zanoření strměji než dovoleno: 1
-f-u10-TG	1	1	0	0	P6 zanoření strměji než dovoleno: 1
-f-u10-WL	1	1	0	0	P6 zanoření strměji než dovoleno: 1
-f-u10-CB	2	1	1	0	P5 posuv vzduchem: 1; P6 zanoření strměji než dovoleno: 1
-f-u10-SB	2	1	1	0	P5 posuv vzduchem: 1; P6 zanoření strměji než dovoleno: 1
-f-u10-DN	1	1	0	0	P6 zanoření strměji než dovoleno: 1
-f-u10-RD	1	0	1	0	P5 posuv vzduchem: 1
-f-u10-nR3	1	0	1	0	P5 posuv vzduchem: 1
-f-u10-nR5	1	0	1	0	P5 posuv vzduchem: 1
+f-u10-CL	0	0	0	0	
+f-u10-DJ	0	0	0	0	
+f-u10-VJ	0	0	0	0	
+f-u10-TG	0	0	0	0	
+f-u10-WL	0	0	0	0	
+f-u10-CB	1	0	1	0	P5 posuv vzduchem: 1
+f-u10-SB	1	0	1	0	P5 posuv vzduchem: 1
+f-u10-DN	0	0	0	0	
+f-u10-RD	0	0	0	0	
+f-u10-nR3	0	0	0	0	
+f-u10-nR5	0	0	0	0	

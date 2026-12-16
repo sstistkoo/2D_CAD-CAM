@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: odskok za krajní vrstvou pásu** (16. 12. 2026, průchod nožů čelně, úseky 9 a 10, pravidlo 5). Odskok krajní vrstvy pásu 📐 nesmí za ni (`retractCapZ`). Když ale dojezd „bez schodků“ skončil už za ní, mez odskok otočila zpět k neobrobené straně. Výsledkem byl pohyb `G1 X22.483 Z34.000` z Z31,612, 3,1–4,5 mm vzduchem posuvem zanoření. Takový odskok teď jede svisle v X do vlastní stopy (`roughEmit.js`).
+  - Čelní průchod: neoznačených nálezů 22 → 16 (u9 DJ, VJ, DN čisté, u10 bez P6 i P5 u RD a úzkých R3/R5), kolize 0. Otisk 32 dílů je shodný. Baseline pravidel 125 / 265 a karusel beze změny.
+
 - **Čelní hrubování: zbytek u osy a na plášti hřídele** (16. 12. 2026, průchod nožů čelně, úsek 1). Hrana CB k obrobené straně stoupá pod 25° (SB 15°). Ve sloupcích mezi středem nosu a osou nebo stěnou proto vrstva sama nepokryje celou svou výšku.
   - **Čep u osy:** vrstva nad vrškem dílu jela středem nosu na X0. Mezi vrstvami po ap 4 zůstával na ose čep o poloměru 0,5 mm („až 16 mm nad přídavkem“). Teď přejede osu tak daleko, aby obrys destičky pokryl sloupec u osy celou výškou vrstvy (nový `ops/face/axisOvertravel.js`; CB 0,54 mm, DJ 1,1, TG 0,94, strop 2 × R). Za osou je zrcadlově týž materiál. Klíč plátku `facePastAxis` (jen polygon).
   - **Hřebínek na plášti:** dojezd „bez schodků“ se v rohu u stěny rovnoběžné s osou utínal (nález 19. 8. 2026: vrstva tu stěnu pokryje sama). U CB a SB to neplatí a na hřídeli zůstal hřebínek („Z 9,5: 1,99 mm“). Utíná se teď, jen když obrys destičky stěnu opravdu pokryje (`faceWallCovered`).

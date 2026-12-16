@@ -1359,7 +1359,12 @@ calc.passes.forEach((pass, i) => {
         if (f !== null && f > cur.x + dz * rTan + 0.02) retractGouges = true;
       }
     }
-    const zRetractVal = clipZGc(clipFaceRetractZ(cur.z + (pass.faceLeft ? -rDistZ : rDistZ), pass));
+    let zRetractVal = clipZGc(clipFaceRetractZ(cur.z + (pass.faceLeft ? -rDistZ : rDistZ), pass));
+    // Dojezd skončil už ZA mezí odskoku (krajní vrstva pásu 📐): mez by odskok
+    // OTOČILA zpět k neobrobené straně — `G1 X22.483 Z34.000` z Z31,612 jel
+    // 3,1 mm vzduchem a posuvem zanoření (průchod nožů čelně 16. 12. 2026,
+    // úsek 9 zleva). Svisle v X, do vlastní stopy.
+    if ((zRetractVal - cur.z) * dirZR < 0) zRetractVal = cur.z;
     // …a nakonec DRŽÁK. Obě kontroly výš znají jen ŠPIČKU: hotovou konturu
     // pod diagonálou a zbytek na sousedních čelních rovinách do rDistZ
     // (tedy 2 mm). Držák je ale v Z přes 20 mm tlustý a radiálně sahá

@@ -23,6 +23,8 @@
 //  - ZBYTEK U OSY A NA PLÁŠTI (16. 12.): hrana CB k obrobené straně stoupá pod
 //    25°, u osy mezi vrstvami zůstal čep (vrstva přejede osu, face/axisOvertravel.js;
 //    i DJ, TG) a utnutý dojezd v rohu nechal hřebínek na hřídeli („Z 9,5: 1,99 mm").
+//  - ODSKOK ZA MEZÍ (16. 12.): dojezd skončil za krajní vrstvou pásu 📐 a mez
+//    odskoku ho otočila zpět (`G1 X22.483 Z34.000` 3,1 mm vzduchem, u9 zleva) → svisle v X.
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -54,7 +56,7 @@ function parse(out) {
 describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
-      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG']];
+      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG'], ['u9', 9, 'DJ'], ['u9', 9, 'DN'], ['u10', 10, 'RD']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
