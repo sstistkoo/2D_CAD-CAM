@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: hustší vrstvy podél šikmé hranice** (16. 12. 2026, průchod nožů čelně, pravidlo 3). Když konce vrstev jdou po hranici k ose a spodní hrana destičky je skloněná, hrana bere Δz + tan θ·Δx. Na odlitku uživatele (úsek 1) to dělalo u CB a SB 4,29 mm a u DN 4,09 mm při ap 4. Nový `ops/face/edgeChipLayers.js` takové pásy najde na hotových průchodech a výpočet zopakuje s mřížkou, kde jsou vrstvy v pásu rovnoměrně tenčí (CB 3,63 mm, DN 3,8 mm). Celkem to přidá jeden průchod.
+  - Pás se rozšíří o sousední vrstvy, aby nevznikla tenká vrstva uprostřed. Přebytek rozložený jen do dvou vrstev dal 2 × 2 mm. Poslední vrstva marche (konec 📐 rozsahu) zůstává na svém místě.
+  - Mřížka pro hlídání držáku (`zListAll`) dostane v pásu tytéž vrstvy. Jinak by držák viděl vrstvu jako syrový materiál.
+  - Výjimka zapsaná v pravidle 3 (`docs/cam-pravidla.md`).
+  - Čelní průchod: neoznačených nálezů 38 → 27, kolize 0. Otisk 32 dílů je shodný. Baseline pravidel 125 / 265 a karusel beze změny.
+
 - **Čelní hrubování: první vrstva natočené destičky nebere víc než ap** (16. 12. 2026, průchod nožů čelně). Čelní průchod klesl z 57 neoznačených nálezů na 38, kolize 0.
   - **Předstih hrany** (klíč plátku `faceLayerEdgeLead`, jen polygon, pravidlo 3). Obrys destičky DN 62,5° sahá ve směru marche 7,2 mm pod nos, CB/SB 3,9 mm. Ta hrana řeže sloupec pod vrstvou, takže první vrstva u čela vzala 6–7 mm při ap 4 (úseky 1, 6, 7). Vrstvy u čela se teď dělí od místa, kde se čela dotkne hrana (`edgeLeadF` v `roughFace.js`), stejně jako u kulaté od dotyku kruhu nosu. Kruh nosu se nepočítá, ten pokrývá tolerance první vrstvy polygonu (ap + R).
   - **Dotyk podle obrysu destičky** (nový `ops/face/edgeTouch.js`). Vrstva nad čelem řeže jen hranou. Mez dotyku podle nosu ji zahodila jako řez vzduchem, hlídání držáku taky. Dotyk, start rychloposuvu i hlídání teď počítají s celým obrysem destičky a emise na start sjede rychloposuvem (`rapidToStart`).

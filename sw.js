@@ -2,7 +2,7 @@
 // ║  SKICA – Service Worker (PWA offline cache)                 ║
 // ╚══════════════════════════════════════════════════════════════╝
 
-const CACHE_NAME = 'skica-v1113';
+const CACHE_NAME = 'skica-v1114';
 const ASSETS = [
   './',
   './index.html',
@@ -118,6 +118,7 @@ const ASSETS = [
   './js/calculators/cam/ops/drill.js',
   './js/calculators/cam/ops/drillExtras.js',
   './js/calculators/cam/ops/drillTap.js',
+  './js/calculators/cam/ops/face/edgeChipLayers.js',
   './js/calculators/cam/ops/face/edgeTouch.js',
   './js/calculators/cam/ops/face/faceZones.js',
   './js/calculators/cam/ops/face/holderFront.js',

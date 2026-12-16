@@ -15,9 +15,32 @@ import { faceZs, dropLeadOutOverGap } from './face/leadOutOverGap.js';
 import { trimIdleLeadOuts } from './face/leadOutIdle.js';
 import { lowerFaceRapidStarts } from './face/rapidStartLower.js';
 import { makeEdgeTouchAt } from './face/edgeTouch.js';
+import { marchEdgeSlope, edgeChipZones, regridZones, syncGrid } from './face/edgeChipLayers.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 
 export function genFacePasses(ctx) {
+  // Hustší vrstvy podél hranice, která se blíží k ose (face/edgeChipLayers.js,
+  // pravidlo 3): skloněná spodní hrana tam bere Δz + tan θ·Δx. Pásy se najdou
+  // na hotových průchodech a výpočet se zopakuje s přepočtenou mřížkou —
+  // jen když nějaký pás vyjde (jinak beze změny a bez druhého výpočtu).
+  // Nová mřížka posune konce vrstev, takže se pásy hledají znovu (nejvýš 3×;
+  // DN u1: poslední vrstva pásu skočila o 2 mm k ose → 4,74 mm).
+  const p0 = ctx.passes.length, e0 = ctx.foundErrors.length;
+  genFacePassesOnce(ctx);
+  if (!getInsert(ctx.prms).faceLayerEdgeLead || ctx.prms.roughingSide === 'left') return;
+  const slope = marchEdgeSlope(ctx.prms);
+  const regrids = [];
+  for (let it = 0; it < 3; it++) {
+    const zones = edgeChipZones({ passes: ctx.passes, from: p0, step: ctx.step, ...slope });
+    if (!zones.length) return;
+    regrids.push(zones);
+    ctx.passes.splice(p0);
+    ctx.foundErrors.splice(e0);
+    genFacePassesOnce({ ...ctx, faceRegrid: regrids });
+  }
+}
+
+function genFacePassesOnce(ctx) {
   // Pravidla PLÁTKU (cam/inserts/*) — generátor se jich ptá místo toho, aby
   // sám věděl, co který tvar dělá. Změna pro jeden plátek pak nemůže sáhnout
   // na jiný (viz hlavička inserts/index.js).
@@ -476,6 +499,9 @@ export function genFacePasses(ctx) {
   // Mez se nasadí JEN když rozsah opravdu ořízl mřížku na obrobené straně.
   // Rozsah, který díl celý obsáhne (typicky uložený s výkresem), tím pádem
   // nic nemění — jinak by se svislým výjezdem přepsal každý čelní snapshot.
+  for (const zones of ctx.faceRegrid || []) {
+    syncGrid(zListAll, zList, regridZones(zList, zones, step - 0.2));
+  }
   let faceRetractCapZ = null;
   if (machiningRange && zList.length > 0) {
     let edge = zList[0];

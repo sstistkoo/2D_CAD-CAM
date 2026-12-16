@@ -120,6 +120,14 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   se mezivrstvy, aby rampa pod úhlem zanoření vešla — vrstvy tam smí být
   tenčí (lathe-zigzag-left-10: mezivrstva X49,657 mezi X55 a X47).
   `ops/zigzagFloor.js` `fitRampLayers`.
+- **Výjimka — čelně u šikmé hranice (uživatel 16. 12. 2026, „hustší vrstvy“):**
+  když konce vrstev jdou po hranici k ose a spodní hrana destičky je
+  skloněná (CB/SB 15°, DN), hrana bere Δz + tan θ · Δx (odlitek úsek 1, CB:
+  4,29 mm při ap 4). V pásu podél takové hranice se vrstvy rozdělí
+  rovnoměrně tak, aby tříska byla nejvýš ap — vrstvy tam smí být tenčí
+  (nejméně ap − 0,2, je-li krok sám menší, úměrně). Poslední vrstva marche
+  zůstává na svém místě. `cam/ops/face/edgeChipLayers.js`,
+  `tests/cam-sweep-face.test.js`.
 - **Tolerance — polygon, první vrstva (uživatel 23. 11. 2026):** mřížka
   vrstev počítá se středem nosu, destička řeže o rádius nosu níž. První
   vrstva pod polotovarem proto smí vzít až ap + rádius nosu (part-4: 2,7 mm
