@@ -864,7 +864,9 @@ async function check(file) {
       // se konec nezapsal a sestup pod ním neměl s čím srovnat.
       const backOut = next && next.type !== 'G0' && Math.abs(next.x - b.x) < 1e-6
         && Math.sign(next.z - b.z) === -Math.sign(dz) && Math.abs(next.z - b.z) <= airLeadMin;
-      if (axial && next && (next.type === 'G0' || next.x > b.x + 0.5 || backOut))
+      // Čelně řeže vrstva vždy K OSE (řádek klesá); pohyb od osy je výjezd (`Výjezd v X
+      // (stěna)`), ne konec vrstvy — „materiál za ním“ je díl (průchod nožů čelně 16. 12. 2026, PDNNN).
+      if (axial && !(face && dz > 0) && next && (next.type === 'G0' || next.x > b.x + 0.5 || backOut))
         pendingEnd.push({ i, zN: b.z + Math.sign(dz) * 1, edge: b.x - lift, d: b.x, e: b.z, dir: Math.sign(dz) });
     } else {
       // Konec průchodu (včetně dojezdu) = první rychloposuv: teprve teď se
@@ -920,7 +922,7 @@ async function check(file) {
           || (holderStair && top !== null && top - q.edge <= ap + TOL_AP));
         if (top !== null && top > q.edge + 0.2 && (offX === null || offX < q.edge + lift - 0.2) && !stair && !partingPlungeOut && !pastRange(q)
           && !blockedAbove(q, TL(rm.model.loops)))
-          found.endMid.push({ i: q.i, v: top - q.edge, e: q.e });
+          found.endMid.push({ i: q.i, v: top - q.edge, e: q.e, d: q.d });
         layerEnds.push(q);
       }
       pendingEnd.length = 0;
@@ -1324,6 +1326,10 @@ async function check(file) {
   // část držáku): „dráha skončí dřív a zbytek se nahlásí“ — konec uvnitř zóny
   // varování držáku je vědomý, ne chyba pravidla 4 (ops/long/frontHolderEnd.js).
   if (!face) for (const q of found.endMid) if (Number.isFinite(q.e) && warnZones.some(w => w.tag === 'držák' && q.e >= w.zLo && q.e <= w.zHi)) q.warn = 'držák';
+  // Čelně (16. 12. 2026, průchod nožů čelně, neutrální PDNNN): konec vrstvy je
+  // poloměr `e` a výška `d` (sF·Z) — páruje se s rozsahem X čelní zóny a jejím pásem Z.
+  if (face) for (const q of found.endMid) if (Number.isFinite(q.e) && Number.isFinite(q.d) && warnZones.some(w => w.tag === 'držák' && w.hLo !== undefined
+    && q.e >= w.zLo && q.e <= w.zHi && q.d >= w.hLo - 0.5 && q.d <= w.hHi + 0.5)) q.warn = 'držák';
   for (const f of floors) {
     if (f.maxPL <= TOL_FLOOR) continue;
     const len = Math.max(f.z1 - f.z0, 0.25);

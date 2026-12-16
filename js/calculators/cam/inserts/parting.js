@@ -46,6 +46,7 @@ export function partingInsert(prms) {
     // posloupnost nepohnula — posun celé mřížky je měřeně ztrátový
     // (viz komentář u `depths` v ops/roughLong.js).
     noseLiftX: 0,
+    faceRapidOverRest: false,   // jen polygon (ops/face/rapidStartLower.js)
     // Sjezd na hloubku zůstává radiální (viz `rampedApproach` v round.js).
     rampedApproach: false,
     envelopeAlongContour: true,

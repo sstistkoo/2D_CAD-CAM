@@ -9,6 +9,10 @@
 //    (u čela Z < 1 zůstává dojezd nad sraženým polotovarem — plánovací obrys s vůlí
 //    ho ještě kryje; ořez nové plochy polotovarem by vzal i dojezd part-23 po 45°);
 //  - u7 CL: 23 mm po dně vzduchem držel krátký přesah za rohem.
+//  - DN (neutrální PDNNN 62,5°, 16. 12.): pás další vrstvy bere už tělo destičky,
+//    nájezd se sníží nad zbylý polotovar (rapidStartLower.js) — u1 37× P5 „úvod“;
+//    konce vrstev zkrácené přední částí držáku nese čelní zóna (P4 [držák]),
+//    výjezd od osy „Výjezd v X (stěna)“ není konec vrstvy.
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -39,7 +43,8 @@ function parse(out) {
 
 describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
-    const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL']];
+    const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
+      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
@@ -59,7 +64,9 @@ describe('průchod nožů čelně: úseky odlitku', () => {
         const v = res[`f-${u}-${id}`];
         expect(v, `f-${u}-${id}`).toBeTruthy();
         expect(v.cats['P2 kolize'] || 0, `f-${u}-${id} kolize`).toBe(0);
-        const rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
+        let rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
+        // u1 DN: první vrstva bere tělem natočené destičky víc než ap (otevřené).
+        if (u === 'u1') rest = rest.filter(l => !/^N\d+: [\d.]+ mm +\| N\d+ G1 X[\d.]+ F/.test(l));
         expect(rest, `f-${u}-${id}`).toEqual([]);
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }

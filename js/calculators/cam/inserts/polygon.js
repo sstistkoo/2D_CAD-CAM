@@ -55,6 +55,9 @@ export function polygonInsert(prms) {
     // posloupnost nepohnula — posun celé mřížky je měřeně ztrátový
     // (viz komentář u `depths` v ops/roughLong.js).
     noseLiftX: 0,
+    // Čelně: nájezd nad zbylý polotovar po stopách CELÉ destičky (ops/face/rapidStartLower.js).
+    // Tělo natočeného polygonu (PDNNN 62,5°) bere pás další vrstvy už v předchozím průchodu.
+    faceRapidOverRest: true,
     // Poslední kousek na hloubku (`Vůle X + R`) jde ŠIKMO pod úhlem zanoření,
     // ne radiálně — viz `emitFeedToDepth` v gcodeEmit.js.
     //

@@ -13,6 +13,7 @@ import { makeFaceDescentLimit } from './face/plungeDescent.js';
 import { makeFaceZones } from './face/faceZones.js';
 import { faceZs, dropLeadOutOverGap } from './face/leadOutOverGap.js';
 import { trimIdleLeadOuts } from './face/leadOutIdle.js';
+import { lowerFaceRapidStarts } from './face/rapidStartLower.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 
 export function genFacePasses(ctx) {
@@ -776,6 +777,7 @@ export function genFacePasses(ctx) {
   }
   // Konec dojezdu, který nic neodebere (schod vzal už nos předchozího průchodu) — pravidlo 5.
   trimIdleLeadOuts({ passes, foot: toolFootprintVisual(prms) || toolFootprint(prms), faceLeft, step, stockLoop: planLoopFC });   // skutečný tvar destičky (vedlejší břit CL 5° schod sebere)
+  if (ins.faceRapidOverRest) lowerFaceRapidStarts({ passes, foot: toolFootprintVisual(prms), stockLoop: planLoopFC, gap: feedGapFC });   // nájezd nad zbylým polotovarem (pravidlo 5)
 }
 
 // PODÉLNÉ HRUBOVÁNÍ (RIGHT → LEFT, standardní soustružení).

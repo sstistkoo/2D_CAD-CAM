@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování nožem DN (neutrální PDNNN 62,5°)** (16. 12. 2026, průchod nožů čelně). Neoznačených nálezů DN bylo 91, teď je jich 7. Celý čelní průchod klesl ze 149 na 57, kolize 0.
+  - **Nájezd nad skutečně zbylý polotovar** (nový `ops/face/rapidStartLower.js`, pravidlo 5). Natočená destička bere tělem část pásu další vrstvy už v předchozím průchodu. Nájezd se proto počítal nad syrový polotovar a na každé vrstvě jel 7–9 mm posuvem vzduchem (úsek 1: 37×). Začátek posuvu se teď sníží nad plánovací obrys polotovaru zmenšený o stopy předchozích průchodů (skutečný tvar destičky). Emise na něj sjede rychloposuvem (`rapidToStart`), protože její vlastní model zbytku odebírá jen nosem. Platí jen pro polygon (klíč plátku `faceRapidOverRest`). U kulaté je vizuální stopa čelně nespolehlivá a upichovák zastavuje rychloposuv přesněji sám podle strany těla.
+  - **Kontrola pravidel čelně:** konec vrstvy zkrácené držákem se páruje s čelní zónou upozornění (rozsah X + pás Z) a dostane značku `[varování: držák]`. Výjezd od osy („Výjezd v X (stěna)“) není konec vrstvy.
+  - Otisk 32 dílů je shodný. Baseline pravidel 125 / 265 beze změny, podélný průchod, zrcadlo i karusel beze změny.
+  - Zbývá: první vrstva natočené destičky bere tělem víc než ap (u1, u6, u7) a sjezdy u u9.
+
 - **Průchod nožů čelně (`cam_tool_sweep.mjs --face`) a opravy, které našel** (14. 12. 2026). Úseky odlitku uživatele se nově hrubují i ČELNĚ všemi 11 noži (varianty `f-uN-nůž`, baseline `scripts/cam-sweep-baseline-face.tsv`). První běh dal 316 neoznačených porušení a 11 kolizí, teď je to 149 a 0.
 
   Opravy v generátoru (`ops/face/`):

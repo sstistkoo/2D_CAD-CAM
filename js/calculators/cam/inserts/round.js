@@ -79,6 +79,7 @@ export function roundInsert(prms) {
     // U kulaté destičky je to celý rádius (R 8–12 běžně), takže nález
     // uživatele 7. 9. 2026: ap 2,5 a R10 → první tříska 10,75 mm.
     noseLiftX: R,
+    faceRapidOverRest: false,   // jen polygon (ops/face/rapidStartLower.js)
     // SJEZD NA HLOUBKU JDE POD ÚHLEM ZANOŘENÍ, NE KOLMO. Poslední kousek
     // příjezdu se dosud dojížděl radiálně o `Vůle + R` — u kulaté R 5 tedy
     // 6 mm svisle, u R 10 rovných 11. To je zápich, a ten tenhle plátek

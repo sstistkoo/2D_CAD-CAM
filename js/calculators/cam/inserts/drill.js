@@ -40,6 +40,7 @@ export function drillInsert(prms) {
     plungeGuideCutsContour: false,
     plungeGuideJoinsOffset: false,
     noseLiftX: 0,
+    faceRapidOverRest: false,   // jen polygon (ops/face/rapidStartLower.js)
     rampedApproach: false,
     envelopeAlongContour: false,
     mergesOverHump: false,
