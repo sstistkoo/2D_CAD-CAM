@@ -710,8 +710,15 @@ async function check(file) {
         const dzT = b.z - a.z;
         if (!(Math.abs(b.x - a.x) < 1e-6 && Math.abs(dzT) > 1)) return false;
         const dirT = Math.sign(dzT), maxStep = ap * Math.tan(Math.min(89, plungeLimit) * Math.PI / 180) + 0.15;
-        return layerEnds.some(L => L.dir === dirT && Math.abs(L.d - (b.x + ap)) < 0.1
-          && (b.z - L.e) * dirT > 0.2 && (b.z - L.e) * dirT <= maxStep);
+        // Mělčí vrstva = NEJBLIŽŠÍ vrstva nad touto, nejvýš o ap (uživatel 16. 12.
+        // 2026): vrstva u konce 📐 rozsahu leží blíž než ap (u1 RD: 3,654 mm) a
+        // sestupuje i pod mezí DRŽÁKU, nejen pod osazením.
+        let prev = null;
+        for (const L of layerEnds) {
+          const d = L.d - b.x;
+          if (L.dir === dirT && d > 0.5 && d < ap + 0.1 && (!prev || d < prev.d - b.x)) prev = L;
+        }
+        return !!prev && (b.z - prev.e) * dirT > 0.2 && (b.z - prev.e) * dirT <= maxStep;
       };
       // Výjimka pravidla 3 (uživatel 28. 11. 2026): čelně první vrstva u meze
       // koníku / čelistí. Plátek za mez nesmí a sahá za střed nosu, takže blíž

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Pravidlo 3: výjimka „kulatá čelně pod osazením“ platí i pod mezí držáku** (16. 12. 2026, schválil uživatel, průchod nožů čelně, úsek 1 RD). Neutrální držák zkrátil všech 41 vrstev na X≈62,5. Poslední vrstva u konce 📐 rozsahu, před kterou už materiál není, jede o 2 mm hlouběji a horní půlkou nosu bere 5,01 mm při ap 4 (≤ R 6). Kontrola (`scripts/cam_rules_check.mjs`) teď bere za mělčí vrstvu tu nejbližší nad sestupem, i když leží blíž než ap (tady 3,654 mm). Program se nemění; zapsáno v `docs/cam-pravidla.md`.
+  - Čelní průchod: neoznačených nálezů 7 → 6. Baseline pravidel 125 / 265 beze změny.
+
 - **Obrobitelná kontura: most přes kapsu se vkládá před čarami na polotovar** (16. 12. 2026, průchod nožů čelně, úsek 8 zleva, pravidlo 3). Mezní čáry se do kontury vkládaly v pořadí, v jakém vznikly. Krátká čára končící na polotovaru (u Z 74,45) upravila konturu u rohu (15,585; 74,378), kde končí dlouhá čára přes kapsu. Ta pak svůj konec na kontuře nenašla, vložila se obráceně jako „most na polotovar“ a kapsu nevyřízla. Offset ji posunul k ose a ořez smyček vyhodil kus zaoblení, takže vrstva Z 107,662 neměla průsečík a vypadla. Vrstva Z 111,662 pak brala 5,99 mm při ap 4 (CL; WL 5,16). Teď se nejdřív vkládají mosty s oběma konci na kontuře (`contourBuild.js`).
   - Zbytek zaoblení R10 za mostem (0,48 mm) dostal po ořezu úhly obráceně: oblouk „obíhal skoro dokola“ a dával falešný průsečík X 25,69. Oblouk se sweepem nad 1,5π a tětivou pod půlkou rádiusu se teď nahradí úsečkou, stejně jako oblouk s tětivou pod 0,2 mm (`dropTinyArcs`).
   - Čelní průchod: neoznačených nálezů 11 → 7 (u8 CL, WL, DJ, VJ bez nálezu, zmizela i označená zanoření). Otisk 32 dílů je shodný, podélný průchod a zrcadlo beze změny.

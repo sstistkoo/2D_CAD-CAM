@@ -144,6 +144,10 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   Menší záběr by chtěl krok v X ~0,2 mm (≈ 20× víc průchodů); zkrácení
   průchodů se řetězí a nechá velký zbytek (zkoušeno a vráceno). Aplikace
   varuje („Zanoření do plného materiálu … zkráceno“).
+  Platí i pro sestup **pod mezí držáku** (uživatel 16. 12. 2026): vrstvy
+  zkrácené držákem nedojely a poslední vrstva u konce 📐 rozsahu, před kterou
+  už materiál není, jede hlouběji (odlitek úsek 1, RD R6: 2 mm níž, 5,01 mm
+  při ap 4). Mělčí vrstva je ta nejbližší nad ní, i když leží blíž než ap.
 - **Výjimka — první čelní vrstva u meze koníku / čelistí (uživatel 28. 11. 2026):**
   plátek nesmí za mez a obrys sahá za střed nosu, takže blíž k čelu se vrstva
   postavit nedá a první vrstva vezme víc než ap (round-r10-face-small-fillet

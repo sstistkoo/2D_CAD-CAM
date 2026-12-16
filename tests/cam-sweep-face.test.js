@@ -32,6 +32,9 @@
 //    končí mezní čára přes kapsu; ta se vložila obráceně, offset ležel u osy a vrstva
 //    Z 107,662 chyběla (CL tříska 5,99 mm). Mosty se teď vkládají první (contourBuild.js);
 //    zbytek zaoblení R10 za mostem dostal úhly „skoro dokola“ → úsečka (dropTinyArcs).
+//  - KULATÁ POD MEZÍ DRŽÁKU (16. 12.): u1 RD poslední vrstva u konce rozsahu jede
+//    o 2 mm hlouběji než vrstvy zkrácené držákem (5,01 mm ≤ R) — výjimka pravidla 3
+//    rozšířena uživatelem (mělčí vrstva = nejbližší, i blíž než ap).
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -64,7 +67,7 @@ describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
       ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG'], ['u9', 9, 'DJ'], ['u9', 9, 'DN'], ['u10', 10, 'RD'], ['u10', 10, 'CB'], ['u10', 10, 'SB'],
-      ['u8', 8, 'CL'], ['u8', 8, 'WL'], ['u8', 8, 'DJ'], ['u8', 8, 'VJ']];
+      ['u8', 8, 'CL'], ['u8', 8, 'WL'], ['u8', 8, 'DJ'], ['u8', 8, 'VJ'], ['u1', 1, 'RD']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
