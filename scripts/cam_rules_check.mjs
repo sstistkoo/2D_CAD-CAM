@@ -386,6 +386,13 @@ async function check(file) {
   const ins = getInsert(P);
   const airLeadMin = Math.max(AIR_MIN_LEN, (parseFloat(P.retractDistance) || 2) + 4);
   const airFp = (() => { try { const f = toolFootprint(P); return f && f.length > 2 ? f : null; } catch { return null; } })();
+  // Čelně s předstihem hrany (polygon `faceLayerEdgeLead`, DN 62,5°): plánovací
+  // stopa nezná hranu, která sahá až 7 mm pod nos — první vrstvy nad čelem
+  // řežou jen jí a úvod se měřil celý jako vzduch. Dotyk se bere i obrysem destičky.
+  const airFpEdge = (() => {
+    if (!face || !ins.faceLayerEdgeLead) return null;
+    try { const f = insertWorldLoop(P, P.roughingSide === 'left'); return f && f.length > 2 ? f : null; } catch { return null; }
+  })();
   // Břit ve SKUTEČNÝCH osách (lift výš je čelně v prohozených).
   const liftR = Math.max(0, -Math.min(...toolFootprint(P).map(q => q.x)));
   const partingOk = !!ins.cutsFullWidth;
@@ -762,10 +769,12 @@ async function check(file) {
         const ra = spR[i - 1], rb = spR[i];
         const touches = (t) => {
           const cx = ra.x + (rb.x - ra.x) * t, cz = ra.z + (rb.z - ra.z) * t;
-          const fp = airFp.map(q => ({ x: q.x + cx, z: q.z + cz }));
-          for (const L of [loopsBeforeR, loopsBeforePlanR]) {
-            if (!L || !L.length) continue;
-            try { const xs = polyIntersect([fp], L); if (xs && xs.length && Math.abs(polyArea(xs)) > 0.005) return true; } catch { /* dál */ }
+          for (const F of airFpEdge ? [airFp, airFpEdge] : [airFp]) {
+            const fp = F.map(q => ({ x: q.x + cx, z: q.z + cz }));
+            for (const L of [loopsBeforeR, loopsBeforePlanR]) {
+              if (!L || !L.length) continue;
+              try { const xs = polyIntersect([fp], L); if (xs && xs.length && Math.abs(polyArea(xs)) > 0.005) return true; } catch { /* dál */ }
+            }
           }
           return false;
         };

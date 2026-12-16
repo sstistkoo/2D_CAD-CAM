@@ -163,6 +163,12 @@ export function polygonInsert(prms) {
     finishRampFromContact: true,
     leadOutTrimNoseCircle: false,
     faceLayerNoseLead: false,   // viz round.js
+    // Čelně: obrys destičky sahá ve směru marche (k NEobrobené straně) dál
+    // než kruh nosu — neutrální DN 62,5° o 7,2 mm, CB/SB o 3,9 mm. Hrana pod
+    // nosem řeže sloupec pod vrstvou, takže první vrstvy u čela se dělí od
+    // místa, kde se čela dotkne tahle hrana (roughFace.js `edgeLeadF`). Dřív
+    // první vrstva DN vzala 6–7 mm při ap 4 (průchod nožů čelně, 16. 12. 2026).
+    faceLayerEdgeLead: true,
     faceDescentAtPlungeAngle: false,   // viz round.js
     // Průhyb tětivy nosu v modelu úběru — jen kulatá (viz round.js).
     footprintChordTol: 0,

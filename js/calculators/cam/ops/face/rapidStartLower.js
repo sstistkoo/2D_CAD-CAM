@@ -18,11 +18,41 @@ const TOUCH = 1e-3;        // mm² — dotyk se zbytkem
 const SCAN = 0.5;          // krok hledání dotyku (mm), pak půlení
 const MIN_DROP = 1;        // menší snížení nestojí za změnu programu
 
+// Stopa destičky s DUPLICITNÍMI body a špičkou tam a zpět — CB:
+// `(12.32, 11.17) (12.32, 11.16) (12.32, 11.17)` — dávala průnik se zbytkem
+// nulový, takže nájezd sjel až s hranou v materiálu (kolize rychloposuvu,
+// 16. 12. 2026). Body blíž než 0,02 mm se slijí, vrchol, kde se obrys vrací
+// zpět po téže přímce, se vynechá.
+function cleanLoop(loop) {
+  if (!loop) return loop;
+  let pts = [];
+  for (const p of loop) {
+    const q = pts[pts.length - 1];
+    if (!q || Math.hypot(p.x - q.x, p.z - q.z) > 0.02) pts.push(p);
+  }
+  while (pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].z - pts[pts.length - 1].z) <= 0.02) pts.pop();
+  for (let changed = true; changed && pts.length > 3;) {
+    changed = false;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[(i + pts.length - 1) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
+      const ux = b.x - a.x, uz = b.z - a.z, vx = c.x - b.x, vz = c.z - b.z;
+      const cross = ux * vz - uz * vx, dot = ux * vx + uz * vz;
+      if (Math.abs(cross) < 1e-6 * Math.hypot(ux, uz) * Math.hypot(vx, vz) + 1e-9 && dot < 0) {
+        pts = pts.filter((_, k) => k !== i);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return pts;
+}
+
 /**
  * @param {{ passes: any[], foot: {x:number,z:number}[]|null, stockLoop: {x:number,z:number}[]|null, gap: number }} o
  * @returns {number} počet snížených začátků
  */
-export function lowerFaceRapidStarts({ passes, foot, stockLoop, gap }) {
+export function lowerFaceRapidStarts({ passes, foot: footIn, stockLoop, gap }) {
+  const foot = cleanLoop(footIn);
   if (!foot || foot.length < 3 || !stockLoop || stockLoop.length < 3) return 0;
   let rest = [stockLoop];
   let n = 0;

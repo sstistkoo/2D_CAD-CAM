@@ -1252,7 +1252,9 @@ calc.passes.forEach((pass, i) => {
     // jel 26,8 mm posuvem vzduchem, part-23 až 30,8 mm. Rychloposuvem až na
     // Stop nad zbytkem (`rapidStopXAt`, skutečný i plánovací, celá šířka nosu),
     // jen když tam rychloposuv do ničeho nenarazí; zbytek těla posuvem.
-    if (typeof rapidStopXAt === 'function') {
+    // `rapidToStart`: start už je nejníž volný pro CELOU destičku; plánovací
+    // stopa nezná hranu pod nosem (CB/DN čelně), níž by sjela do materiálu.
+    if (typeof rapidStopXAt === 'function' && !pass.rapidToStart) {
       const stop = rapidStopXAt(pass.z);
       const tgt = stop === null ? null : Math.max(stop, pass.xEnd);
       if (tgt !== null && cur.x - tgt > 3

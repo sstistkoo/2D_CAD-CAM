@@ -14,6 +14,7 @@ import { makeFaceZones } from './face/faceZones.js';
 import { faceZs, dropLeadOutOverGap } from './face/leadOutOverGap.js';
 import { trimIdleLeadOuts } from './face/leadOutIdle.js';
 import { lowerFaceRapidStarts } from './face/rapidStartLower.js';
+import { makeEdgeTouchAt } from './face/edgeTouch.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 
 export function genFacePasses(ctx) {
@@ -67,6 +68,14 @@ export function genFacePasses(ctx) {
   // u prvních vrstev u čela polotovaru se proto počítá s tím, že břit řeže
   // o tenhle kus dřív — jinak první vrstva vezme ap + R.
   const noseLeadF = ins.faceLayerNoseLead ? rTipFC : 0;
+  // Předstih HRANY (polygon): obrys destičky sahá ve směru marche dál než kruh
+  // nosu (neutrální DN 62,5° o 7,2 mm) a ta hrana řeže sloupec POD vrstvou —
+  // první vrstva u čela vzala ap + 6,4 mm (průchod nožů čelně, 16. 12. 2026).
+  // Dělí se proto od místa, kde se čela dotkne hrana; kruh nosu (R) se nepočítá,
+  // ten pokrývá tolerance první vrstvy polygonu (ap + R, pravidlo 3).
+  const edgeLeadF = ins.faceLayerEdgeLead
+    ? Math.max(0, insertExtent(prms)[prms.roughingSide === 'left' ? 'zPos' : 'zNeg'] - rTipFC) : 0;
+  const layerLeadF = noseLeadF + edgeLeadF;
   const faceOffsetOut = rTipFC
     + Math.max(parseFloat(prms.allowanceX) || 0, parseFloat(prms.allowanceZ) || 0)
     + (parseFloat(prms.finishAllowance) || 0);
@@ -105,7 +114,7 @@ export function genFacePasses(ctx) {
     // vrstev, zatímco břit už řeže čelo. Povrchem je hrana čela, ne jmenovitý
     // `sRad` — s ním by rychloposuv u odlitku končil o desítky mm výš a průchod
     // by jel posuvem vzduchem.
-    const pastStartFace = noseLeadF > 0 && stockZLo !== null
+    const pastStartFace = layerLeadF > 0 && stockZLo !== null
       && (prms.roughingSide === 'left' ? z < stockZLo : z > stockZHi);
     if (stockZLo !== null && (faceRunOut > 0 || pastStartFace)) {
       const zc = Math.min(stockZHi, Math.max(stockZLo, z));
@@ -223,6 +232,11 @@ export function genFacePasses(ctx) {
     }
     return m;
   };
+  // S předstihem hrany (polygon, viz `edgeLeadF`) řeže i hrana pod nosem —
+  // mez dotyku podle OBRYSU destičky (face/edgeTouch.js). Hlídání níž podle
+  // ní poznají, že vrstva nad čelem ještě řeže (jinak ji držák zahodil).
+  const edgeTouchAt = edgeLeadF > 0 ? makeEdgeTouchAt({ prms, planLoop: planLoopFC }) : null;
+  const planTouchAtE = edgeTouchAt ? (z) => Math.max(planTouchAt(z), edgeTouchAt(z)) : planTouchAt;
   const minZPart = worldPoints.length > 0 ? Math.min(...worldPoints.map(p => p.z)) : -1000;
   // Konec marche v Z: konec DÍLCE není konec MATERIÁLU. Polotovar za čelem
   // pokračuje (přídavek na čelo, upínací zbytek) a vrstvy tam mají jet dál —
@@ -326,7 +340,7 @@ export function genFacePasses(ctx) {
   const extF = insertExtent(prms);
   const lim0 = faceLeft ? chuckZ : tailZ;
   const startLimCut = lim0 === null ? null : lim0 + sgnF * (faceLeft ? extF.zNeg : extF.zPos);
-  let skimEdgeZ = planEdgeZ - sgnF * noseLeadF;
+  let skimEdgeZ = planEdgeZ - sgnF * layerLeadF;
   let skimAtLimit = false;
   if (startLimCut !== null && sgnF * (startLimCut - skimEdgeZ) > 0) {
     skimAtLimit = true;
@@ -348,7 +362,7 @@ export function genFacePasses(ctx) {
     // MINE a vrátil by jmenovitý `sRad`, který u odlitku bývá úplně jinde.
     // S předstihem nosu smí střed za čelo až o ten předstih (břit pořád řeže
     // čelo) a `castingOuterAtZ` tam vrací hranu čela.
-    if (sgnF * (z - faceEdgeZ) >= -0.01 - noseLeadF) zListAll.push(z);
+    if (sgnF * (z - faceEdgeZ) >= -0.01 - layerLeadF) zListAll.push(z);
   }
   if (!faceLeft) {
     // ZA KONCEM POLOTOVARU (jen s předstihem nosu = kulatá): nos je kruh R
@@ -580,10 +594,17 @@ export function genFacePasses(ctx) {
       xEndBlocked = true;
       rangeXClamped = true;
     }
-    const xStartLocal = rapidStartXAt(currentZ, xSurface, faceLeft ? 1 : -1);
-    if (xEnd >= xTouch - 0.01) continue;   // nos se polotovaru nedotkne = řez vzduchem
+    let xStartLocal = rapidStartXAt(currentZ, xSurface, faceLeft ? 1 : -1);
+    // S předstihem hrany řeže i hrana pod nosem (vrstvy nad čelem) — dotyk
+    // i start rychloposuvu podle OBRYSU destičky (face/edgeTouch.js).
+    const xTouchEdge = edgeTouchAt ? Math.max(xTouch, edgeTouchAt(currentZ)) : xTouch;
+    if (xEnd >= xTouchEdge - 0.01) continue;   // destička se polotovaru nedotkne = řez vzduchem
+    if (edgeTouchAt) xStartLocal = Math.max(xStartLocal, quantizeUp(xTouchEdge + feedGapFC));
     const pass = { type: 'face', z: currentZ, xStart: xStartLocal, xSurface, xEnd, blocked: xEndBlocked };
     if (faceLeft) pass.faceLeft = true;
+    // Dotyk určuje HRANA: emise by sjížděla rychloposuvem podle plánovací stopy
+    // (ta hranu pod nosem nezná) až k nosu — s hranou v materiálu (CB, 2,2 mm²).
+    if (xTouchEdge > xTouch + 1e-6) pass.rapidToStart = true;
     if (faceRetractCapZ !== null) pass.retractCapZ = faceRetractCapZ;
     passes.push(pass);
     // Dojezd „bez schodků" jde po KONTUŘE, a ta leží pod dolní mezí rozsahu X —
@@ -598,7 +619,7 @@ export function genFacePasses(ctx) {
       // vrstvy u čela blíž než ap — dojezd o ap by přejel konec předchozí vrstvy
       // a jel posuvem vzduchem (díl uživatele 12. 10. 2026: `N270`, 4,3 mm).
       const zi = zList.indexOf(currentZ);
-      const leadSpan = (noseLeadF > 0 && zi > 0) ? Math.min(step, Math.abs(currentZ - zList[zi - 1])) : step;
+      const leadSpan = (layerLeadF > 0 && zi > 0) ? Math.min(step, Math.abs(currentZ - zList[zi - 1])) : step;
       const leadOut = faceLeft
         ? traceOffsetPath(currentZ, currentZ - leadSpan)
         : reverseTrace(traceOffsetPath(currentZ + leadSpan, currentZ));
@@ -635,7 +656,7 @@ export function genFacePasses(ctx) {
   const fz = makeFaceZones(passes, faceLeft, step), errFrom = foundErrors.length;
   // Hlídání geometrie DESTIČKY (čelně) — viz ops/face/insertGuard.js.
   fz.watch('insert', () => guardInsertFace({
-    prms, ins, passes, foundErrors, faceLeft, step, offsetXAt, xTouchAt, planTouchAt, castingOuterAtZ, rapidStartXAt }));
+    prms, ins, passes, foundErrors, faceLeft, step, offsetXAt, xTouchAt, planTouchAt: planTouchAtE, castingOuterAtZ, rapidStartXAt }));
   // Sjezd po kolmé stěně (pravidlo 3) — ops/face/wallLayers.js. Až ZA hlídáním
   // destičky: to zvedne průchod v toleranci svislice stěny (Z 204,000 u 204,009)
   // na vršek stěny, a teprve takový sjezd potřebuje. Dno na zNew
@@ -657,18 +678,18 @@ export function genFacePasses(ctx) {
   }
   // Hloubka vrstev (nikdy hloub než předchozí) — viz ops/face/layerDepth.js.
   const enforceLayerDepth = makeEnforceLayerDepth({
-    prms, ins, passes, foundErrors, faceLeft, step, zList, xTouchAt, planTouchAt,
+    prms, ins, passes, foundErrors, faceLeft, step, zList, xTouchAt, planTouchAt: planTouchAtE,
     castingOuterAtZ, castingOuterOrNull, planOuterOrNull, rTipFC });
   // Doběh na konci úseku — viz ops/face/regionRunOut.js. Jeho vytvoření už
   // jednou pustí hlídání hloubky vrstev (zvedá dna → zóny „depth").
   const appendRegionRunOut = fz.watch('depth', () => makeRegionRunOut({
-    prms, ins, passes, faceLeft, step, zList, xTouchAt, planTouchAt, castingOuterAtZ, planOuterOrNull,
+    prms, ins, passes, faceLeft, step, zList, xTouchAt, planTouchAt: planTouchAtE, castingOuterAtZ, planOuterOrNull,
     faceOffsetOut, faceRunOut, clrXFC, rTipFC, contourTargetAt,
     rapidStartXAt, enforceLayerDepth }));
   // Hlídání DRŽÁKU (čelně) — viz ops/face/holderGuard.js. Vytvoření ho
   // jednou pustí (před doběhem úseků) → zóny „holder".
   const holderGuardFace = fz.watch('holder', () => makeHolderGuardFace({
-    prms, passes, foundErrors, faceLeft, step, zListAll, xTouchAt, planTouchAt,
+    prms, passes, foundErrors, faceLeft, step, zListAll, xTouchAt, planTouchAt: planTouchAtE,
     offsetXAt, castingOuterOrNull, clrXFC, planLoopFC }));
   // Doběh volá uvnitř i hlídání hloubky vrstev — zvednutá dna se počítají k němu.
   let runOutAdded = fz.watch('depth', () => appendRegionRunOut());
@@ -680,7 +701,7 @@ export function genFacePasses(ctx) {
   // zvedají a držák musí vidět konečná dna (schodiště), jinak by počítal
   // s hlubšími, než jaká po zvednutí zůstanou.
   const limitDescent = makeFaceDescentLimit({
-    prms, ins, passes, foundErrors, zList, xTouchAt, planTouchAt, castingOuterOrNull, planOuterOrNull, rTipFC, faceOffsetOut });
+    prms, ins, passes, foundErrors, zList, xTouchAt, planTouchAt: planTouchAtE, castingOuterOrNull, planOuterOrNull, rTipFC, faceOffsetOut });
   fz.watch('descent', () => limitDescent(false));
   fz.watch('holder', () => holderGuardFace(false));
   fz.watch('descent', () => limitDescent(true));

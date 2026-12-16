@@ -3,9 +3,9 @@ f-u1-DJ	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
 f-u1-VJ	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
 f-u1-TG	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
 f-u1-WL	0	0	0	0	
-f-u1-CB	9	0	9	0	P3 tříska větší než ap: 5; P3 zbytek na dně (chybí poslední vrstva): 2; P5 posuv vzduchem: 2
-f-u1-SB	8	0	8	0	P3 tříska větší než ap: 5; P3 zbytek na dně (chybí poslední vrstva): 1; P5 posuv vzduchem: 2
-f-u1-DN	21	19	2	0	P3 tříska větší než ap: 2; P3 zbytek na dně (chybí poslední vrstva): 1; P4 vrstva končí uprostřed materiálu: 18
+f-u1-CB	7	0	7	0	P3 tříska větší než ap: 5; P3 zbytek na dně (chybí poslední vrstva): 2
+f-u1-SB	6	0	6	0	P3 tříska větší než ap: 5; P3 zbytek na dně (chybí poslední vrstva): 1
+f-u1-DN	19	18	1	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1; P4 vrstva končí uprostřed materiálu: 17
 f-u1-RD	2	1	1	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1
 f-u1-nR3	2	0	2	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1
 f-u1-nR5	1	0	1	0	P3 tříska větší než ap: 1
@@ -14,9 +14,9 @@ f-u2-DJ	1	1	0	0	P4 vrstva končí uprostřed materiálu: 1
 f-u2-VJ	1	1	0	0	P4 vrstva končí uprostřed materiálu: 1
 f-u2-TG	0	0	0	0	
 f-u2-WL	0	0	0	0	
-f-u2-CB	2	0	2	0	P5 posuv vzduchem: 2
-f-u2-SB	1	0	1	0	P5 posuv vzduchem: 1
-f-u2-DN	3	2	1	0	P5 posuv vzduchem: 1; P4 vrstva končí uprostřed materiálu: 2
+f-u2-CB	0	0	0	0	
+f-u2-SB	0	0	0	0	
+f-u2-DN	2	2	0	0	P4 vrstva končí uprostřed materiálu: 2
 f-u2-RD	0	0	0	0	
 f-u2-nR3	0	0	0	0	
 f-u2-nR5	0	0	0	0	
@@ -48,7 +48,7 @@ f-u5-VJ	0	0	0	0
 f-u5-TG	0	0	0	0	
 f-u5-WL	2	1	1	0	P5 posuv vzduchem: 1; P4 vrstva končí uprostřed materiálu: 1
 f-u5-CB	0	0	0	0	
-f-u5-SB	2	0	2	0	P5 posuv vzduchem: 2
+f-u5-SB	1	0	1	0	P5 posuv vzduchem: 1
 f-u5-DN	4	4	0	0	P4 vrstva končí uprostřed materiálu: 4
 f-u5-RD	0	0	0	0	
 f-u5-nR3	0	0	0	0	
@@ -58,9 +58,9 @@ f-u6-DJ	1	1	0	0	P4 vrstva končí uprostřed materiálu: 1
 f-u6-VJ	0	0	0	0	
 f-u6-TG	0	0	0	0	
 f-u6-WL	0	0	0	0	
-f-u6-CB	1	0	1	0	P5 posuv vzduchem: 1
-f-u6-SB	1	0	1	0	P5 posuv vzduchem: 1
-f-u6-DN	4	3	1	0	P3 tříska větší než ap: 1; P4 vrstva končí uprostřed materiálu: 3
+f-u6-CB	0	0	0	0	
+f-u6-SB	0	0	0	0	
+f-u6-DN	3	3	0	0	P4 vrstva končí uprostřed materiálu: 3
 f-u6-RD	0	0	0	0	
 f-u6-nR3	0	0	0	0	
 f-u6-nR5	0	0	0	0	
@@ -69,9 +69,9 @@ f-u7-DJ	0	0	0	0
 f-u7-VJ	0	0	0	0	
 f-u7-TG	0	0	0	0	
 f-u7-WL	0	0	0	0	
-f-u7-CB	1	0	1	0	P5 posuv vzduchem: 1
-f-u7-SB	1	0	1	0	P5 posuv vzduchem: 1
-f-u7-DN	3	2	1	0	P3 tříska větší než ap: 1; P4 vrstva končí uprostřed materiálu: 2
+f-u7-CB	0	0	0	0	
+f-u7-SB	0	0	0	0	
+f-u7-DN	2	2	0	0	P4 vrstva končí uprostřed materiálu: 2
 f-u7-RD	2	1	1	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1
 f-u7-nR3	0	0	0	0	
 f-u7-nR5	0	0	0	0	
@@ -89,11 +89,11 @@ f-u8-nR5	0	0	0	0
 f-u9-CL	0	0	0	0	
 f-u9-DJ	1	0	1	0	P5 posuv vzduchem: 1
 f-u9-VJ	1	0	1	0	P5 posuv vzduchem: 1
-f-u9-TG	1	0	1	0	P5 posuv vzduchem: 1
+f-u9-TG	0	0	0	0	
 f-u9-WL	1	1	0	0	P4 vrstva končí uprostřed materiálu: 1
-f-u9-CB	1	0	1	0	P5 posuv vzduchem: 1
+f-u9-CB	0	0	0	0	
 f-u9-SB	0	0	0	0	
-f-u9-DN	2	0	2	0	P5 posuv vzduchem: 2
+f-u9-DN	1	0	1	0	P5 posuv vzduchem: 1
 f-u9-RD	0	0	0	0	
 f-u9-nR3	0	0	0	0	
 f-u9-nR5	0	0	0	0	

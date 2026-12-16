@@ -13,6 +13,10 @@
 //    nájezd se sníží nad zbylý polotovar (rapidStartLower.js) — u1 37× P5 „úvod“;
 //    konce vrstev zkrácené přední částí držáku nese čelní zóna (P4 [držák]),
 //    výjezd od osy „Výjezd v X (stěna)“ není konec vrstvy.
+//  - PŘEDSTIH HRANY (16. 12.): hrana DN sahá 7,2 mm pod nos (CB/SB 3,9) a první
+//    vrstva brala 6–7 mm při ap 4 (u1, u6, u7) → vrstvy u čela se dělí od dotyku
+//    hrany (roughFace.js `edgeLeadF`, face/edgeTouch.js); CB: duplicitní body
+//    stopy nechaly nájezd sjet hranou do materiálu (rapidStartLower.js).
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -44,7 +48,7 @@ function parse(out) {
 describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
-      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN']];
+      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
@@ -65,8 +69,8 @@ describe('průchod nožů čelně: úseky odlitku', () => {
         expect(v, `f-${u}-${id}`).toBeTruthy();
         expect(v.cats['P2 kolize'] || 0, `f-${u}-${id} kolize`).toBe(0);
         let rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
-        // u1 DN: první vrstva bere tělem natočené destičky víc než ap (otevřené).
-        if (u === 'u1') rest = rest.filter(l => !/^N\d+: [\d.]+ mm +\| N\d+ G1 X[\d.]+ F/.test(l));
+        // u1 DN: tříska 4,09 mm na šikmé stěně odlitku (N… G1 X50.902) — otevřené, jako u CB/SB.
+        if (u === 'u1') rest = rest.filter(l => !/^N\d+: 4\.\d+ mm +\| N\d+ G1 X5\d\.\d+ F/.test(l));
         expect(rest, `f-${u}-${id}`).toEqual([]);
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }

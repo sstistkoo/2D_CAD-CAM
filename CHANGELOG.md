@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: první vrstva natočené destičky nebere víc než ap** (16. 12. 2026, průchod nožů čelně). Čelní průchod klesl z 57 neoznačených nálezů na 38, kolize 0.
+  - **Předstih hrany** (klíč plátku `faceLayerEdgeLead`, jen polygon, pravidlo 3). Obrys destičky DN 62,5° sahá ve směru marche 7,2 mm pod nos, CB/SB 3,9 mm. Ta hrana řeže sloupec pod vrstvou, takže první vrstva u čela vzala 6–7 mm při ap 4 (úseky 1, 6, 7). Vrstvy u čela se teď dělí od místa, kde se čela dotkne hrana (`edgeLeadF` v `roughFace.js`), stejně jako u kulaté od dotyku kruhu nosu. Kruh nosu se nepočítá, ten pokrývá tolerance první vrstvy polygonu (ap + R).
+  - **Dotyk podle obrysu destičky** (nový `ops/face/edgeTouch.js`). Vrstva nad čelem řeže jen hranou. Mez dotyku podle nosu ji zahodila jako řez vzduchem, hlídání držáku taky. Dotyk, start rychloposuvu i hlídání teď počítají s celým obrysem destičky a emise na start sjede rychloposuvem (`rapidToStart`).
+  - **Emise:** průchod s `rapidToStart` už se nesnižuje podle plánovací stopy (`rapidStopXAt` v `roughEmit.js`). Ta hranu pod nosem nezná a CB by sjel hranou do materiálu (2,2 mm²).
+  - **Stopa s duplicitními body** (`rapidStartLower.js`): vizuální stopa CB má špičku tam a zpět, `(12.32, 11.17) (12.32, 11.16) (12.32, 11.17)`, a průnik se zbytkem pak vycházel nulový. Body blíž než 0,02 mm se slijí a vrchol, kde se obrys vrací po téže přímce, se vynechá.
+  - **Kontrola pravidel:** úvodní posuv vzduchem (P5) se u čelního polygonu s předstihem hrany měří i obrysem destičky, ne jen plánovací stopou.
+  - Otisk 32 dílů je shodný. Baseline pravidel 125 / 265 beze změny, podélný průchod i karusel beze změny.
+  - Zbývá: tříska 4,1–4,3 mm na šikmé stěně odlitku (u1 DN, CB, SB) a sjezdy u u9.
+
 - **Čelní hrubování nožem DN (neutrální PDNNN 62,5°)** (16. 12. 2026, průchod nožů čelně). Neoznačených nálezů DN bylo 91, teď je jich 7. Celý čelní průchod klesl ze 149 na 57, kolize 0.
   - **Nájezd nad skutečně zbylý polotovar** (nový `ops/face/rapidStartLower.js`, pravidlo 5). Natočená destička bere tělem část pásu další vrstvy už v předchozím průchodu. Nájezd se proto počítal nad syrový polotovar a na každé vrstvě jel 7–9 mm posuvem vzduchem (úsek 1: 37×). Začátek posuvu se teď sníží nad plánovací obrys polotovaru zmenšený o stopy předchozích průchodů (skutečný tvar destičky). Emise na něj sjede rychloposuvem (`rapidToStart`), protože její vlastní model zbytku odebírá jen nosem. Platí jen pro polygon (klíč plátku `faceRapidOverRest`). U kulaté je vizuální stopa čelně nespolehlivá a upichovák zastavuje rychloposuv přesněji sám podle strany těla.
   - **Kontrola pravidel čelně:** konec vrstvy zkrácené držákem se páruje s čelní zónou upozornění (rozsah X + pás Z) a dostane značku `[varování: držák]`. Výjezd od osy („Výjezd v X (stěna)“) není konec vrstvy.
