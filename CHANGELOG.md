@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: dojezd po mezní čáře dosahu nad odlitkem** (16. 12. 2026, průchod nožů čelně, úseky 5 a 10, pravidlo 5). Nad podříznutím (úsek 10) jede offset po mezní čáře dosahu destičky a odlitek leží celý pod ní. Dojezd „bez schodků“ po ní jel 10,2 mm vzduchem (CB, SB). Ořez nečinných dojezdů (`ops/face/leadOutIdle.js`) ho nechával: široké tělo CB se šikmým pohybem polotovaru dotklo. U polygonu (klíč plátku `faceLeadIdleByFresh`) teď o vzduchu rozhoduje i NOVÁ plocha stopy ořezaná polotovarem (tady 0,005 mm² z 0,93 mm²). Kulatá destička zůstává beze změny: její 45° dojezd do konce mezní čáry (part-23, S5) má novou plochu v polotovaru také nulovou, a přesto ho uživatel chce.
+  - Čelní průchod: neoznačených nálezů 16 → 11 (u10 CB, SB a u5 SB, CL, WL bez posuvu vzduchem), kolize 0. Otisk 32 dílů je shodný.
+
 - **Čelní hrubování: odskok za krajní vrstvou pásu** (16. 12. 2026, průchod nožů čelně, úseky 9 a 10, pravidlo 5). Odskok krajní vrstvy pásu 📐 nesmí za ni (`retractCapZ`). Když ale dojezd „bez schodků“ skončil už za ní, mez odskok otočila zpět k neobrobené straně. Výsledkem byl pohyb `G1 X22.483 Z34.000` z Z31,612, 3,1–4,5 mm vzduchem posuvem zanoření. Takový odskok teď jede svisle v X do vlastní stopy (`roughEmit.js`).
   - Čelní průchod: neoznačených nálezů 22 → 16 (u9 DJ, VJ, DN čisté, u10 bez P6 i P5 u RD a úzkých R3/R5), kolize 0. Otisk 32 dílů je shodný. Baseline pravidel 125 / 265 a karusel beze změny.
 

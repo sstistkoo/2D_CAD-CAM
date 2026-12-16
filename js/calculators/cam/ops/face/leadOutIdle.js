@@ -25,10 +25,10 @@ const leadPts = (lo) => lo.flatMap((s, k) => (k ? [{ x: s.x2, z: s.z2 }] : segPt
 
 /**
  * Odstřihne nečinný konec dojezdů čelních průchodů.
- * @param {{ passes: any[], foot: {x:number,z:number}[]|null, faceLeft: boolean, step: number, stockLoop?: {x:number,z:number}[]|null }} o
+ * @param {{ passes: any[], foot: {x:number,z:number}[]|null, faceLeft: boolean, step: number, stockLoop?: {x:number,z:number}[]|null, bodyWide?: boolean }} o
  * @returns {number} počet upravených dojezdů
  */
-export function trimIdleLeadOuts({ passes, foot, faceLeft, step, stockLoop = null }) {
+export function trimIdleLeadOuts({ passes, foot, faceLeft, step, stockLoop = null, bodyWide = false }) {
   if (!foot || foot.length < 3 || !(step > 0)) return 0;
   const dir = faceLeft ? -1 : 1;   // směr k obrobené (mělčí) straně
   const face = passes.filter(p => p.type === 'face');
@@ -55,7 +55,16 @@ export function trimIdleLeadOuts({ passes, foot, faceLeft, step, stockLoop = nul
         // Polotovar rozhoduje jen o úseku CELÉM nad ním (jasný vzduch). Ořez nové
         // plochy polotovarem ne: obálka `cov` je větší než skutečný úběr a dojezd
         // po 45° mezní čáře (part-23, 1,65 mm²) by vypadl.
-        const air = stockLoop && stockLoop.length > 2 && Math.abs(polyArea(polyIntersect(sw, [stockLoop]))) < LEAD_IDLE_AREA_PER_MM * Math.max(len, 1e-9);
+        const lim = LEAD_IDLE_AREA_PER_MM * Math.max(len, 1e-9);
+        const hasStock = stockLoop && stockLoop.length > 2;
+        let air = hasStock && Math.abs(polyArea(polyIntersect(sw, [stockLoop]))) < lim;
+        // POLYGON: široké tělo (CB 12,9 mm) se šikmým dojezdem dotkne polotovaru,
+        // i když NOVÁ plocha leží celá nad ním — dojezd po mezní čáře dosahu nad
+        // podříznutím, odlitek pod ní (průchod nožů čelně 16. 12. 2026, úsek 10
+        // CB/SB: 10,2 mm, nová plocha 0,93 mm², z toho v polotovaru 0,005 mm²;
+        // úsek 5 SB/CL/WL). Tam rozhoduje nová plocha ořezaná polotovarem.
+        // Kulatá ne (viz výš, part-23: S5 dojezd po 45° do konce mezní čáry).
+        if (!air && hasStock && bodyWide && Math.abs(polyArea(polyIntersect(polyDifference(sw, cov), [stockLoop]))) < lim) air = true;
         gain.push({ len, a: air ? 0 : Math.abs(polyArea(polyDifference(sw, cov))) });
         cov = polyUnion(cov, sw);
       }

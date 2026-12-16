@@ -215,6 +215,7 @@ export function roundInsert(prms) {
     faceLayerNoseLead: true,
     faceLayerEdgeLead: false,   // viz polygon.js
     facePastAxis: false,   // viz polygon.js
+    faceLeadIdleByFresh: false,   // viz polygon.js
     //   faceDescentAtPlungeAngle — čelně: do PLNÉHO materiálu průchod nejde
     //                              hlouběji než o ap·tan(úhel zanoření) pod dno
     //                              předchozí vrstvy (pravidlo 6). Kulatý nos by

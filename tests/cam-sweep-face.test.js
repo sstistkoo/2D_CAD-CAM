@@ -5,9 +5,9 @@
 //    utnutý sjezd po stěně nechal destičku v materiálu → zahodí se celý;
 //  - u3 DJ: konec vrstvy na 📐 X min hlášen jako „konec uprostřed materiálu“;
 //  - u6 CL: materiál ZA mezí rozsahu ořezem vršku „stál“ na mezi (66 mm zbytku);
-//  - u5 SB: dojezd po kuželu měřen plánovací stopou → posuv vzduchem po každé vrstvě
-//    (u čela Z < 1 zůstává dojezd nad sraženým polotovarem — plánovací obrys s vůlí
-//    ho ještě kryje; ořez nové plochy polotovarem by vzal i dojezd part-23 po 45°);
+//  - u5 SB: dojezd po kuželu měřen plánovací stopou → posuv vzduchem po každé vrstvě;
+//    u čela (Z < 1) dojezd nad sraženým polotovarem: plánovací obrys s vůlí ho kryl,
+//    rozhoduje nová plocha ořezaná polotovarem (face/leadOutIdle.js, 16. 12.);
 //  - u7 CL: 23 mm po dně vzduchem držel krátký přesah za rohem.
 //  - DN (neutrální PDNNN 62,5°, 16. 12.): pás další vrstvy bere už tělo destičky,
 //    nájezd se sníží nad zbylý polotovar (rapidStartLower.js) — u1 37× P5 „úvod“;
@@ -25,6 +25,9 @@
 //    i DJ, TG) a utnutý dojezd v rohu nechal hřebínek na hřídeli („Z 9,5: 1,99 mm").
 //  - ODSKOK ZA MEZÍ (16. 12.): dojezd skončil za krajní vrstvou pásu 📐 a mez
 //    odskoku ho otočila zpět (`G1 X22.483 Z34.000` 3,1 mm vzduchem, u9 zleva) → svisle v X.
+//  - DOJEZD PO MEZNÍ ČÁŘE (16. 12.): u10 CB/SB dojezd „bez schodků“ po mezní čáře
+//    dosahu nad podříznutím, odlitek celý pod ní — široké tělo se polotovaru dotklo,
+//    nová plocha ne (10,2 mm vzduchem) → odstřižen (face/leadOutIdle.js).
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -56,7 +59,7 @@ function parse(out) {
 describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
-      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG'], ['u9', 9, 'DJ'], ['u9', 9, 'DN'], ['u10', 10, 'RD']];
+      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG'], ['u9', 9, 'DJ'], ['u9', 9, 'DN'], ['u10', 10, 'RD'], ['u10', 10, 'CB'], ['u10', 10, 'SB']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
@@ -76,9 +79,8 @@ describe('průchod nožů čelně: úseky odlitku', () => {
         const v = res[`f-${u}-${id}`];
         expect(v, `f-${u}-${id}`).toBeTruthy();
         expect(v.cats['P2 kolize'] || 0, `f-${u}-${id} kolize`).toBe(0);
-        const rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
         expect(v.cats['P3 tříska větší než ap'] || 0, `f-${u}-${id} tříska`).toBe(0);
-        expect(rest, `f-${u}-${id}`).toEqual([]);
+        expect(v.unmarked, `f-${u}-${id}`).toEqual([]);
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }, 600000);

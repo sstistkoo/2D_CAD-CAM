@@ -827,7 +827,7 @@ function genFacePassesOnce(ctx) {
     }
   }
   // Konec dojezdu, který nic neodebere (schod vzal už nos předchozího průchodu) — pravidlo 5.
-  trimIdleLeadOuts({ passes, foot: toolFootprintVisual(prms) || toolFootprint(prms), faceLeft, step, stockLoop: planLoopFC });   // skutečný tvar destičky (vedlejší břit CL 5° schod sebere)
+  trimIdleLeadOuts({ passes, foot: toolFootprintVisual(prms) || toolFootprint(prms), faceLeft, step, stockLoop: planLoopFC, bodyWide: !!ins.faceLeadIdleByFresh });   // skutečný tvar destičky (vedlejší břit CL 5° schod sebere)
   if (ins.faceRapidOverRest) lowerFaceRapidStarts({ passes, foot: toolFootprintVisual(prms), stockLoop: planLoopFC, gap: feedGapFC });   // nájezd nad zbylým polotovarem (pravidlo 5)
 }
 

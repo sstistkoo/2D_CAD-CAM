@@ -175,6 +175,10 @@ export function polygonInsert(prms) {
     // příčiny se dojezd „bez schodků" neutíná v rohu u stěny rovnoběžné s osou,
     // když ji vrstva sama nepokryje (`faceWallCovered`).
     facePastAxis: true,
+    // Čelně: nečinný dojezd „bez schodků“ se pozná i podle NOVÉ plochy stopy
+    // ořezané polotovarem — široké tělo se šikmým dojezdem polotovaru dotkne,
+    // i když nic nového nebere (ops/face/leadOutIdle.js, 16. 12. 2026).
+    faceLeadIdleByFresh: true,
     faceDescentAtPlungeAngle: false,   // viz round.js
     // Průhyb tětivy nosu v modelu úběru — jen kulatá (viz round.js).
     footprintChordTol: 0,
