@@ -20,6 +20,9 @@
 //  - ŠIKMÁ HRANICE (16. 12.): konce vrstev jdou k ose (CB po 1,07 mm na krok 4)
 //    a skloněná hrana bere Δz + tan θ·Δx = 4,29 mm → hustší vrstvy v pásu
 //    (face/edgeChipLayers.js; u1 CB, SB, DN).
+//  - ZBYTEK U OSY A NA PLÁŠTI (16. 12.): hrana CB k obrobené straně stoupá pod
+//    25°, u osy mezi vrstvami zůstal čep (vrstva přejede osu, face/axisOvertravel.js;
+//    i DJ, TG) a utnutý dojezd v rohu nechal hřebínek na hřídeli („Z 9,5: 1,99 mm").
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -51,7 +54,7 @@ function parse(out) {
 describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
-      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB']];
+      ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
@@ -71,9 +74,7 @@ describe('průchod nožů čelně: úseky odlitku', () => {
         const v = res[`f-${u}-${id}`];
         expect(v, `f-${u}-${id}`).toBeTruthy();
         expect(v.cats['P2 kolize'] || 0, `f-${u}-${id} kolize`).toBe(0);
-        let rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
-        // u1 CB/SB: zbytek na dně u čela (Z 0,3…9,5) je jiný, otevřený nález.
-        if (u === 'u1') rest = rest.filter(l => !/^Z [\d.]+…[\d.]+: až/.test(l));
+        const rest = u === 'u5' ? v.unmarked.filter(l => !(+(/ Z(-?[\d.]+)/.exec(l) || [])[1] < 1)) : v.unmarked;
         expect(v.cats['P3 tříska větší než ap'] || 0, `f-${u}-${id} tříska`).toBe(0);
         expect(rest, `f-${u}-${id}`).toEqual([]);
       }

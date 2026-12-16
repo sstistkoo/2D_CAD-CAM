@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: zbytek u osy a na plášti hřídele** (16. 12. 2026, průchod nožů čelně, úsek 1). Hrana CB k obrobené straně stoupá pod 25° (SB 15°). Ve sloupcích mezi středem nosu a osou nebo stěnou proto vrstva sama nepokryje celou svou výšku.
+  - **Čep u osy:** vrstva nad vrškem dílu jela středem nosu na X0. Mezi vrstvami po ap 4 zůstával na ose čep o poloměru 0,5 mm („až 16 mm nad přídavkem“). Teď přejede osu tak daleko, aby obrys destičky pokryl sloupec u osy celou výškou vrstvy (nový `ops/face/axisOvertravel.js`; CB 0,54 mm, DJ 1,1, TG 0,94, strop 2 × R). Za osou je zrcadlově týž materiál. Klíč plátku `facePastAxis` (jen polygon).
+  - **Hřebínek na plášti:** dojezd „bez schodků“ se v rohu u stěny rovnoběžné s osou utínal (nález 19. 8. 2026: vrstva tu stěnu pokryje sama). U CB a SB to neplatí a na hřídeli zůstal hřebínek („Z 9,5: 1,99 mm“). Utíná se teď, jen když obrys destičky stěnu opravdu pokryje (`faceWallCovered`).
+  - Čelní průchod: neoznačených nálezů 27 → 22 (u1 CB, SB, DJ, TG čisté, u8 VJ 6 → 3), kolize 0. Otisk 32 dílů je shodný. Baseline pravidel 125 / 265 a karusel beze změny.
+
 - **Čelní hrubování: hustší vrstvy podél šikmé hranice** (16. 12. 2026, průchod nožů čelně, pravidlo 3). Když konce vrstev jdou po hranici k ose a spodní hrana destičky je skloněná, hrana bere Δz + tan θ·Δx. Na odlitku uživatele (úsek 1) to dělalo u CB a SB 4,29 mm a u DN 4,09 mm při ap 4. Nový `ops/face/edgeChipLayers.js` takové pásy najde na hotových průchodech a výpočet zopakuje s mřížkou, kde jsou vrstvy v pásu rovnoměrně tenčí (CB 3,63 mm, DN 3,8 mm). Celkem to přidá jeden průchod.
   - Pás se rozšíří o sousední vrstvy, aby nevznikla tenká vrstva uprostřed. Přebytek rozložený jen do dvou vrstev dal 2 × 2 mm. Poslední vrstva marche (konec 📐 rozsahu) zůstává na svém místě.
   - Mřížka pro hlídání držáku (`zListAll`) dostane v pásu tytéž vrstvy. Jinak by držák viděl vrstvu jako syrový materiál.

@@ -214,6 +214,7 @@ export function roundInsert(prms) {
     //                              ap + R (12. 10. 2026, R 10 / ap 4: 9,3 mm)
     faceLayerNoseLead: true,
     faceLayerEdgeLead: false,   // viz polygon.js
+    facePastAxis: false,   // viz polygon.js
     //   faceDescentAtPlungeAngle — čelně: do PLNÉHO materiálu průchod nejde
     //                              hlouběji než o ap·tan(úhel zanoření) pod dno
     //                              předchozí vrstvy (pravidlo 6). Kulatý nos by

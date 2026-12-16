@@ -1,10 +1,10 @@
 f-u1-CL	0	0	0	0	
-f-u1-DJ	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
+f-u1-DJ	0	0	0	0	
 f-u1-VJ	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
-f-u1-TG	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
+f-u1-TG	0	0	0	0	
 f-u1-WL	0	0	0	0	
-f-u1-CB	2	0	2	0	P3 zbytek na dně (chybí poslední vrstva): 2
-f-u1-SB	1	0	1	0	P3 zbytek na dně (chybí poslední vrstva): 1
+f-u1-CB	0	0	0	0	
+f-u1-SB	0	0	0	0	
 f-u1-DN	18	18	0	0	P3 zbytek na dně (chybí poslední vrstva): 1; P4 vrstva končí uprostřed materiálu: 17
 f-u1-RD	2	1	1	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1
 f-u1-nR3	2	0	2	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1
@@ -77,7 +77,7 @@ f-u7-nR3	0	0	0	0
 f-u7-nR5	0	0	0	0	
 f-u8-CL	1	0	1	0	P3 tříska větší než ap: 1
 f-u8-DJ	3	2	1	0	P5 posuv vzduchem: 1; P6 zanoření strměji než dovoleno: 2
-f-u8-VJ	6	5	1	0	P5 posuv vzduchem: 1; P6 zanoření strměji než dovoleno: 5
+f-u8-VJ	3	2	1	0	P5 posuv vzduchem: 1; P6 zanoření strměji než dovoleno: 2
 f-u8-TG	0	0	0	0	
 f-u8-WL	2	1	1	0	P3 tříska větší než ap: 1; P3 zbytek na dně (chybí poslední vrstva): 1
 f-u8-CB	0	0	0	0	

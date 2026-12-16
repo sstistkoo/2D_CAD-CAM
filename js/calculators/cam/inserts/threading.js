@@ -90,6 +90,7 @@ export function threadingInsert(prms) {
     leadOutTrimNoseCircle: false,
     faceLayerNoseLead: false,   // viz round.js
     faceLayerEdgeLead: false,   // viz polygon.js
+    facePastAxis: false,   // viz polygon.js
     faceDescentAtPlungeAngle: false,   // viz round.js
     // Průhyb tětivy nosu v modelu úběru — jen kulatá (viz round.js).
     footprintChordTol: 0,

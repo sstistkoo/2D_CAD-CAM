@@ -15,6 +15,7 @@ import { faceZs, dropLeadOutOverGap } from './face/leadOutOverGap.js';
 import { trimIdleLeadOuts } from './face/leadOutIdle.js';
 import { lowerFaceRapidStarts } from './face/rapidStartLower.js';
 import { makeEdgeTouchAt } from './face/edgeTouch.js';
+import { faceAxisOvertravel, faceWallCovered } from './face/axisOvertravel.js';
 import { marchEdgeSlope, edgeChipZones, regridZones, syncGrid } from './face/edgeChipLayers.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 
@@ -513,6 +514,7 @@ function genFacePassesOnce(ctx) {
   // pro L/R symetrii, ale clamp byl odstraněn: první průchod smí také dojíždět
   // po offsetu nahoru, jinak by jeho krok nad ním zůstal neobrobený).
   const marchStartZ = zList.length ? zList[0] : faceStartZ;
+  const axisPastF = ins.facePastAxis ? faceAxisOvertravel(prms, step) : 0;
   // Otočení trasy kontury (pro jízdu opačným směrem): obrátí pořadí, koncové
   // body i směr oblouku.
   const reverseTrace = (segs) => segs.slice().reverse().map(s => s.type === 'line'
@@ -583,7 +585,7 @@ function genFacePassesOnce(ctx) {
       //   currentZ < minOZ → jsme za levým koncem kontury (chuck-stub),
       //     skip (nesmíme řezat do držáku)
       //   uvnitř → unusual, skip pro safety
-      if (currentZ > maxOZ + 0.01) xEnd = 0;
+      if (currentZ > maxOZ + 0.01) xEnd = -axisPastF;   // nad vrškem dílu: k ose (a za ni, face/axisOvertravel.js)
       else if (currentZ < minOZ - 0.01 && minOZx !== null) {
         // ZA LEVÝM KONCEM KONTURY. Kontura tam končí, ale materiál ne —
         // polotovar pokračuje (přídavek na čelo, upínací zbytek) a uživatel
@@ -760,7 +762,9 @@ function genFacePassesOnce(ctx) {
   // (úsek s konstantním X, pohyb jen v Z), schod tam už žádný není — ten kus
   // už obrobil průchod v tom Z sám a nůž po něm jen tře bokem nosu. Dojezd se
   // proto v tom rohu utne (nález uživatele 19. 8. 2026).
-  {
+  // Jen když vrstva stěnu nad sebou opravdu pokryje (klíč `facePastAxis`,
+  // face/axisOvertravel.js `faceWallCovered`) — u CB/SB ne a hřebínek zůstal.
+  if (!ins.facePastAxis || faceWallCovered(prms, step)) {
     let cornerTrim = 0;
     for (const p of passes) {
       if (p.type !== 'face' || !p.contourLeadOut) continue;

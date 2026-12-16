@@ -169,6 +169,12 @@ export function polygonInsert(prms) {
     // místa, kde se čela dotkne tahle hrana (roughFace.js `edgeLeadF`). Dřív
     // první vrstva DN vzala 6–7 mm při ap 4 (průchod nožů čelně, 16. 12. 2026).
     faceLayerEdgeLead: true,
+    // Čelně: vrstva nad vrškem dílu přejede osu tak daleko, aby obrys destičky
+    // pokryl sloupec u osy celou výškou vrstvy (CB: hrana pod 25° nechávala
+    // „čep" 0,5 mm × ap; ops/face/axisOvertravel.js, strop 2 × R). Z téže
+    // příčiny se dojezd „bez schodků" neutíná v rohu u stěny rovnoběžné s osou,
+    // když ji vrstva sama nepokryje (`faceWallCovered`).
+    facePastAxis: true,
     faceDescentAtPlungeAngle: false,   // viz round.js
     // Průhyb tětivy nosu v modelu úběru — jen kulatá (viz round.js).
     footprintChordTol: 0,
