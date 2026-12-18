@@ -217,6 +217,9 @@ export function roundInsert(prms) {
     // Čelně pod osazením: kde nos vezme víc než max(ap, R) (výjimka pravidla 3),
     // vrstvy se v pásu zhustí (ops/face/roundShoulderLayers.js, 18. 12. 2026).
     faceShoulderChipLayers: true,
+    // Čelně: dojezd po plášti se v rohu neutne, když by mezi vrstvami zůstal
+    // hřebínek nosu nad 0,1 mm (roughFace.js, 18. 12. 2026).
+    faceCornerCusp: true,
     facePastAxis: false,   // viz polygon.js
     faceLeadIdleByFresh: false,   // viz polygon.js
     //   faceDescentAtPlungeAngle — čelně: do PLNÉHO materiálu průchod nejde

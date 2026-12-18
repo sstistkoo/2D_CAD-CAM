@@ -13896,8 +13896,8 @@ N3250 G0 Z124.932
 N3260 G0 X56.960
 N3270 G1 X50.311 F0.24
 N3280 G2 X50.318 Z125.462 CR=20.200 F0.24
-N3290 G1 X50.318 Z125.862 F0.24
-N3300 G1 X52.318 Z127.862
+N3290 G1 X50.318 Z128.932 F0.24
+N3300 G1 X52.318 Z130.932
 ; Průchod 65 (bez schodků)
 N3310 G0 X59.570
 N3320 G0 Z120.932
@@ -14340,7 +14340,7 @@ exports[`CAM pipeline regrese (G-kód + struktura) > part-23-face-neck-round-r10
   "POZNÁMKA: V 2 místech nedojde ke kompletnímu obrobení.",
   "Zanoření do plného materiálu (čelně): 4 průchodů zkráceno — kulatá destička jde do plného materiálu nejvýš o ap pod úhlem zanoření (45°), ne kolmo. Materiál pod touto mezí zůstane.",
   "Hlídání držáku (čelně): 3 průchodů zkráceno — hlouběji by držák (šířka 25 mm) narazil do materiálu na obrobené straně. Materiál pod mezí obrobte jinou strategií (podélně / zleva) nebo štíhlejším nožem.",
-  "Dojezd bez schodků: 8 dojezdů zastaveno v rohu — dál kontura běží rovnoběžně s osou, kde žádný schod není a nůž by jen třel.",
+  "Dojezd bez schodků: 7 dojezdů zastaveno v rohu — dál kontura běží rovnoběžně s osou, kde žádný schod není a nůž by jen třel.",
 ]
 `;
 

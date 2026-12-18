@@ -793,6 +793,16 @@ function genFacePassesOnce(ctx) {
       // všech = +75 mm² zbytku na part-16, včetně vyhozeného výjezdu po kuželu,
       // který na osový úsek na Z233,932 navazuje).
       if (at < 1) continue;
+      // KULATÁ (klíč `faceCornerCusp`, 18. 12. 2026, průchod nožů čelně, u1 R3):
+      // vrstva se pláště dotkne nosem jen v jednom bodě, takže mezi rohem a
+      // koncem předchozí vrstvy zůstane hřebínek R − √(R² − (g/2)²). Nad
+      // tolerancí kontroly (0,1 mm) se dojezd neutne (u1: g 2,78 → 0,34 mm).
+      if (ins.faceCornerCusp) {
+        const R0 = Math.max(parseFloat(prms.toolRadius) || 0, 0);
+        const g = Math.abs(p.contourLeadOut[at].z2 - p.contourLeadOut[at].z1) - 0.4;
+        const cusp = g >= 2 * R0 ? R0 : R0 - Math.sqrt(R0 * R0 - g * g / 4);
+        if (cusp > 0.1) continue;
+      }
       const keep = p.contourLeadOut.slice(0, at);
       // NEUTÍNAT PŘESNĚ V ROHU — nechá se PŘESAH 0,4 mm. Není to obráběcí
       // pravidlo, ale numerická rezerva pro dynamický model polotovaru

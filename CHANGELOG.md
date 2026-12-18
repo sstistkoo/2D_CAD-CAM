@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: kulatá destička nechá dojezd po plášti, když by zůstal hřebínek** (18. 12. 2026, průchod nožů čelně, úsek 1 nR3, pravidlo 3). Dojezd „bez schodků“ se v rohu, kde kontura zahne do pláště rovnoběžného s osou, utíná 0,4 mm za rohem. Zdůvodnění je, že plášť už obrobila vrstva sama. Kulatý nos se ale pláště dotkne jen v jednom bodě a mezi rohem a koncem předchozí vrstvy zůstal hřebínek R − √(R² − (g/2)²), u R3 s mezerou 2,78 mm to je 0,34 mm. U kulaté destičky (klíč plátku `faceCornerCusp`) se teď dojezd neutne, když by hřebínek vyšel nad 0,1 mm (tolerance kontroly). Ostatní rohy mají hřebínek kolem 0,02 mm a ořezávají se dál.
+  - Čelní průchod: neoznačených nálezů 3 → 2, kolize 0. Z 32 testovacích dílů se mění jen part-23 (kulatá R10): dojezd je o 3,07 mm delší a nový nález nepřibyl.
+
 - **Čelní hrubování: kulatá destička pod osazením a první vrstva u hranice 📐 rozsahu** (18. 12. 2026, průchod nožů čelně, úseky 1 a 7, pravidlo 3).
   - Úzké kulaté nože R3/R5 (úsek 1): sestup vrstvy pod osazení bral horní půlkou nosu víc než max(ap, R). Vrstvy u sestupu se teď zhustí podle odhadu třísky (`ops/face/roundShoulderLayers.js`, klíč plátku `faceShoulderChipLayers`, jen kulatá). Cena: +4 vrstvy (nR3 44 → 48, nR5 45 → 49). Díly 18 a 23 mají počet vrstev beze změny a otisk 32 dílů je shodný.
   - RD v úseku 7: první vrstva je slitá na mez startu 📐 rozsahu a bere 6,61 mm. Za hranici úseku plátek sahat nesmí (pravidlo 11), takže teď vyjde varování „Začátek 📐 rozsahu Z: první čelní vrstva vezme … mm“ (`ops/face/rangeStartBite.js`). Kontrola z něj čte tloušťku jako u koníku a čelistí (výjimka schválená uživatelem, `docs/cam-pravidla.md`).
