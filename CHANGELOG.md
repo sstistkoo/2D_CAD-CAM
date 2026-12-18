@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: strop přejezdu za osu zvednut na 3 mm** (18. 12. 2026, průchod nožů čelně, úsek 1 VJ, pravidlo 3). Vrstva nad vrškem dílu přejede osu tak daleko, aby obrys destičky pokryl sloupec u osy celou výškou vrstvy (`ops/face/axisOvertravel.js`). Strop byl 2 × rádius nosu, u R 0,8 tedy 1,6 mm. Ostrá VJ (35°) potřebuje kolem 3 mm, takže u osy zůstával čep a kontrola hlásila zbytek na dně. Strop je teď max(2 × R, 3 mm) (rozhodnutí uživatele).
+  - Čelní průchod: neoznačených nálezů 1 → 0, kolize 0. Otisk 32 testovacích dílů shodný, baseline pravidel 125 / 265 beze změny, karusel beze změny.
+
 - **Čelní hrubování: oblouk dojezdu se u meze držáku usekne, nezahodí; rovný průměr za čelem jen když ubere** (18. 12. 2026, průchod nožů čelně, úsek 8 zleva RD, pravidla 3 a 5).
   - Dojezd „bez schodků“ vrstvy Z 111,66 vedl po zaoblení R16 dolů ke stěně. Hlídání držáku (`ops/face/holderGuard.js`) úsečku přes mez držáku usekne, oblouk ale zahodilo celý, s odůvodněním, že by se mu změnil střed a poloměr. To neplatí: zkrácený oblouk má střed i poloměr stejný a mění se jen koncový bod. Pod vrstvou zůstal klín 0,16 mm, kam držák nos pustí. Oblouk se teď usekne v místě, kde protne mez.
   - Delší dojezd v dílu part-17 (upichovák) dovolil dokončení úseku Z 17 → −1,3. Jeho „rovný průměr“ pak jel 4,5 mm vzduchem za čelem dílu. Zbytkový model generátoru řeže u upichováku jen stopou rohu (±R v Z), čepel je ale širší, takže mezi zanořeními v něm stály plošky, které už neexistují. Rovný průměr delší než 3 mm se za čelem dílu teď vydá, jen když ubere aspoň 0,01 mm² na mm (stejná míra i délka jako u kontroly P5). Výška materiálu se bere z nižšího z obou modelů (plánovací řeže celou destičkou) a odečítá se 0,1 mm na nepřesnost modelů (`ops/finishEmit.js`). Krátké výjezdy (0,5 mm z hrany materiálu) zůstávají beze změny.

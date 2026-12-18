@@ -9,8 +9,10 @@
 // body obrysu na relativním x = r + e i e − r. Hledá se nejmenší `e`, při
 // kterém výška obrysu v každém sloupci u osy je aspoň krok vrstvy.
 //
-// Strop 2 × rádius nosu: běžný přejezd za střed; delší (VJ 3 mm, DN 2,1 mm)
-// by destička jela po zrcadlové straně zbytečně daleko — čep se aspoň zmenší.
+// Strop max(2 × rádius nosu, 3 mm). Dřív jen 2 × R (1,6 mm u R 0,8): VJ (35°,
+// potřebuje ~3 mm) nechával u osy čep a úsek 1 hlásil zbytek na dně. Uživatel
+// 18. 12. 2026: strop zvednout na 3 mm (DN potřebuje 2,1 mm). Delší přejezd by
+// destička jela po zrcadlové straně zbytečně daleko — čep se aspoň zmenší.
 import { insertWorldLoop } from '../../toolEnvelope.js';
 
 /** Výška obrysu (max z − min z) ve svislici relativního x; −1 = mimo obrys. */
@@ -35,7 +37,7 @@ export function faceAxisOvertravel(prms, step) {
   const loop = insertWorldLoop(prms, false);
   const R = Math.max(parseFloat(prms.toolRadius) || 0, 0);
   if (!loop || loop.length < 3 || !(step > 0)) return 0;
-  const cap = 2 * R;
+  const cap = Math.max(2 * R, 3);
   const pip = (e) => {
     for (let r = 0; r <= R + 3; r += 0.02) {
       const s = Math.max(spanAt(loop, r + e), e > r ? spanAt(loop, e - r) : -1);

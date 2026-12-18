@@ -171,7 +171,7 @@ export function polygonInsert(prms) {
     faceLayerEdgeLead: true,
     // Čelně: vrstva nad vrškem dílu přejede osu tak daleko, aby obrys destičky
     // pokryl sloupec u osy celou výškou vrstvy (CB: hrana pod 25° nechávala
-    // „čep" 0,5 mm × ap; ops/face/axisOvertravel.js, strop 2 × R). Z téže
+    // „čep" 0,5 mm × ap; ops/face/axisOvertravel.js, strop max(2 × R, 3 mm)). Z téže
     // příčiny se dojezd „bez schodků" neutíná v rohu u stěny rovnoběžné s osou,
     // když ji vrstva sama nepokryje (`faceWallCovered`).
     facePastAxis: true,
