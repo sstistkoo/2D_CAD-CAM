@@ -30,6 +30,10 @@
 // scripts/lib/camSweepMirror.mjs). Program musí být zrcadlově týž jako
 // u původního úseku. Varianty `z-uN-nůž`, baseline cam-sweep-baseline-mirror.tsv.
 //
+// --machine=carousel --face: protějšek --face na karuselu — úsek soustruhu čelně,
+// po převodu tedy strategie „podélně“ karuselu (varianty `kf-uN-nůž`,
+// cam-sweep-baseline-carousel-face.tsv).
+//
 // --mirror --face: totéž čelně (varianty `zf-uN-nůž`, cam-sweep-baseline-mirror-face.tsv).
 //
 // --face: každý úsek se hrubuje ČELNĚ (roughingStrategy 'face'), strana
@@ -72,7 +76,7 @@ const carousel = opt('machine', 'lathe') === 'carousel';
 const toCarousel = carousel ? (await imp('scripts/lib/camSweepCarousel.mjs')).carouselConverter : null;
 const conv = toCarousel ? await toCarousel(root) : null;
 const mirror = !carousel && args.includes('--mirror');
-const face = !carousel && args.includes('--face');   // s --mirror: čelně z druhé strany
+const face = args.includes('--face');   // s --mirror: čelně z druhé strany; s karuselem: čelně na karuselu
 const mir = mirror ? await imp('scripts/lib/camSweepMirror.mjs') : null;
 const toMirror = mir ? await mir.mirrorConverter(root) : null;
 const pairs = [];   // --mirror: [původní, zrcadlo] pro kontrolu shody
@@ -81,13 +85,16 @@ const outD = keep || mkdtempSync(join(tmpdir(), 'skica-sweep-'));
 mkdirSync(outD, { recursive: true });
 const files = [];
 for (const s of parts) {
-  const lathe = partProg(prog, s);
+  const lathe0 = partProg(prog, s);
+  // Karusel čelně: strategie se nastaví na úseku soustruhu PŘED převodem —
+  // převod ji prohodí (čelně soustruhu = „podélně“ karuselu, xzSwap.js).
+  const lathe = lathe0 && carousel && face ? { ...lathe0, params: { ...lathe0.params, roughingStrategy: 'face' } } : lathe0;
   const base = lathe && conv ? conv(lathe) : lathe && toMirror ? toMirror(lathe) : lathe;
   if (!base) { if (lathe) console.error(`Úsek ${s}: na karusel nejde převést (strop kroku X max) — vynechán.`); continue; }
   for (const [id, k] of Object.entries(knives)) {
     const q = JSON.parse(JSON.stringify(base));
-    q.params = { ...q.params, ...k.tool, toolName: k.name, ...(face ? { roughingStrategy: 'face' } : {}) };
-    const f = join(outD, `${carousel ? 'k-' : mirror ? (face ? 'zf-' : 'z-') : face ? 'f-' : ''}u${s}-${id}.camprog`);
+    q.params = { ...q.params, ...k.tool, toolName: k.name, ...(face && !carousel ? { roughingStrategy: 'face' } : {}) };
+    const f = join(outD, `${carousel ? (face ? 'kf-' : 'k-') : mirror ? (face ? 'zf-' : 'z-') : face ? 'f-' : ''}u${s}-${id}.camprog`);
     writeFileSync(f, JSON.stringify(q));
     files.push(f);
     if (mirror) {
@@ -149,10 +156,10 @@ const mirBad = mirror ? await mir.mirrorConsistency(root, pairs) : [];
 if (!keep) rmSync(outD, { recursive: true, force: true });
 
 const sum = names.reduce((a, n) => { const r = rows[n]; if (r && r.tot !== null) { a.tot += r.tot; a.un += r.unmarked; a.p2 += r.p2; } else a.bad++; return a; }, { tot: 0, un: 0, p2: 0, bad: 0 });
-console.log(`PRŮCHOD NOŽŮ${carousel ? ' (karusel po X)' : mirror ? (face ? ' (zrcadlo čelně: druhá strana)' : ' (zrcadlo: druhá strana)') : face ? ' (čelně)' : ''} · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+console.log(`PRŮCHOD NOŽŮ${carousel ? (face ? ' (karusel čelně)' : ' (karusel po X)') : mirror ? (face ? ' (zrcadlo čelně: druhá strana)' : ' (zrcadlo: druhá strana)') : face ? ' (čelně)' : ''} · ${basename(projF)} · úseky ${parts[0]}–${parts[parts.length - 1]} · ${Object.keys(knives).length} nožů · ${names.length} variant (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 console.log(`Porušení ${sum.tot}, NEOZNAČENÁ ${sum.un}, kolize (P2) ${sum.p2}${sum.bad ? `, kontrola selhala u ${sum.bad}` : ''}`);
 
-const BASE = join(root, 'scripts', carousel ? 'cam-sweep-baseline-carousel.tsv' : mirror ? (face ? 'cam-sweep-baseline-mirror-face.tsv' : 'cam-sweep-baseline-mirror.tsv') : face ? 'cam-sweep-baseline-face.tsv' : 'cam-sweep-baseline.tsv');
+const BASE = join(root, 'scripts', carousel ? (face ? 'cam-sweep-baseline-carousel-face.tsv' : 'cam-sweep-baseline-carousel.tsv') : mirror ? (face ? 'cam-sweep-baseline-mirror-face.tsv' : 'cam-sweep-baseline-mirror.tsv') : face ? 'cam-sweep-baseline-face.tsv' : 'cam-sweep-baseline.tsv');
 const saveF = opt('save', args.includes('--save-baseline') ? BASE : null), diffF = opt('diff', args.includes('--check') ? BASE : null);
 if (saveF) { writeFileSync(saveF, table.join('\n') + '\n'); console.log(`Uloženo: ${saveF}`); }
 if (diffF) {

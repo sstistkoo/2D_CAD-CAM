@@ -44,6 +44,7 @@ node scripts/cam_tool_sweep.mjs --machine=carousel --check  # totéž na karusel
 node scripts/cam_tool_sweep.mjs --mirror --check            # úseky z druhé strany (zprava ↔ zleva) + program = zrcadlo (~1,5 min)
 node scripts/cam_tool_sweep.mjs --face --check              # úseky hrubované ČELNĚ (vlastní baseline, ~2 min)
 node scripts/cam_tool_sweep.mjs --mirror --face --check     # čelně z druhé strany + program = zrcadlo (~5 min)
+node scripts/cam_tool_sweep.mjs --machine=carousel --face --check  # čelně na karuselu (= „podélně“ karuselu, ~3 min)
 node scripts/cam_rules_check.mjs --fixtures --check-baseline  # porušení pravidel nesmí vzrůst (test cam-rules-baseline)
 node scripts/cam_rules_check.mjs --fixtures --save-baseline   # po ZLEPŠENÍ snížit baseline
 ```
