@@ -286,10 +286,18 @@ export function emitRoughing(E) {
     const n = Math.ceil(len);
     if (n < 4) return;
     const at = (t) => ({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t });
-    let k = 0;
+    // Měří se SOUHRN od začátku rampy (jako P5: průměr přes pohyb), ne každý
+    // milimetr zvlášť: plánovací model nese fantomové proužky ~0,01 mm² podle
+    // polohy dílu (karusel zrcadlem u2-VJ, 18. 12. 2026: 4. mm 0,009 proti
+    // prahu 0,0085 → rampa jela 4 mm posuvem vzduchem, zprava ne). Milimetr,
+    // který opravdu řeže (5× práh), hledání zastaví vždy.
+    let k = 0, sum = 0;
+    const segLen = len / n;
     for (; k < n - 1; k++) {
       const a = at(k / n), b = at((k + 1) / n);
-      if (planCutsAlong(a.x, a.z, b.x, b.z, airPerMm)) break;
+      const aSeg = planCutArea(a.x, a.z, b.x, b.z);
+      if (aSeg === null || aSeg >= 5 * airPerMm * segLen || sum + aSeg >= airPerMm * segLen * (k + 1)) break;
+      sum += aSeg;
     }
     const p = at(k / n);
     if (Math.hypot(p.x - x0, p.z - z0) < 3) return;
