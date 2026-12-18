@@ -154,6 +154,11 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   R10 u koníku Z79,37: 10,5 mm při ap 4). Smí nejvýš tolik, kolik hlásí
   varování aplikace („Koník Z …: první čelní vrstva vezme … mm“). Řešení je
   v nastavení (mez, menší destička), ne v dráze.
+  Totéž platí u **hranice 📐 rozsahu na začátku úseku** (uživatel 18. 12. 2026):
+  za hranici plátek nesmí (pravidlo 11), vrstvy blíž k ní se slijí do jedné na
+  mezi a ta vezme víc než ap, když čelo polotovaru leží těsně za hranicí
+  (odlitek úsek 7 zleva, RD R6: 5,03 mm při ap 4). Varování „Začátek 📐 rozsahu Z:
+  první čelní vrstva vezme … mm“.
 
 ---
 

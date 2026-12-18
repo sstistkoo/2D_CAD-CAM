@@ -214,6 +214,9 @@ export function roundInsert(prms) {
     //                              ap + R (12. 10. 2026, R 10 / ap 4: 9,3 mm)
     faceLayerNoseLead: true,
     faceLayerEdgeLead: false,   // viz polygon.js
+    // Čelně pod osazením: kde nos vezme víc než max(ap, R) (výjimka pravidla 3),
+    // vrstvy se v pásu zhustí (ops/face/roundShoulderLayers.js, 18. 12. 2026).
+    faceShoulderChipLayers: true,
     facePastAxis: false,   // viz polygon.js
     faceLeadIdleByFresh: false,   // viz polygon.js
     //   faceDescentAtPlungeAngle — čelně: do PLNÉHO materiálu průchod nejde

@@ -81,6 +81,7 @@ export function drillInsert(prms) {
     faceLayerEdgeLead: false,   // viz polygon.js
     facePastAxis: false,   // viz polygon.js
     faceLeadIdleByFresh: false,   // viz polygon.js
+    faceShoulderChipLayers: false,   // viz round.js
     faceDescentAtPlungeAngle: false,   // viz round.js
     footprintChordTol: 0,
     // Náhradní držák (sklíčidlo) začíná na konci vyložení.

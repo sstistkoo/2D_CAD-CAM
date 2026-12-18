@@ -18,6 +18,8 @@ import { makeEdgeTouchAt } from './face/edgeTouch.js';
 import { faceAxisOvertravel, faceWallCovered } from './face/axisOvertravel.js';
 import { marchEdgeSlope, edgeChipZones, regridZones, syncGrid } from './face/edgeChipLayers.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
+import { warnRangeStartBite } from './face/rangeStartBite.js';
+import { roundShoulderZones } from './face/roundShoulderLayers.js';
 
 export function genFacePasses(ctx) {
   // Hustší vrstvy podél hranice, která se blíží k ose (face/edgeChipLayers.js,
@@ -28,11 +30,21 @@ export function genFacePasses(ctx) {
   // DN u1: poslední vrstva pásu skočila o 2 mm k ose → 4,74 mm).
   const p0 = ctx.passes.length, e0 = ctx.foundErrors.length;
   genFacePassesOnce(ctx);
-  if (!getInsert(ctx.prms).faceLayerEdgeLead || ctx.prms.roughingSide === 'left') return;
-  const slope = marchEdgeSlope(ctx.prms);
+  const insW = getInsert(ctx.prms);
+  if (ctx.prms.roughingSide === 'left') return;
+  // Kulatá pod osazením (face/roundShoulderLayers.js): tříska nad max(ap, R) → hustší pás.
+  const shoulder = insW.faceShoulderChipLayers ? {
+    rNose: Math.max(parseFloat(ctx.prms.toolRadius) || 0, 0),
+    stockLoop: (ctx.stockWorldPoints || []).length > 2 ? ctx.stockWorldPoints.map(p => ({ x: p.xReal, z: p.zReal })) : null,
+    partLoop: (ctx.worldPoints || []).length > 2 ? ctx.worldPoints.map(p => ({ x: p.xReal, z: p.zReal })) : null,
+  } : null;
+  if (!insW.faceLayerEdgeLead && !shoulder) return;
+  const slope = insW.faceLayerEdgeLead ? marchEdgeSlope(ctx.prms) : null;
   const regrids = [];
   for (let it = 0; it < 3; it++) {
-    const zones = edgeChipZones({ passes: ctx.passes, from: p0, step: ctx.step, ...slope });
+    const zones = slope
+      ? edgeChipZones({ passes: ctx.passes, from: p0, step: ctx.step, ...slope })
+      : roundShoulderZones({ passes: ctx.passes, from: p0, step: ctx.step, ...shoulder, lim: Math.max(ctx.step, shoulder.rNose) });
     if (!zones.length) return;
     regrids.push(zones);
     ctx.passes.splice(p0);
@@ -457,6 +469,7 @@ function genFacePassesOnce(ctx) {
   // hranice leží uvnitř materiálu (před čelem polotovaru). Pás, který díl celý
   // obsáhne — typicky ten uložený s výkresem — tím pádem nemění nic; na tom
   // stojí stabilita čelních snapshotů (táž logika jako `faceRetractCapZ` níž).
+  let rangeStartLimit = null;   // první vrstva slitá na mez startu rozsahu (face/rangeStartBite.js)
   if (machiningRange && zList.length > 0) {
     const rNose = Math.max(parseFloat(prms.toolRadius) || 0.8, 0.05);
     const lead = Math.max(rNose, extF.zNeg);           // plátek před programovaným bodem
@@ -473,6 +486,7 @@ function genFacePassesOnce(ctx) {
     // tak. Radši to řekni, než aby uživatel čekal, že hranice platí.
     if (startBites && endClips && (machiningRange.zHi - machiningRange.zLo) < lead + trail - 1e-6)
       foundErrors.push({ type: 'warning', msg: `Rozsah obrábění Z (${machiningRange.zLo}–${machiningRange.zHi} mm) je užší než stopa destičky (${(lead + trail).toFixed(2)} mm) — řez přesáhne za hranici pásu.` });
+    if (startBites && zList.some(z => sgnF * (z - zStartLim) < 0)) rangeStartLimit = { z: zStartLim, bnd: bndStart };
     const clamped = zList.map(z => {
       if (startBites && sgnF * (z - zStartLim) < 0) z = zStartLim;
       if (endClips && sgnF * (zEndLim - z) < 0) z = zEndLim;
@@ -679,6 +693,9 @@ function genFacePassesOnce(ctx) {
     }
   }
 
+  // První vrstva na mezi startu rozsahu může vzít víc než ap — ohlásit (pravidlo 3, výjimka).
+  warnRangeStartBite({ passes, limit: rangeStartLimit, stockLoop: stockWorldPoints.length > 2 ? stockWorldPoints.map(p => ({ x: p.xReal, z: p.zReal })) : null,
+    sgnF, rNose: Math.max(parseFloat(prms.toolRadius) || 0, 0), step, foundErrors });
   const zsBeforeGuards = faceZs(passes);
   // Zóny zkrácených/vynechaných průchodů k varováním hlídání (ops/face/faceZones.js).
   const fz = makeFaceZones(passes, faceLeft, step), errFrom = foundErrors.length;

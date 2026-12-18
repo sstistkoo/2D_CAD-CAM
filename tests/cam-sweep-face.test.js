@@ -35,6 +35,10 @@
 //  - KULATÁ POD MEZÍ DRŽÁKU (16. 12.): u1 RD poslední vrstva u konce rozsahu jede
 //    o 2 mm hlouběji než vrstvy zkrácené držákem (5,01 mm ≤ R) — výjimka pravidla 3
 //    rozšířena uživatelem (mělčí vrstva = nejbližší, i blíž než ap).
+//  - HRANICE ROZSAHU (18. 12.): u7 RD první vrstva u startu 📐 rozsahu bere 6,61 mm —
+//    víc nesmí (pravidlo 11) → varování „Začátek 📐 rozsahu Z“ (face/rangeStartBite.js).
+//  - KULATÁ POD OSAZENÍM (18. 12.): u1 nR3/nR5 sestup pod osazení bral víc než max(ap, R)
+//    → vrstvy u sestupu se zhustí (face/roundShoulderLayers.js).
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -46,7 +50,7 @@ import { buildNarrowKnife } from '../js/calculators/narrowHolders.js';
 
 const ROOT = join(__dirname, '..');
 const PROJ = join(ROOT, 'tests', 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
-const knife = (id) => (id === 'nR3' ? buildNarrowKnife({ kind: 'round', radius: 3 }) : buildIsoKnife(id, {}));
+const knife = (id) => (/^nR\d$/.test(id) ? buildNarrowKnife({ kind: 'round', radius: +id[2] }) : buildIsoKnife(id, {}));
 
 /** Výpis kontroly → { varianta → { kategorie ✗ → počet, neoznačené řádky } }. */
 function parse(out) {
@@ -67,7 +71,9 @@ describe('průchod nožů čelně: úseky odlitku', () => {
   it('kolize úzkého držáku, X min, mez rozsahu a dojezdy vzduchem', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
       ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG'], ['u9', 9, 'DJ'], ['u9', 9, 'DN'], ['u10', 10, 'RD'], ['u10', 10, 'CB'], ['u10', 10, 'SB'],
-      ['u8', 8, 'CL'], ['u8', 8, 'WL'], ['u8', 8, 'DJ'], ['u8', 8, 'VJ'], ['u1', 1, 'RD']];
+      ['u8', 8, 'CL'], ['u8', 8, 'WL'], ['u8', 8, 'DJ'], ['u8', 8, 'VJ'], ['u1', 1, 'RD'], ['u7', 7, 'RD'], ['u1', 1, 'nR5'],
+      // u1 nR3: hlídá se jen tříska (zbytek na dně Z 9,5–11 je zatím otevřený)
+      ['u1', 1, 'nR3', 'chip']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
@@ -83,12 +89,12 @@ describe('průchod nožů čelně: úseky odlitku', () => {
         { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
       expect(r.status, r.stderr).toBe(0);
       const res = parse(r.stdout);
-      for (const [u, , id] of cases) {
+      for (const [u, , id, only] of cases) {
         const v = res[`f-${u}-${id}`];
         expect(v, `f-${u}-${id}`).toBeTruthy();
         expect(v.cats['P2 kolize'] || 0, `f-${u}-${id} kolize`).toBe(0);
         expect(v.cats['P3 tříska větší než ap'] || 0, `f-${u}-${id} tříska`).toBe(0);
-        expect(v.unmarked, `f-${u}-${id}`).toEqual([]);
+        if (only !== 'chip') expect(v.unmarked, `f-${u}-${id}`).toEqual([]);
       }
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }, 600000);

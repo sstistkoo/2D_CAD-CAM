@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: kulatá destička pod osazením a první vrstva u hranice 📐 rozsahu** (18. 12. 2026, průchod nožů čelně, úseky 1 a 7, pravidlo 3).
+  - Úzké kulaté nože R3/R5 (úsek 1): sestup vrstvy pod osazení bral horní půlkou nosu víc než max(ap, R). Vrstvy u sestupu se teď zhustí podle odhadu třísky (`ops/face/roundShoulderLayers.js`, klíč plátku `faceShoulderChipLayers`, jen kulatá). Cena: +4 vrstvy (nR3 44 → 48, nR5 45 → 49). Díly 18 a 23 mají počet vrstev beze změny a otisk 32 dílů je shodný.
+  - RD v úseku 7: první vrstva je slitá na mez startu 📐 rozsahu a bere 6,61 mm. Za hranici úseku plátek sahat nesmí (pravidlo 11), takže teď vyjde varování „Začátek 📐 rozsahu Z: první čelní vrstva vezme … mm“ (`ops/face/rangeStartBite.js`). Kontrola z něj čte tloušťku jako u koníku a čelistí (výjimka schválená uživatelem, `docs/cam-pravidla.md`).
+  - Čelní průchod: neoznačených nálezů 6 → 3, kolize 0. Karusel a zrcadlo jsou beze změny.
+
 - **Pravidlo 3: výjimka „kulatá čelně pod osazením“ platí i pod mezí držáku** (16. 12. 2026, schválil uživatel, průchod nožů čelně, úsek 1 RD). Neutrální držák zkrátil všech 41 vrstev na X≈62,5. Poslední vrstva u konce 📐 rozsahu, před kterou už materiál není, jede o 2 mm hlouběji a horní půlkou nosu bere 5,01 mm při ap 4 (≤ R 6). Kontrola (`scripts/cam_rules_check.mjs`) teď bere za mělčí vrstvu tu nejbližší nad sestupem, i když leží blíž než ap (tady 3,654 mm). Program se nemění; zapsáno v `docs/cam-pravidla.md`.
   - Čelní průchod: neoznačených nálezů 7 → 6. Baseline pravidel 125 / 265 beze změny.
 
