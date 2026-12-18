@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Průchod nožů: zrcadlo i čelně** (18. 12. 2026). `scripts/cam_tool_sweep.mjs --mirror --face` hrubuje úseky odlitku čelně z druhé strany (zprava ↔ zleva) a hlídá, že program je zrcadlem programu původního úseku. Varianty `zf-uN-nůž`, baseline `scripts/cam-sweep-baseline-mirror-face.tsv`. První měření: 110 variant, 43 porušení, všechna označená, 0 kolizí, program = zrcadlo u všech; počty po variantách jsou shodné s čelním průchodem zprava.
+
 - **Čelní hrubování: strop přejezdu za osu zvednut na 3 mm** (18. 12. 2026, průchod nožů čelně, úsek 1 VJ, pravidlo 3). Vrstva nad vrškem dílu přejede osu tak daleko, aby obrys destičky pokryl sloupec u osy celou výškou vrstvy (`ops/face/axisOvertravel.js`). Strop byl 2 × rádius nosu, u R 0,8 tedy 1,6 mm. Ostrá VJ (35°) potřebuje kolem 3 mm, takže u osy zůstával čep a kontrola hlásila zbytek na dně. Strop je teď max(2 × R, 3 mm) (rozhodnutí uživatele).
   - Čelní průchod: neoznačených nálezů 1 → 0, kolize 0. Otisk 32 testovacích dílů shodný, baseline pravidel 125 / 265 beze změny, karusel beze změny.
 
