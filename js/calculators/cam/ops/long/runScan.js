@@ -29,8 +29,13 @@ export function makeRunScan({ offsetXAt, stockLoopOffsetFullL }) {
   // Mezi otevřeným krokem (offset ≤ X) a zablokovaným (offset > X) najdi
   // PŘESNÉ Z dotyku kontury (offset = X), aby průchod skončil rovnou na
   // kontuře a nemusel pak zajíždět pod průměr ("dip") před navazujícím
-  // obloukem.
-  const refineEngageZ = (X, zOpen, zBlocked) => {
+  // obloukem. `tol`: od kolika nad X je offset dotyk (výchozí přesně).
+  // Okno uzavíracího kroku řetězu ramp (`stepWindow`, roughLong.js) bere 0,01
+  // = táž mez jako `blockedAt`: u dna oblouku leží offset 1e-6…0,01 nad
+  // hloubkou, přesné zpřesnění pak vracelo začátek kroku mřížky, okno vyšlo
+  // 0,2 / 0,4 podle polohy dílu a bisekce hloubky byla náhodná (karusel
+  // zrcadlem u9-CB, 18. 12. 2026).
+  const refineEngageZ = (X, zOpen, zBlocked, tol = 1e-6) => {
     let hi = zOpen, lo = zBlocked;
     for (let k = 0; k < 24; k++) {
       const m = (hi + lo) / 2;
@@ -38,7 +43,7 @@ export function makeRunScan({ offsetXAt, stockLoopOffsetFullL }) {
       // null = vzduch (nad čelní stěnou) → patří na otevřenou stranu (hi),
       // aby dotyk konvergoval na první Z, kde kontura skutečně začíná.
       if (x === null) { hi = m; continue; }
-      if (x > X + 1e-6) lo = m; else hi = m;
+      if (x > X + tol) lo = m; else hi = m;
     }
     return hi;
   };

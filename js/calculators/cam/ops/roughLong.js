@@ -1566,7 +1566,7 @@ export function genLongPasses(ctx) {
         if (!rampClearOfContour(entryRampAnchor.x, entryRampAnchor.z, mid, zS)) return null;
         let zEnd = effZMin;
         for (let zw = zS - dzScan; zw > effZMin; zw -= dzScan) {
-          if (blockedAt(mid, zw)) { zEnd = refineEngageZ(mid, zw + dzScan, zw); break; }
+          if (blockedAt(mid, zw)) { zEnd = refineEngageZ(mid, zw + dzScan, zw, 0.01); break; }   // tol jako blockedAt (runScan.js)
         }
         return (zS - zEnd > dzScan) ? { zStart: zS, zEnd } : null;
       };

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování: uzavírací krok řetězu ramp nezávisí na poloze dílu** (18. 12. 2026, průchod nožů na karuselu zrcadlem, úsek 9 CB). Bisekce hledá nejhlubší uzavírací krok, za kterým zbývá okno delší než krok skenu (0,2 mm). Konec okna se ale zpřesňoval s tolerancí 1e-6, kdežto `blockedAt` bere za zablokované až místo o 0,01 mm nad hloubkou. U dna oblouku leží offset právě v tomto pásmu, takže zpřesnění vrátilo začátek kroku mřížky a okno vyšlo 0,2 nebo 0,4 mm podle polohy dílu. O hloubce kroku pak rozhodovala náhoda: 20,2252 proti 20,221, rampa skončila o 0,2 mm jinde. Okno se teď zpřesňuje s tolerancí 0,01 (`refineEngageZ`, `ops/long/runScan.js`).
+  - Program se mění u 3 testovacích dílů s řetězem ramp: holder-casting-slanted-face a holder-region-roughing (krok dojede o 0,04 mm dál), range-chain-insert-shadow (krok o 0,01 mm hlouběji, bez zbytečného zápichu).
+  - Baseline pravidel 125 / 265 beze změny, osm průchodů nožů beze změny. Známých neshod zrcadla na karuselu je 7 místo 8.
+
 - **Hrubování: úvodní vzduch rampy se měří souhrnně, ne po milimetrech** (18. 12. 2026, průchod nožů na karuselu zrcadlem, úsek 2 VJ, pravidlo 5). Úvodní kus rampy, který z plánovacího zbytku nic neubere, se objede rychloposuvem po osách (`emitRampHeadRapid`, `ops/roughEmit.js`). Hledání jeho konce se zastavilo na prvním milimetru nad prahem 0,0085 mm². Plánovací model ale nese fantomové proužky kolem 0,01 mm², jejichž velikost závisí na poloze dílu. U zrcadla úseku 2 s nožem VJ měl 4. milimetr 0,009 mm², takže rampa jela 4 mm posuvem vzduchem, kdežto zprava rychloposuvem. Teď rozhoduje souhrnný úběr od začátku rampy (jako u kontroly P5) a milimetr, který opravdu řeže (5× práh), hledání zastaví vždy. Otisk 32 testovacích dílů se nezměnil. Známých neshod zrcadla na karuselu je 8 místo 9.
 
 - **Průchod nožů: karusel zrcadlem; odskok u stěny pod úhlem odskoku rozhoduje jednoznačně** (18. 12. 2026).

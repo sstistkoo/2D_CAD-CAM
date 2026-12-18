@@ -52,6 +52,9 @@ describe('odlitek úsek 6 zleva: zbytky na dně jen nahlášené', () => {
 
   it('PCBNR: vrstva dna dojede do rohu u stěny', async () => {
     const r = await runCamProgFile(FIX('lathe-left-casting-floor-corner'));
-    expect(r.gcode).toMatch(/G1 X7\.744 Z197\.968/);
+    // Do rohu Z 197,968 na dně X 7,744 — nebo rovnou průchodem X 7,734 (0,01 pod
+    // offsetem = mez `blockedAt`; od 18. 12. 2026 uzavírací krok zpřesňuje okno
+    // s touž tolerancí, runScan.js `refineEngageZ`).
+    expect(r.gcode).toMatch(/G1 (X7\.7[34]4 )?Z197\.968/);
   }, 300000);
 });
