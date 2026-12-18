@@ -421,7 +421,10 @@ export function emitRoughing(E) {
     for (let i = 1; i <= 8; i++) {
       const dz = rDistZ * i / 8;
       const ox = gcOffsetXAt(z + dirZ * dz);
-      if (ox !== null && ox > x + dz * rTan - 0.02) return true;
+      // +1e-6: stěna pod úhlem odskoku a průchod přesně 0,02 nad offsetem
+      // (karusel zrcadlem, úsek 2 RD, 18. 12. 2026) — rovnost rozhodoval šum
+      // zaokrouhlení, zprava šikmo, zleva svisle. Rovnost = nezajede.
+      if (ox !== null && ox > x + dz * rTan - 0.02 + 1e-6) return true;
     }
     return false;
   };
