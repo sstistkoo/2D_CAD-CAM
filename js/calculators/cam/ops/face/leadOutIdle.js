@@ -20,8 +20,12 @@ import { toolSweep, polyUnion, polyDifference, polyIntersect, polyArea } from '.
 /** Stejná mez jako P5 v `scripts/cam_rules_check.mjs` (mm² na mm dráhy = „nic neubral“). */
 export const LEAD_IDLE_AREA_PER_MM = 0.01;
 
-const segPts = (s) => [{ x: s.x1, z: s.z1 }, { x: s.x2, z: s.z2 }];
-const leadPts = (lo) => lo.flatMap((s, k) => (k ? [{ x: s.x2, z: s.z2 }] : segPts(s)));
+// MÍSTNÍ SOUŘADNICE (18. 12. 2026, karusel zrcadlem čelně u1-SB): booleovské
+// operace (Clipper2, přesnost 1e-4) dávaly u téže geometrie jinou plochu podle
+// absolutní polohy dílu — nová plocha dojezdu 0,013 proti 0,022 mm² při prahu
+// 0,019 (široké tělo SB). Měří se proto v soustavě s počátkem v Z průchodu.
+const segPts = (s, z0 = 0) => [{ x: s.x1, z: s.z1 - z0 }, { x: s.x2, z: s.z2 - z0 }];
+const leadPts = (lo, z0 = 0) => lo.flatMap((s, k) => (k ? [{ x: s.x2, z: s.z2 - z0 }] : segPts(s, z0)));
 
 /**
  * Odstřihne nečinný konec dojezdů čelních průchodů.
@@ -38,33 +42,38 @@ export function trimIdleLeadOuts({ passes, foot, faceLeft, step, stockLoop = nul
     const lo = p.contourLeadOut;
     if (!lo || lo.length === 0) continue;
     try {
-      let cov = toolSweep(foot, [{ x: p.xStart, z: p.z }, { x: p.xEnd, z: p.z }]);
+      const z0 = p.z;
+      const stockL = stockLoop ? stockLoop.map(q => ({ x: q.x, z: q.z - z0 })) : null;
+      let cov = toolSweep(foot, [{ x: p.xStart, z: 0 }, { x: p.xEnd, z: 0 }]);
       // Mělčí průchody, které už jely (dřív v pořadí) a leží do dvou kroků.
       for (let j = 0; j < i; j++) {
         const q = face[j], d = dir * (q.z - p.z);
         if (d < -0.02 || d > 2 * step + 0.02) continue;
-        cov = polyUnion(cov, toolSweep(foot, [{ x: q.xStart, z: q.z }, { x: q.xEnd, z: q.z }]));
-        if (q.contourLeadOut && q.contourLeadOut.length) cov = polyUnion(cov, toolSweep(foot, leadPts(q.contourLeadOut)));
+        cov = polyUnion(cov, toolSweep(foot, [{ x: q.xStart, z: q.z - z0 }, { x: q.xEnd, z: q.z - z0 }]));
+        if (q.contourLeadOut && q.contourLeadOut.length) cov = polyUnion(cov, toolSweep(foot, leadPts(q.contourLeadOut, z0)));
       }
       // Nová plocha každého úseku (v pořadí jízdy, obálka roste).
       const gain = [];
       for (const s of lo) {
         const len = Math.hypot(s.x2 - s.x1, s.z2 - s.z1);
         if (len < 1e-9) { gain.push({ len, a: 0 }); continue; }
-        const sw = toolSweep(foot, segPts(s));
+        const sw = toolSweep(foot, segPts(s, z0));
         // Polotovar rozhoduje jen o úseku CELÉM nad ním (jasný vzduch). Ořez nové
         // plochy polotovarem ne: obálka `cov` je větší než skutečný úběr a dojezd
         // po 45° mezní čáře (part-23, 1,65 mm²) by vypadl.
         const lim = LEAD_IDLE_AREA_PER_MM * Math.max(len, 1e-9);
-        const hasStock = stockLoop && stockLoop.length > 2;
-        let air = hasStock && Math.abs(polyArea(polyIntersect(sw, [stockLoop]))) < lim;
+        const hasStock = stockL && stockL.length > 2;
+        let air = hasStock && Math.abs(polyArea(polyIntersect(sw, [stockL]))) < lim;
         // POLYGON: široké tělo (CB 12,9 mm) se šikmým dojezdem dotkne polotovaru,
         // i když NOVÁ plocha leží celá nad ním — dojezd po mezní čáře dosahu nad
         // podříznutím, odlitek pod ní (průchod nožů čelně 16. 12. 2026, úsek 10
         // CB/SB: 10,2 mm, nová plocha 0,93 mm², z toho v polotovaru 0,005 mm²;
         // úsek 5 SB/CL/WL). Tam rozhoduje nová plocha ořezaná polotovarem.
         // Kulatá ne (viz výš, part-23: S5 dojezd po 45° do konce mezní čáry).
-        if (!air && hasStock && bodyWide && Math.abs(polyArea(polyIntersect(polyDifference(sw, cov), [stockLoop]))) < lim) air = true;
+        // + 2e-4·délka = šum Clipperu (přesnost 1e-4 na obou hranách pásu): u7-VJ
+        // čelně (dojezd 23,4 mm o 0,009 pod už sebraným dnem) vycházelo 0,23412
+        // nebo 0,23420 proti mezi 0,23412 podle polohy dílu (18. 12. 2026).
+        if (!air && hasStock && bodyWide && Math.abs(polyArea(polyIntersect(polyDifference(sw, cov), [stockL]))) < lim + 2e-4 * len) air = true;
         gain.push({ len, a: air ? 0 : Math.abs(polyArea(polyDifference(sw, cov))) });
         cov = polyUnion(cov, sw);
       }

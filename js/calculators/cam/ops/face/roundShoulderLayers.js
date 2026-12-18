@@ -29,7 +29,10 @@ function stockLenBetween(loop, x, z0, z1) {
 }
 
 /** Jak daleko pod/nad střed sahá nos (R) ve sloupci X = x u průchodu končícího na xEnd; null = nesahá. */
-const reach = (x, xEnd, R) => (x >= xEnd ? R : (xEnd - x <= R ? Math.sqrt(R * R - (xEnd - x) ** 2) : null));
+// +1e-6: sloupec přesně o R od konce vrstvy (mřížka sloupců je kotvená na
+// q.xEnd, vrstvy po kroku) — o „sahá / nesahá" rozhodoval poslední bit a pás se
+// hustil podle polohy dílu (karusel zrcadlem čelně u8-nR5, 18. 12. 2026).
+const reach = (x, xEnd, R) => (x >= xEnd ? R : (xEnd - x <= R + 1e-6 ? Math.sqrt(Math.max(0, R * R - (xEnd - x) ** 2)) : null));
 
 /**
  * Pásy mřížky, kde kulatý nos pod osazením vezme víc než `lim` (zprava, march −Z).
