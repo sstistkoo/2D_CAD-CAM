@@ -326,7 +326,12 @@ export function makeIntervalScan({
     for (const iv of layerZIntervalsAtX(residual, Xs)) {
       const zHi = Math.min(iv.zStart, zHiBound);
       let zLo = Math.max(iv.zEnd, zLoBound);
-      if (zHi - zLo < dzScan) continue;
+      // Délka se posuzuje až po dopřesnění konce (níž): před ním končí interval
+      // u svislého čela na šikmé hraně mezi vzorky oblasti, jejichž mřížka je
+      // kotvená na konci polotovaru — krátký interval u čela pak vypadl podle
+      // polohy dílu (karusel zrcadlem u7, 18. 12. 2026: poslední vrstva
+      // X 26,079 proti 26,084).
+      if (zHi - zLo < 1e-6) continue;
       if (Xs > X && zLo > zLoBound + eps) zLo = refineEngageZ(X, zHi, zLo);
       // KONEC U SVISLÉHO ČELA (audit CAM 26. 11. 2026, pravidlo 3): oblast
       // dílce je vzorkovaná po `dzScan`, takže skok offsetu (čelo = vodorovný
