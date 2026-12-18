@@ -227,18 +227,37 @@ const holderGuardFace = (report) => {
         // na strmém čele (jeden úsek přes 23 mm v X) tím zůstal schodek,
         // ačkoli držák brání až dole (nález uživatele 19. 8. 2026: dojezd
         // končil na X39,48, mez držáku je přitom až na X21,60).
-        // Úsečka se proto USEKNE v místě, kde mez protne; oblouk se dál
-        // řeší celý (ořez oblouku by změnil jeho střed i poloměr).
-        if (s.type !== 'line') break;
-        let tOk = 0;
-        const N = Math.max(20, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05));
-        for (let k = 1; k <= N; k++) {
-          const t = k / N;
-          const x = s.x1 + (s.x2 - s.x1) * t, z = s.z1 + (s.z2 - s.z1) * t;
-          if (x + 1e-9 < minTipX(z, p.z)) break;
-          tOk = t;
+        // Úsek se proto USEKNE v místě, kde mez protne.
+        // OBLOUK TAKÉ (18. 12. 2026, průchod nožů čelně, úsek 8 zleva RD):
+        // zkrácený oblouk má týž střed i poloměr, mění se jen konec. Dřív se
+        // zahodil celý — dojezd vrstvy po zaoblení R16 dolů ke stěně skončil
+        // hned na xEnd a pod ním zůstal klín 0,16 mm, kam držák pustí.
+        if (s.type === 'line') {
+          let tOk = 0;
+          const N = Math.max(20, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05));
+          for (let k = 1; k <= N; k++) {
+            const t = k / N;
+            const x = s.x1 + (s.x2 - s.x1) * t, z = s.z1 + (s.z2 - s.z1) * t;
+            if (x + 1e-9 < minTipX(z, p.z)) break;
+            tOk = t;
+          }
+          if (tOk > 1e-6) { keep.push({ ...s, x2: s.x1 + (s.x2 - s.x1) * tOk, z2: s.z1 + (s.z2 - s.z1) * tOk }); clipped = true; }
+        } else if (s.type === 'arc' && Number.isFinite(s.cx) && Number.isFinite(s.cz) && s.r > 0) {
+          const a1 = Math.atan2(s.x1 - s.cx, s.z1 - s.cz);
+          let a2 = Math.atan2(s.x2 - s.cx, s.z2 - s.cz);
+          if (s.dir === 'G2') { while (a2 > a1) a2 -= 2 * Math.PI; } else { while (a2 < a1) a2 += 2 * Math.PI; }
+          const N = Math.max(20, Math.ceil(Math.abs(a2 - a1) * s.r / 0.05));
+          let aOk = null;
+          for (let k = 1; k <= N; k++) {
+            const a = a1 + (a2 - a1) * k / N;
+            if (s.cx + s.r * Math.sin(a) + 1e-9 < minTipX(s.cz + s.r * Math.cos(a), p.z)) break;
+            aOk = a;
+          }
+          if (aOk !== null && Math.abs(aOk - a1) * s.r > 0.05) {
+            keep.push({ ...s, x2: s.cx + s.r * Math.sin(aOk), z2: s.cz + s.r * Math.cos(aOk), endAngle: Math.atan2(Math.sin(aOk), Math.cos(aOk)) });
+            clipped = true;
+          }
         }
-        if (tOk > 1e-6) { keep.push({ ...s, x2: s.x1 + (s.x2 - s.x1) * tOk, z2: s.z1 + (s.z2 - s.z1) * tOk }); clipped = true; }
         break;
       }
       // POZOR: porovnávat jen POČTY nestačí. Když se ořízne poslední úsek a

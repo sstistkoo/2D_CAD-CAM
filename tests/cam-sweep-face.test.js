@@ -41,6 +41,8 @@
 //    → vrstvy u sestupu se zhustí (face/roundShoulderLayers.js).
 //  - HŘEBÍNEK NA PLÁŠTI (18. 12.): u1 nR3 dojezd utnutý v rohu nechal mezi vrstvami
 //    hřebínek nosu 0,34 mm → u kulaté se nad 0,1 mm neutíná (faceCornerCusp).
+//  - OBLOUK DOJEZDU U DRŽÁKU (18. 12.): u8 RD dojezd po zaoblení R16 protnul mez
+//    držáku a zahodil se celý → klín 0,16 mm; oblouk se teď usekne (holderGuard.js).
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'fs';
@@ -74,7 +76,7 @@ describe('průchod nožů čelně: úseky odlitku', () => {
     const cases = [['u2', 2, 'nR3'], ['u6', 6, 'nR3'], ['u3', 3, 'DJ'], ['u6', 6, 'CL'], ['u5', 5, 'SB'], ['u7', 7, 'CL'],
       ['u5', 5, 'DN'], ['u8', 8, 'DN'], ['u1', 1, 'DN'], ['u6', 6, 'DN'], ['u7', 7, 'DN'], ['u6', 6, 'CB'], ['u1', 1, 'CB'], ['u1', 1, 'SB'], ['u1', 1, 'DJ'], ['u1', 1, 'TG'], ['u9', 9, 'DJ'], ['u9', 9, 'DN'], ['u10', 10, 'RD'], ['u10', 10, 'CB'], ['u10', 10, 'SB'],
       ['u8', 8, 'CL'], ['u8', 8, 'WL'], ['u8', 8, 'DJ'], ['u8', 8, 'VJ'], ['u1', 1, 'RD'], ['u7', 7, 'RD'], ['u1', 1, 'nR5'],
-      ['u1', 1, 'nR3']];
+      ['u1', 1, 'nR3'], ['u8', 8, 'RD']];
     const dir = mkdtempSync(join(tmpdir(), 'skica-face-'));
     try {
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));

@@ -1245,7 +1245,7 @@ function generateAutoGCodeRaw(S, calc) {
   // Emise DOKONČOVÁNÍ — celá operace v ops/finishEmit.js.
   emitFinish({
     S, calc, prms, addCmt, addN, note, arcR, flipArc, xDia, clipZGc,
-    safeRapidTo, setPos, cur, rapidStock, rapidFoot, residualTopXAtZ,
+    safeRapidTo, setPos, cur, rapidStock, rapidFoot, residualTopXAtZ, planResidualTopXAtZ,
     maxXOnSegsAt, entryRadGc, simCounter, setMotionFeed: (f) => { motionFeed = f; },
   });
 

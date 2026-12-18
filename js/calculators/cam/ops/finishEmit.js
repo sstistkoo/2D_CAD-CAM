@@ -38,7 +38,7 @@ import { retractAxes } from '../controlDialect.js';
 export function emitFinish(E) {
   const {
     S, calc, prms, addCmt, addN: addNRaw, note, arcR, flipArc, xDia, clipZGc,
-    safeRapidTo, setPos, cur, rapidStock, rapidFoot, residualTopXAtZ,
+    safeRapidTo, setPos, cur, rapidStock, rapidFoot, residualTopXAtZ, planResidualTopXAtZ,
     maxXOnSegsAt, entryRadGc,
   } = E;
   let simCounter = E.simCounter;
@@ -464,7 +464,15 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
     const extR = insertExtent(prms);
     const wallLimZ = Number.isFinite(calc.rangeEndZ)
       ? calc.rangeEndZ - finDirZ * (finDirZ < 0 ? extR.zNeg : extR.zPos) : null;
-    let zEnd = null;
+    // ZA ČELEM DÍLU (kontura tam není) rozhoduje o materiálu zbytkový model
+    // s tolerancí `finTopEps` — a ten u upichováku řeže jen stopou rohu (±R
+    // v Z), čepel je ale širší: mezi zanořeními v něm stojí fantomové plošky.
+    // Rovný průměr pak jel 4,5 mm vzduchem (part-17 `N5680`, 18. 12. 2026,
+    // průchod nožů čelně). Delší za čelem se proto vydá, jen když opravdu ubere —
+    // aspoň 0,01 mm² na mm (míra P5 kontroly); výška z nižšího z obou modelů
+    // (plánovací řeže celou destičkou, ale stojí o vůli výš), minus 0,1 mm
+    // na nepřesnost modelů.
+    let zEnd = null, cuts = false, area = 0;
     for (let d = 0.5; d <= 400; d += 0.5) {
       const zRaw = cur.z + finDirZ * d;
       const z = clipZGc(zRaw);
@@ -475,8 +483,16 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       const top = residualTopXAtZ(z);
       if (top !== null && top > xCut + finMaxCut) return;        // moc velký záběr
       if (!finHasStockAt(z, x)) { zEnd = z; break; }             // vyjel z materiálu
+      const topP = planResidualTopXAtZ ? planResidualTopXAtZ(z) : null;
+      const topM = top === null ? null : topP === null ? top : Math.min(top, topP);
+      if (prof !== null) cuts = true;
+      else if (topM !== null && topM > xCut + 0.1) area += (topM - xCut - 0.1) * 0.5;
     }
     if (zEnd === null || Math.abs(zEnd - cur.z) < 0.2) return;
+    // Jen DELŠÍ než 3 mm (P5 kratší za vzduch nepočítá): krátký výjezd vyvádí
+    // nos z hrany materiálu, kterou smyčka výš neměří (round-r10-finish-steep-arc:
+    // bez 0,5 mm výjezdu následoval „Výjezd materiálem posuvem").
+    if (!cuts && Math.abs(zEnd - cur.z) > 3 && area < 0.01 * Math.abs(zEnd - cur.z)) return;   // za čelem nic neubere
     if (!finStraightOk(x, cur.z, zEnd)) return;                  // držák (pravidlo 2)
     simCounter += 1;
     addN(`G1 X${xDia(x)} Z${zEnd.toFixed(3)}${note('', 'Rovný průměr (zbytek nejde dokončit celý)')}`, simCounter);

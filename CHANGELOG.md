@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: oblouk dojezdu se u meze držáku usekne, nezahodí; rovný průměr za čelem jen když ubere** (18. 12. 2026, průchod nožů čelně, úsek 8 zleva RD, pravidla 3 a 5).
+  - Dojezd „bez schodků“ vrstvy Z 111,66 vedl po zaoblení R16 dolů ke stěně. Hlídání držáku (`ops/face/holderGuard.js`) úsečku přes mez držáku usekne, oblouk ale zahodilo celý, s odůvodněním, že by se mu změnil střed a poloměr. To neplatí: zkrácený oblouk má střed i poloměr stejný a mění se jen koncový bod. Pod vrstvou zůstal klín 0,16 mm, kam držák nos pustí. Oblouk se teď usekne v místě, kde protne mez.
+  - Delší dojezd v dílu part-17 (upichovák) dovolil dokončení úseku Z 17 → −1,3. Jeho „rovný průměr“ pak jel 4,5 mm vzduchem za čelem dílu. Zbytkový model generátoru řeže u upichováku jen stopou rohu (±R v Z), čepel je ale širší, takže mezi zanořeními v něm stály plošky, které už neexistují. Rovný průměr delší než 3 mm se za čelem dílu teď vydá, jen když ubere aspoň 0,01 mm² na mm (stejná míra i délka jako u kontroly P5). Výška materiálu se bere z nižšího z obou modelů (plánovací řeže celou destičkou) a odečítá se 0,1 mm na nepřesnost modelů (`ops/finishEmit.js`). Krátké výjezdy (0,5 mm z hrany materiálu) zůstávají beze změny.
+  - Program se mění jen u 3 dílů s čelním hrubováním u držáku (face-parting-retract-holder, part-16, part-17).
+  - Čelní průchod: neoznačených nálezů 2 → 1 (zbývá u1 VJ). Baseline pravidel 125 / 265 beze změny.
+
 - **Čelní hrubování: kulatá destička nechá dojezd po plášti, když by zůstal hřebínek** (18. 12. 2026, průchod nožů čelně, úsek 1 nR3, pravidlo 3). Dojezd „bez schodků“ se v rohu, kde kontura zahne do pláště rovnoběžného s osou, utíná 0,4 mm za rohem. Zdůvodnění je, že plášť už obrobila vrstva sama. Kulatý nos se ale pláště dotkne jen v jednom bodě a mezi rohem a koncem předchozí vrstvy zůstal hřebínek R − √(R² − (g/2)²), u R3 s mezerou 2,78 mm to je 0,34 mm. U kulaté destičky (klíč plátku `faceCornerCusp`) se teď dojezd neutne, když by hřebínek vyšel nad 0,1 mm (tolerance kontroly). Ostatní rohy mají hřebínek kolem 0,02 mm a ořezávají se dál.
   - Čelní průchod: neoznačených nálezů 3 → 2, kolize 0. Z 32 testovacích dílů se mění jen part-23 (kulatá R10): dojezd je o 3,07 mm delší a nový nález nepřibyl.
 
