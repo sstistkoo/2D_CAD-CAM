@@ -33,6 +33,23 @@ import {
 /** Přesnost D-operací Clipper2 (počet desetinných míst). */
 const PRECISION = 4;
 
+/**
+ * Minkowského součet s PŘESNOSTÍ 4 místa jako ostatní D-operace. Knihovní
+ * `minkowskiSumD(pattern, path, isClosed)` zaokrouhluje na 2 desetinná místa
+ * (`sumD(…, decimalPlaces = 2)`) a exportovaný wrapper čtvrtý parametr ani
+ * nepředá. Stopy nástroje a zakázaná oblast držáku tak ležely na mřížce 0,01 mm
+ * v ABSOLUTNÍCH souřadnicích: konec vrstvy u držáku se podle polohy dílu lišil
+ * až o 0,005 mm a o tom, zda vrstva u stěny vznikne, občas rozhodl i celý krok
+ * (test posunu o 0,137 mm, 19. 12. 2026). Měřítko 100 posune zaokrouhlení
+ * knihovny na 1e-4 mm.
+ */
+const MINK_SCALE = 100;
+function minkowskiSumP4(pattern, path, isClosed) {
+  const up = (P) => P.map(p => ({ x: p.x * MINK_SCALE, y: p.y * MINK_SCALE }));
+  return minkowskiSumD(up(pattern), up(path), isClosed)
+    .map(P => P.map(p => ({ x: p.x / MINK_SCALE, y: p.y / MINK_SCALE })));
+}
+
 // ── Konverze bodů ────────────────────────────────────────────────
 
 /** CAM smyčka [{x,z}, …] → Clipper PathD [{x,y}, …]. */
@@ -102,7 +119,10 @@ export function pointInLoop(pt, loop) {
   // ale správné SVISLÉ rampě.
   if (!Number.isFinite(pt.x) || !Number.isFinite(pt.z)
     || Math.abs(pt.x) > 1e6 || Math.abs(pt.z) > 1e6) return 'outside';
-  const r = pointInPolygonD({ x: pt.z, y: pt.x }, toClipperLoop(loop));
+  // PRECISION: výchozí přesnost knihovny je 2 místa — bod i smyčka se
+  // zaokrouhlily na 0,01 mm v absolutních souřadnicích a „uvnitř/na hraně"
+  // záviselo na poloze dílu (test posunu o 0,137 mm, 19. 12. 2026).
+  const r = pointInPolygonD({ x: pt.z, y: pt.x }, toClipperLoop(loop), PRECISION);
   if (r === PointInPolygonResult.IsInside) return 'inside';
   if (r === PointInPolygonResult.IsOn) return 'on';
   return 'outside';
@@ -136,7 +156,7 @@ export function polySimplify(loops, eps = 0.005) {
  * `NonZero` by opačně orientovaný překryv vyrušil a udělal z něj díru.
  */
 export function toolSweep(toolLoop, pathPts) {
-  const swept = minkowskiSumD(toClipperLoop(toolLoop), toClipperLoop(pathPts), false)
+  const swept = minkowskiSumP4(toClipperLoop(toolLoop), toClipperLoop(pathPts), false)
     .map(path => (areaD(path) < 0 ? path.slice().reverse() : path));
   const caps = [];
   for (const c of [pathPts[0], pathPts[pathPts.length - 1]]) {
@@ -154,7 +174,7 @@ export function toolSweep(toolLoop, pathPts) {
  * zakázaná oblast špičky nástroje = překážka ⊕ (−obrys nástroje).
  */
 export function minkowskiSolidSum(loopA, loopB) {
-  const sweep = minkowskiSumD(toClipperLoop(loopB), toClipperLoop(loopA), true);
+  const sweep = minkowskiSumP4(toClipperLoop(loopB), toClipperLoop(loopA), true);
   // Smyčky z minkowskiSumD mají smíšené orientace — NonZero union by
   // opačně orientované překryvy vyrušil (díry uvnitř oblasti). Sjednotit
   // všechny na kladnou plochu = skutečné množinové sjednocení.

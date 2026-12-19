@@ -517,6 +517,9 @@ export function clampSpanTowardNegative(forbiddenLoops, X, zStart, zEnd, margin 
   return { zStart: Math.min(zStart, sNew), zEnd: Math.max(zEnd, eNew) };
 }
 
+/** Tolerance „start leží na hranici zakázané oblasti" [mm] (clampZTowardNegative). */
+const START_ON_EDGE = 5e-4;
+
 /**
  * Ořez intervalu špičky na vodorovné přímce x = X při jízdě od zStart
  * (vyšší Z) k zEnd (nižší Z) proti zakázané oblasti (pole smyček,
@@ -533,7 +536,14 @@ export function clampZTowardNegative(forbiddenLoops, X, zStart, zEnd, margin = 0
       const p = loop[i], q = loop[(i + 1) % loop.length];
       if ((p.x <= X) === (q.x <= X)) continue;
       const z = p.z + ((X - p.x) / (q.x - p.x)) * (q.z - p.z);
-      if (z > zStart) parityAtStart ^= 1;
+      // Hrana procházející PŘÍMO začátkem (do START_ON_EDGE) se bere jako nad
+      // ním: start na hranici F je venku, když F leží nad ním; leží-li F pod
+      // ním, parita ho dá dovnitř a výsledek je null jako dosud (vstup hned na
+      // startu). Bez tolerance o tom rozhodoval šum: rampa kulaté R 10 dosedá
+      // na 45° hranu oblasti držáku, start byl 6e-5 mm uvnitř a řetěz ramp se
+      // přetrhl (round-r10-left-floor-chain, 19. 12. 2026 po zpřesnění
+      // Minkowského součtu v geom/geomCore.js).
+      if (z > zStart - START_ON_EDGE) parityAtStart ^= 1;
       else if (z >= zEnd - 1e-9) crossings.push(z);
     }
   }

@@ -15,7 +15,7 @@ describe('cik cak — úvodní vzduch šikmého vjezdu rychloposuvem', () => {
     for (const [cut, z, x] of [
       ['G1 X86.000 Z319.346', 'G0 Z306.397', 'G0 X143.080'],   // dřív G0 Z304.835 / X148.884
       ['G1 X70.156 Z554.501', 'G0 Z548.048', 'G0 X78.510'],    // dřív G0 Z543.531 / X82.881
-      ['G1 X81.220 Z195.950', 'G0 Z201.991', 'G0 X135.490'],   // dřív G0 Z203.445 / X147.733
+      ['G1 X81.220 Z195.950', 'G0 Z201.991', 'G0 X135.510'],   // dřív G0 Z203.445 / X147.733 (X135,490 před přesnou obálkou držáku 19. 12.)
     ]) {
       const i = L.findIndex(l => l.startsWith(cut));
       expect(i, cut).toBeGreaterThan(2);
@@ -36,6 +36,6 @@ describe('cik cak — úvodní vzduch šikmého vjezdu rychloposuvem', () => {
     const L = lines((await runCamProg(load('cam-cases/lathe-zigzag-v-insert-size.camprog'))).gcode);
     const i = L.findIndex(l => l.startsWith('G1 Z-1.000'));
     expect(i).toBeGreaterThan(1);
-    expect(L[i - 1]).toBe('G0 Z91.525');   // dřív G0 Z105.760 a 7,7 mm posuvem vzduchem
+    expect(L[i - 1]).toBe('G0 Z91.504');   // (Z91,525 před přesnou obálkou držáku 19. 12.) dřív G0 Z105.760 a 7,7 mm posuvem vzduchem
   }, 120000);
 });

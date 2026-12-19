@@ -20,6 +20,20 @@ import { wallEntryLeadIn } from './wallEntry.js';
 import { pocketCornerBuried, pocketPathBuried } from './pocketCornerBuried.js';
 import { dropCutLeadInPrefix } from './leadInCutPrefix.js';
 
+// Zákrok kapsy (nájezd po kontuře + rampa + dno + dojezd) skoro nic neubere:
+// méně než 0,01 mm² na mm dráhy — týž práh jako vzduch v kontrole pravidel.
+const AIR_CUT_PER_MM = 0.01;
+function plungeIsAir(p, newCutArea, step) {
+  if (typeof newCutArea !== 'function') return false;
+  const segs = [...(p.contourLeadIn || [])];
+  if (p.ramp) segs.push({ type: 'line', x1: p.ramp.x0, z1: p.ramp.z0, x2: p.x, z2: p.zStart });
+  segs.push({ type: 'line', x1: p.x, z1: p.zStart, x2: p.x, z2: p.zEnd });
+  // Dojezd jen po vrstvu výš — dál ho emise nevede (dojezd končí nad mělčí vrstvou).
+  for (const q of p.contourLeadOut || []) { segs.push(q); if (Math.max(q.x1, q.x2) >= p.x + step - 0.05) break; }
+  const len = segs.reduce((a, s) => a + Math.hypot(s.x2 - s.x1, s.z2 - s.z1), 0);
+  return len > 3 && newCutArea(segs) < AIR_CUT_PER_MM * len;
+}
+
 // Jak daleko za stěnu smí `entryPastWall` hledat místo, kam obálka pustí tělo.
 const PAST_WALL_REACH = 40;
 
@@ -861,6 +875,13 @@ while (safety++ < 500) {
     holderDroppedZones.push({ zHi: curIv.zStart, zLo: curIv.zEnd, x: localX });
     break;
   }
+  // PRVNÍ ZÁKROK POD MOSTEM, KTERÝ NIC NEUBERE (19. 12. 2026). Most přes
+  // kapsu (contourBuild) jede na vrcholu oblouku offsetu, o pár tisícin nad
+  // vrstvou; první zákrok kapsy na téže vrstvě pak jel celé dno posuvem
+  // v plátku 0,008 mm (part-1 `N1860 G1 Z111.108`, 32 mm — pravidlo 5).
+  // Takový zákrok se nevydá a kapsa začne až o vrstvu níž (týž nájezd).
+  const airPlunge = firstPlunge && localX - step > pocketBottomX + 0.1 && plungeIsAir(pocketPass, buriedCutArea || newCutArea, step);
+  if (!airPlunge) {
   // Zanořovací zákroky se NEODSKAKUJÍ 45° — řetězí se: nástroj zůstane
   // na dně zápichu a další zákrok ho rychloposuvem zvedne NAHORU PO
   // ZÁPICHU (po ose Z, ve vyříznutém vzduchu) ke konci rampy
@@ -928,6 +949,7 @@ while (safety++ < 500) {
   firstPlunge = false;
 
   if (pocketPass.x <= pocketBottomX + 0.1) break;   // dno (skoro) dosaženo
+  }   // !airPlunge (tělo bloku záměrně neodsazené — menší rozdíl)
 
   localX = Math.max(pocketBottomX, localX - step);
   // Najdi tutéž kapsu na nové hloubce (roh se s hloubkou mírně posouvá).
