@@ -232,9 +232,13 @@ const holderGuardFace = (report) => {
         // zkrácený oblouk má týž střed i poloměr, mění se jen konec. Dřív se
         // zahodil celý — dojezd vrstvy po zaoblení R16 dolů ke stěně skončil
         // hned na xEnd a pod ním zůstal klín 0,16 mm, kam držák pustí.
+        // Počet vzorků −1e-9: délka přesně na násobku kroku (dojezd 2,4 mm
+        // = rozteč vrstev) vyšla podle posledního bitu 48 nebo 49 vzorků a konec
+        // ořezu 0,350 / 0,392 mm podle polohy dílu (test posunu, čelně u5 a u2
+        // nR5, 19. 12. 2026).
         if (s.type === 'line') {
           let tOk = 0;
-          const N = Math.max(20, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05));
+          const N = Math.max(20, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05 - 1e-9));
           for (let k = 1; k <= N; k++) {
             const t = k / N;
             const x = s.x1 + (s.x2 - s.x1) * t, z = s.z1 + (s.z2 - s.z1) * t;
@@ -246,7 +250,7 @@ const holderGuardFace = (report) => {
           const a1 = Math.atan2(s.x1 - s.cx, s.z1 - s.cz);
           let a2 = Math.atan2(s.x2 - s.cx, s.z2 - s.cz);
           if (s.dir === 'G2') { while (a2 > a1) a2 -= 2 * Math.PI; } else { while (a2 < a1) a2 += 2 * Math.PI; }
-          const N = Math.max(20, Math.ceil(Math.abs(a2 - a1) * s.r / 0.05));
+          const N = Math.max(20, Math.ceil(Math.abs(a2 - a1) * s.r / 0.05 - 1e-9));
           let aOk = null;
           for (let k = 1; k <= N; k++) {
             const a = a1 + (a2 - a1) * k / N;

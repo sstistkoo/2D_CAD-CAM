@@ -15,11 +15,19 @@
 // AREA_NOISE_PER_MM v leadOutIdle.js) — hlídá, že o něm nerozhoduje poloha.
 // Chyby čistě zrcadlové (u2-VJ, emitRampHeadRapid) posun nevyvolá; ty hlídá
 // cam-sweep-mirror.test.js.
+// Průzkum posunem přes všech 220 variant (19. 12. 2026) našel další tři:
+//  - u2 DJ podélně: kotva mezní čáry uprostřed zaoblení R10 (t = 0,5) — oblouk
+//    se ořízl, nebo zahodil celý (contourBuild.js bridgeFromContourToStock);
+//  - u5 nR5 čelně: ořez dojezdu u držáku vzorkoval Math.ceil(2,4 / 0,05) = 48
+//    nebo 49 vzorků (face/holderGuard.js) → konec 0,350 / 0,392 mm;
+//  - u5 nR3 zleva (z-): rampa 4,0 mm po 0,2 → 20 nebo 21 vzorků, jeden střed
+//    vyšel jako vzduch (roughEmit.js) — jen při posunu +100.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { partProg } from '../scripts/lib/camRuleParts.mjs';
 import { shiftConverter, shiftConsistency } from '../scripts/lib/camSweepShift.mjs';
+import { mirrorConverter } from '../scripts/lib/camSweepMirror.mjs';
 import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
 import { buildNarrowKnife } from '../js/calculators/narrowHolders.js';
 
@@ -28,13 +36,16 @@ const PROJ = join(ROOT, 'tests', 'fixtures', 'cam-sweep', 'odlitek-10-useku.camp
 const knife = (id) => (/^nR\d$/.test(id) ? buildNarrowKnife({ kind: 'round', radius: +id[2] }) : buildIsoKnife(id, {}));
 
 describe('program nezávisí na poloze dílu v Z', () => {
-  const cases = [[7, 'CL', 'long'], [9, 'CB', 'long'], [1, 'SB', 'face'], [8, 'nR5', 'face'], [7, 'VJ', 'face']];
-  for (const [u, id, strat] of cases) {
-    it(`úsek ${u} nožem ${id} ${strat === 'face' ? 'čelně' : 'podélně'}: posun −379 a +100 = týž program`, async () => {
+  // [úsek, nůž, strategie, z druhé strany (zrcadlo)]
+  const cases = [[7, 'CL', 'long'], [9, 'CB', 'long'], [1, 'SB', 'face'], [8, 'nR5', 'face'], [7, 'VJ', 'face'],
+    [2, 'DJ', 'long'], [5, 'nR5', 'face'], [5, 'nR3', 'long', true]];
+  for (const [u, id, strat, mir] of cases) {
+    it(`úsek ${u} nožem ${id} ${strat === 'face' ? 'čelně' : 'podélně'}${mir ? ' z druhé strany' : ''}: posun −379 a +100 = týž program`, async () => {
       const toShifted = await shiftConverter(ROOT);
-      const q = partProg(JSON.parse(readFileSync(PROJ, 'utf8')), u);
+      let q = partProg(JSON.parse(readFileSync(PROJ, 'utf8')), u);
       const k = knife(id);
       q.params = { ...q.params, ...k.tool, toolName: k.name, ...(strat === 'face' ? { roughingStrategy: 'face' } : {}) };
+      if (mir) q = (await mirrorConverter(ROOT))(q);
       for (const d of [-379, 100]) {
         expect(await shiftConsistency(ROOT, q, toShifted(q, d), d), `posun ${d}`).toBeNull();
       }

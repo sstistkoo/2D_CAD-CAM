@@ -697,7 +697,11 @@ calc.passes.forEach((pass, i) => {
         simCounter += 1; addN(`G1 X${xDia(x1)} Z${z1.toFixed(3)}${note('', `Rampa ${entryAngleDegGc.toFixed(1)}°`)}`, simCounter);
         noteCutMove(x0, z0, x1, z1); setPos(x1, z1);
       } else {
-        const steps = Math.max(4, Math.ceil(Math.abs(z1 - z0) / 0.2));
+        // −1e-9: rampa přesně na násobku kroku (4,0 mm) dostala podle posledního
+        // bitu 20 nebo 21 vzorků; středy vzorků pak padly jinam a jeden vyšel
+        // jako vzduch → rampa „s mezerou" jen v jedné poloze dílu (test posunu,
+        // zleva u5 nR3, 19. 12. 2026).
+        const steps = Math.max(4, Math.ceil(Math.abs(z1 - z0) / 0.2 - 1e-9));
         const pts = [];
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;

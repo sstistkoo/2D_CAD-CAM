@@ -439,6 +439,22 @@ export function bridgeBetweenContourPoints(result, A, B, lA, lB, g) {
 // Vrací novou konturu; při čáře, která nesedí na žádný případ, vrací beze změny.
 export function bridgeFromContourToStock(result, g, A, B, lA, lB) {
   const loc = lA || lB, locPt = lA ? A : B, offPt = lA ? B : A;
+  // První entita STÍNU pod kotvou. Kotva na kraji entity: t < 0,5 = začátek
+  // (stín začíná touto entitou), jinak konec (až další). Kotva UVNITŘ entity
+  // (dál než 0,05 mm od obou konců) ji rozdělí: část před kotvou je dosažitelná
+  // a zůstává (konec se posune na kotvu), stín začíná až další entitou. Dřív
+  // rozhodovalo i tady t < 0,5 — mezní čára DJ se dotkla zaoblení R10 přesně
+  // v půlce úhlu (t = 0,5) a podle posledního bitu (poloha dílu v Z) se buď
+  // ořízlo, nebo zahodilo celé, a mezi konturou a mostem zůstala mezera
+  // (test posunu, úsek 2 DJ/TG, 19. 12. 2026).
+  const shadowCut = () => {
+    const s0 = result[loc.segIdx];
+    const sp = segStartPoint(s0), ep = segEndPoint(s0);
+    const inner = Math.hypot(locPt.x - sp.x, locPt.z - sp.z) > 0.05 && Math.hypot(locPt.x - ep.x, locPt.z - ep.z) > 0.05;
+    if (inner) return { ci: loc.segIdx + 1, trim: true, inner };
+    const atEnd = loc.key - loc.segIdx >= 0.5;
+    return { ci: atEnd ? loc.segIdx + 1 : loc.segIdx, trim: atEnd, inner };
+  };
   // Mostové úsečky z bodu from do to podél mezní čáry (respektuje lomené
   // via vrcholy z hlídání držáku; bez nich jediná přímá úsečka).
   const segsFromTo = (from, to) => mkBridgeSegs(guideBridgePts(g, from, to),
@@ -487,8 +503,7 @@ export function bridgeFromContourToStock(result, g, A, B, lA, lB) {
   // než konec čáry — navázání přes chainBreak (mezi nimi je VZDUCH,
   // spojnice přes údolí by se chovala jako falešná kontura).
   if (g.downClipped && g.kind === 'zanoreni' && offPt.x < locPt.x + 0.5) {
-    const tPos = loc.key - loc.segIdx;
-    const ci = tPos < 0.5 ? loc.segIdx : loc.segIdx + 1;
+    const { ci, trim } = shadowCut();
     let keepFrom = -1;
     for (let k = ci; k < result.length; k++) {
       const sp = segStartPoint(result[k]), ep = segEndPoint(result[k]);
@@ -514,7 +529,7 @@ export function bridgeFromContourToStock(result, g, A, B, lA, lB) {
       // Segment je celý ještě ve stínu (i jeho konec je nad offPt.z) — pokračovat dál.
     }
     const before = result.slice(0, ci).map(x => ({ ...x }));
-    if (before.length && tPos >= 0.5) {
+    if (before.length && trim) {
       setSegEnd(before[before.length - 1], locPt);
       syncArcEndpoints(before[before.length - 1]);
     }
@@ -538,7 +553,7 @@ export function bridgeFromContourToStock(result, g, A, B, lA, lB) {
     // ci = první segment ZA kotvou. _locateOnContour vrací key = segIdx + t
     // (t≈0 začátek entity, ≈1 konec) — pozn.: NEmá pole `at`. Kotva na konci
     // entity (t≥0.5) → stín začíná až další entitou; na začátku → touto.
-    const ci = (loc.key - loc.segIdx) < 0.5 ? loc.segIdx : loc.segIdx + 1;
+    const { ci, inner } = shadowCut();
     if (ci >= result.length) return result;
     // Výška mezní čáry v daném Z — po částech přes lomené (via) vrcholy;
     // mimo rozsah lomené čáry extrapolace krajního úseku (jako přímka dřív).
@@ -592,6 +607,11 @@ export function bridgeFromContourToStock(result, g, A, B, lA, lB) {
     if (!ok) return result;
     if (splitSeg) result = [...result.slice(0, keepFrom), splitSeg, ...result.slice(keepFrom + 1)];
     const before = result.slice(0, ci).map(x => ({ ...x }));
+    // Jen kotva UVNITŘ entity: konec na kraji zůstává, jak byl.
+    if (before.length && inner) {
+      setSegEnd(before[before.length - 1], locPt);
+      syncArcEndpoints(before[before.length - 1]);
+    }
     const bridge = segsFromTo({ ...locPt }, { ...offPt });
     if (keepFrom === -1) return [...before, ...bridge];
     const tail = result.slice(keepFrom).map(x => ({ ...x }));
