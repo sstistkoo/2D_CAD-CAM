@@ -170,7 +170,7 @@ export function zigzagFromLayers({ passes, grp, layers: layersIn, xTop, tanA, re
   // hrubovacím offsetu (o setiny nad ním), nanejvýš ve výšce `top`.
   const onFloor = (L, z) => Math.min(L.top ?? Infinity, fR(z) + 0.03);
   const follow = (L, z0, z1) => {
-    const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.5));
+    const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.5 - 1e-9));
     for (let k = 1; k <= n; k++) {
       const z = z0 + (z1 - z0) * k / n, x = onFloor(L, z);
       const l = mv[mv.length - 1], p0 = mv.length >= 2 ? mv[mv.length - 2] : null;
@@ -288,7 +288,7 @@ export function zigzagFromLayers({ passes, grp, layers: layersIn, xTop, tanA, re
     if (side * (zT - zB) < 0.5) return null;
     const pts = [{ g: 'G0', x: xTop, z: zT }];
     if (topSeat !== null) pts.push({ g: 'G1', x: topSeat, z: zT });
-    const n = Math.max(2, Math.ceil(Math.abs(zT - zB) / 0.25));
+    const n = Math.max(2, Math.ceil(Math.abs(zT - zB) / 0.25 - 1e-9));
     for (let k = 1; k <= n; k++) {
       const z = zT + (zB - zT) * k / n;
       const x = k === n ? xB : Math.min(xTop, Math.max(xB, fR(z), coverMin(z)));

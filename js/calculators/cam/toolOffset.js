@@ -78,7 +78,7 @@ export function buildRawOffsets(contourSegments0, tipR, aX, aZ, fin) {
       if (Math.abs(rx - rz) < 1e-9) {
         offSeg = { type: 'arc', cx: seg.cx, cz: seg.cz, r: rx, dir: seg.dir, refP1: seg.p1, refP2: seg.p2, startAngle: sA, endAngle: eA, notchArc: true };
       } else {
-        const steps = Math.max(4, Math.min(256, Math.ceil(Math.abs(eA - sA) / Math.sqrt(8 * 0.002 / Math.max(rx, rz)))));
+        const steps = Math.max(4, Math.min(256, Math.ceil(Math.abs(eA - sA) / Math.sqrt(8 * 0.002 / Math.max(rx, rz)) - 1e-9)));
         const pts = [];
         for (let j = 0; j <= steps; j++) {
           const a = sA + (eA - sA) * (j / steps);
@@ -135,7 +135,7 @@ export function buildRawOffsets(contourSegments0, tipR, aX, aZ, fin) {
         // sA/eA jsou spočítané výš (rozvin je potřeba i pro OUTER/INNER).
         const rMax = Math.max(rx, rz);
         const dTheta = Math.sqrt(8 * 0.002 / rMax);
-        const steps = Math.max(4, Math.min(256, Math.ceil(Math.abs(eA - sA) / dTheta)));
+        const steps = Math.max(4, Math.min(256, Math.ceil(Math.abs(eA - sA) / dTheta - 1e-9)));
         const pts = [];
         for (let j = 0; j <= steps; j++) {
           const a = sA + (eA - sA) * (j / steps);

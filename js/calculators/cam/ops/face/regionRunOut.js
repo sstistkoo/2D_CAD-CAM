@@ -107,7 +107,7 @@ const appendRegionRunOut = () => {
     // levý konec, jede to tam nahoru".
     const surfaceUnderInsert = (zq) => {
       let m = castingOuterAtZ(zq);
-      const n = Math.max(1, Math.ceil(insCover / 0.4));
+      const n = Math.max(1, Math.ceil(insCover / 0.4 - 1e-9));
       for (let k = 1; k <= n; k++) {
         const v = castingOuterAtZ(zq - dirRO * insCover * (k / n));
         if (v > m) m = v;

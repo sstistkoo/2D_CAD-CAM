@@ -51,7 +51,7 @@ export function tailFromFloor(li, xTop) {
   if (!Array.isArray(li) || li.length === 0) return null;
   for (let k = li.length - 1; k >= 0; k--) {
     const s = li[k];
-    const n = Math.max(8, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05));
+    const n = Math.max(8, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05 - 1e-9));
     for (let j = n; j >= 0; j--) {
       if (at(s, j / n).x < xTop - FLOOR_TOL) continue;
       if (j === n) return k + 1 < li.length ? li.slice(k + 1) : null;
@@ -68,7 +68,7 @@ export function tailFromFloor(li, xTop) {
 export function notSteeperThan(segs, plungeTan) {
   let prev = null;
   for (const s of segs) {
-    const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.1));
+    const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.1 - 1e-9));
     for (let j = 0; j <= n; j++) {
       const p = at(s, j / n);
       if (prev) {
@@ -90,7 +90,7 @@ export function notSteeperThan(segs, plungeTan) {
 export function gentleLength(segs, plungeTan) {
   let len = 0, prev = null;
   for (const s of segs) {
-    const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.1));
+    const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.1 - 1e-9));
     for (let j = 0; j <= n; j++) {
       const p = at(s, j / n);
       if (prev) {

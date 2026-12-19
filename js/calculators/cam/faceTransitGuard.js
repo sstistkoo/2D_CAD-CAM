@@ -78,5 +78,5 @@ export function rapidFloorX(guard, fromX, tx, z) {
   if (!(fromX - tx > 1e-6) || !guard(fromX, z, tx, z)) return -Infinity;
   let lo = tx, hi = fromX;              // lo = naráží, hi = volno
   for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (guard(fromX, z, m, z)) lo = m; else hi = m; }
-  return Math.min(fromX, Math.ceil(hi * 1000) / 1000);
+  return Math.min(fromX, Math.ceil(hi * 1000 - 1e-7) / 1000);
 }

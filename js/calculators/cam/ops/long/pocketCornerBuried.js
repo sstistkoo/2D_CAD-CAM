@@ -73,7 +73,7 @@ export function pocketPathBuried(passes, segs, step, newCutArea) {
   const STEP = 2;   // vzorkování po trase [mm]
   for (const s of segs) {
     if (!s || ![s.x1, s.z1, s.x2, s.z2].every(Number.isFinite)) continue;
-    const n = s.type === 'line' || !s.type ? Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / STEP)) : 1;
+    const n = s.type === 'line' || !s.type ? Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / STEP - 1e-9)) : 1;
     for (let k = 0; k <= n; k++) {
       const t = k / n;
       if (pointBuried(passes, { x: s.x1 + (s.x2 - s.x1) * t, z: s.z1 + (s.z2 - s.z1) * t }, step, newCutArea)) return true;

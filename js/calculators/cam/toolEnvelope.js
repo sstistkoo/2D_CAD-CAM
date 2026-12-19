@@ -44,7 +44,7 @@ export function offsetSilhouetteLoop(offsetPath) {
       let sA = seg.startAngle, eA = seg.endAngle;
       if (seg.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
       if (seg.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
-      const steps = Math.max(2, Math.min(48, Math.ceil(seg.r * Math.abs(eA - sA) / 0.4)));
+      const steps = Math.max(2, Math.min(48, Math.ceil(seg.r * Math.abs(eA - sA) / 0.4 - 1e-9)));
       for (let j = 0; j <= steps; j++) {
         const a = sA + (eA - sA) * (j / steps);
         push({ x: seg.cx + Math.sin(a) * seg.r, z: seg.cz + Math.cos(a) * seg.r });

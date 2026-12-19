@@ -47,7 +47,7 @@ export function faceAxisOvertravel(prms, step) {
   };
   let e = 0;
   while (e < cap && pip(e)) e = Math.min(cap, e + 0.02);
-  return e > 1e-6 ? Math.ceil(e * 100) / 100 : 0;
+  return e > 1e-6 ? Math.ceil(e * 100 - 1e-7) / 100 : 0;
 }
 
 /**

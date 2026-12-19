@@ -17,7 +17,7 @@ export function threadProfileDepth(typeKey, P, external) {
 // na rozdíl od konzervativní ruční tabulky v CAD kalkulačce Závity.
 export function computeThreadPassCuts(totalDepth, forcedPasses) {
   const H = Math.max(0.01, totalDepth);
-  let n = forcedPasses > 0 ? Math.min(200, Math.round(forcedPasses)) : Math.max(4, Math.ceil(H / 0.12));
+  let n = forcedPasses > 0 ? Math.min(200, Math.round(forcedPasses)) : Math.max(4, Math.ceil(H / 0.12 - 1e-9));
   if (!(forcedPasses > 0)) {
     while (H * Math.sqrt(1 / n) > 0.4 && n < 50) n++;
   }

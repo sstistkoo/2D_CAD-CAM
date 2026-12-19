@@ -98,7 +98,7 @@ if ((prms.doFinishing || prms.finishOnly) && prms.respectInsertGeometry && rapid
       let sA = s.startAngle, eA = s.endAngle;
       if (s.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
       if (s.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
-      const n = Math.max(2, Math.min(48, Math.ceil(s.r * Math.abs(eA - sA) / 0.5)));
+      const n = Math.max(2, Math.min(48, Math.ceil(s.r * Math.abs(eA - sA) / 0.5 - 1e-9)));
       const pts = [];
       for (let k = 0; k <= n; k++) {
         const a = sA + (eA - sA) * (k / n);
@@ -148,7 +148,7 @@ if ((prms.doFinishing || prms.finishOnly) && prms.respectInsertGeometry && !glob
 }
 const finStraightOk = (x, z0, z1) => {
   if (finTipGuard) {
-    const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.5));
+    const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.5 - 1e-9));
     for (let k = 1; k <= n; k++) if (finTipGuard.isForbidden(x, z0 + (z1 - z0) * (k / n))) return false;
   }
   return !(finLeftoverHits && finLeftoverHits([{ x, z: z0 }, { x, z: z1 }]));
@@ -510,7 +510,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
   // dokončí se to, co je připravené, zbytek patří další operaci.
   const finSegSamples = (s) => {
     const pts = [], N = s.type === 'line'
-      ? Math.max(2, Math.ceil(Math.hypot(s.p2.x - s.p1.x, s.p2.z - s.p1.z) / 0.5))
+      ? Math.max(2, Math.ceil(Math.hypot(s.p2.x - s.p1.x, s.p2.z - s.p1.z) / 0.5 - 1e-9))
       : 24;
     for (let k = 0; k <= N; k++) {
       const t = k / N;
@@ -686,7 +686,7 @@ if ((prms.doFinishing || prms.finishOnly) && firstGcFinSeg) {
       finStartTrimmed++;
       if (seg.type === 'line') {
         const L = Math.hypot(seg.p2.x - seg.p1.x, seg.p2.z - seg.p1.z);
-        const n = Math.max(2, Math.ceil(L / 0.25));
+        const n = Math.max(2, Math.ceil(L / 0.25 - 1e-9));
         let t = null;
         for (let k = 1; k <= n; k++) {
           const u = k / n;
@@ -785,19 +785,19 @@ function dropStubChains(path, partLoop, prms) {
   const onPartLen = (s) => {
     const pts = [];
     if (s.type === 'line') {
-      const n = Math.max(1, Math.ceil(Math.hypot(s.p2.x - s.p1.x, s.p2.z - s.p1.z) / 0.05));
+      const n = Math.max(1, Math.ceil(Math.hypot(s.p2.x - s.p1.x, s.p2.z - s.p1.z) / 0.05 - 1e-9));
       for (let k = 0; k <= n; k++) pts.push({ x: s.p1.x + (s.p2.x - s.p1.x) * k / n, z: s.p1.z + (s.p2.z - s.p1.z) * k / n });
     } else {
       let sA = s.startAngle, eA = s.endAngle;
       if (s.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
       if (s.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
-      const n = Math.max(2, Math.min(400, Math.ceil(s.r * Math.abs(eA - sA) / 0.05)));
+      const n = Math.max(2, Math.min(400, Math.ceil(s.r * Math.abs(eA - sA) / 0.05 - 1e-9)));
       for (let k = 0; k <= n; k++) {
         const a = sA + (eA - sA) * (k / n);
         pts.push({ x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r });
       }
     }
-    const nSpan = span > 0 ? Math.ceil(span / 0.1) : 0;
+    const nSpan = span > 0 ? Math.ceil(span / 0.1 - 1e-9) : 0;
     const on = (p) => {
       for (let j = 0; j <= nSpan; j++)
         if (distToPart({ x: p.x, z: p.z + bodyDir * (nSpan ? span * j / nSpan : 0) }) <= rTip + 0.02) return true;

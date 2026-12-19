@@ -50,7 +50,7 @@ export function clipUnderSkipped(D, opts = {}) {
     if (mine && p && p.type === 'long' && Number.isFinite(p.x) && Number.isFinite(p.zStart) && Number.isFinite(p.zEnd)
         && rampOk && !(p.contourLeadIn && p.contourLeadIn.length)) {
       if (p.ramp) {
-        const n = Math.max(2, Math.ceil(Math.hypot(p.zStart - p.ramp.z0, p.x - p.ramp.x0) / T.DZ_CAP));
+        const n = Math.max(2, Math.ceil(Math.hypot(p.zStart - p.ramp.z0, p.x - p.ramp.x0) / T.DZ_CAP - 1e-9));
         let bad = false;
         for (let j = 1; j <= n && !bad; j++) {
           const t = j / n;
@@ -77,7 +77,7 @@ export function clipUnderSkipped(D, opts = {}) {
       let cut = null;
       for (let k = 0; k < lo.length && cut === null; k++) {
         const g = lo[k];
-        const n = Math.max(2, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / T.DZ_CAP));
+        const n = Math.max(2, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / T.DZ_CAP - 1e-9));
         let prev = sampleX(g, 0);
         for (let j = 0; j <= n; j++) {
           const q = sampleX(g, j / n);

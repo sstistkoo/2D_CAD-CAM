@@ -80,13 +80,13 @@ export function makeRealStock({ rawLoop, footprint }) {
     for (const s of segs || []) {
       if (!s) continue;
       if (s.type === 'arc' && [s.startAngle, s.endAngle, s.cx, s.cz, s.r].every(Number.isFinite)) {
-        const k = Math.max(1, Math.ceil(Math.abs(s.endAngle - s.startAngle) * s.r / (H / 2)));
+        const k = Math.max(1, Math.ceil(Math.abs(s.endAngle - s.startAngle) * s.r / (H / 2) - 1e-9));
         for (let j = 0; j <= k; j++) {
           const a = s.startAngle + (s.endAngle - s.startAngle) * (j / k);
           pts.push({ x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r });
         }
       } else if ([s.x1, s.z1, s.x2, s.z2].every(Number.isFinite)) {
-        const k = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / (H / 2)));
+        const k = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / (H / 2) - 1e-9));
         for (let j = 0; j <= k; j++) {
           const t = j / k;
           pts.push({ x: s.x1 + (s.x2 - s.x1) * t, z: s.z1 + (s.z2 - s.z1) * t });

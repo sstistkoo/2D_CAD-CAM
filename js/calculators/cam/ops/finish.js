@@ -55,7 +55,7 @@ export function buildFinishPath(ctx) {
   const segSamplePts = (fs) => {
     const pts = [];
     if (fs.type === 'line') {
-      const n = Math.max(2, Math.min(64, Math.ceil(Math.hypot(fs.p2.x - fs.p1.x, fs.p2.z - fs.p1.z) / 0.5) + 1));
+      const n = Math.max(2, Math.min(64, Math.ceil(Math.hypot(fs.p2.x - fs.p1.x, fs.p2.z - fs.p1.z) / 0.5 - 1e-9) + 1));
       for (let k = 0; k < n; k++) {
         const t = k / (n - 1);
         pts.push({ x: fs.p1.x + (fs.p2.x - fs.p1.x) * t, z: fs.p1.z + (fs.p2.z - fs.p1.z) * t });
@@ -64,7 +64,7 @@ export function buildFinishPath(ctx) {
       let sA = fs.startAngle, eA = fs.endAngle;
       if (fs.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
       if (fs.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
-      const n = Math.max(3, Math.min(64, Math.ceil(fs.r * Math.abs(eA - sA) / 0.5) + 1));
+      const n = Math.max(3, Math.min(64, Math.ceil(fs.r * Math.abs(eA - sA) / 0.5 - 1e-9) + 1));
       for (let k = 0; k < n; k++) {
         const a = sA + (eA - sA) * (k / (n - 1));
         pts.push({ x: fs.cx + Math.sin(a) * fs.r, z: fs.cz + Math.cos(a) * fs.r });
@@ -321,7 +321,7 @@ export function buildFinishPath(ctx) {
     // zajíždějící střed se přesune do nedosažitelných (tečkovaně, bez řezu).
     const ptAt = (t) => ({ x: s.p1.x + (s.p2.x - s.p1.x) * t, z: s.p1.z + (s.p2.z - s.p1.z) * t });
     const segLen = Math.hypot(s.p2.x - s.p1.x, s.p2.z - s.p1.z);
-    const N = Math.max(20, Math.ceil(segLen / 0.5));
+    const N = Math.max(20, Math.ceil(segLen / 0.5 - 1e-9));
     const flags = [];
     let anyGouge = false, allGouge = true;
     for (let k = 0; k <= N; k++) { const g = gougeAt(ptAt(k / N)); flags.push(g); if (g) anyGouge = true; else allGouge = false; }
@@ -377,7 +377,7 @@ export function buildFinishPath(ctx) {
 function partingEnvelopeRuns(xAt, zFrom, zTo, span, dir, h) {
   const has = (z) => partingEnvelopeAt(xAt, z, span, dir, h) !== null;
   const L = Math.abs(zTo - zFrom), sgn = zTo >= zFrom ? 1 : -1;
-  const n = Math.max(1, Math.ceil(L / 0.05));
+  const n = Math.max(1, Math.ceil(L / 0.05 - 1e-9));
   const at = (i) => zFrom + sgn * L * (i / n);
   // Hranice mezi a, b (has(a) ≠ has(b)) — vrací bod na straně s dráhou.
   const edge = (a, b) => {
@@ -474,7 +474,7 @@ if (getInsert(prms).finishAlongEnvelope && (prms.doFinishing || prms.finishOnly)
     const found = partingEnvelopeRuns(finXAt, fzMax, fzMin, w2RF, dirMF, 0.4);
     // Skutečný rozsah dráhy (fzMin/fzMax berou u oblouků celý kruh cz ± r).
     for (const [zA, zB] of found) { runLo = Math.min(runLo, zB); runHi = Math.max(runHi, zA); }
-    const nG = Math.max(1, Math.ceil((fzMax - fzMin) / 0.4));
+    const nG = Math.max(1, Math.ceil((fzMax - fzMin) / 0.4 - 1e-9));
     const gridG = [];
     for (let i = 0; i <= nG; i++) gridG.push(fzMax + (fzMin - fzMax) * (i / nG));
     // Bez mezery jeden úsek přes celý rozsah — přesně jako dřív.
@@ -666,7 +666,7 @@ export const clipFinishBand = (path, { zLo = -Infinity, zHi = Infinity, xLo = -I
   for (const seg of path) {
     if (seg.isDegenerate) { out.push(seg); continue; }
     const L = lenOf(seg);
-    const N = Math.max(8, Math.min(256, Math.ceil(L / 0.25)));
+    const N = Math.max(8, Math.min(256, Math.ceil(L / 0.25 - 1e-9)));
     const flags = [];
     let anyIn = false, allIn = true;
     for (let k = 0; k <= N; k++) {

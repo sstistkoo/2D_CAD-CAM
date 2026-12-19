@@ -93,7 +93,7 @@ function insertWorldLoopBase(prms, backside) {
       let d = aT - aF;
       while (d <= -Math.PI) d += 2 * Math.PI;
       while (d > Math.PI) d -= 2 * Math.PI;
-      const steps = Math.max(2, Math.ceil(s.r * Math.abs(d) / 0.3));
+      const steps = Math.max(2, Math.ceil(s.r * Math.abs(d) / 0.3 - 1e-9));
       for (let k = 0; k <= steps; k++) {
         const a = aF + d * (k / steps);
         push(toWorld({ x: s.cx + Math.cos(a) * s.r, z: s.cz + Math.sin(a) * s.r }));
@@ -177,7 +177,7 @@ function toolFootprintBase(prms, chordTol) {
   else loop.push({ x: H, z: r });
   // Průhyb tětivy s krokem θ je r·(1 − cos(θ/2)).
   const n = chordTol > 0 && chordTol < r
-    ? Math.max(12, Math.ceil(Math.PI / (2 * Math.acos(1 - chordTol / r))))
+    ? Math.max(12, Math.ceil(Math.PI / (2 * Math.acos(1 - chordTol / r)) - 1e-9))
     : 12;
   for (let k = 0; k <= n; k++) {
     const a = (k / n) * Math.PI;    // 0..π přes spodek špičky
@@ -306,7 +306,7 @@ export function buildStockLoopRaw(prms, stockPathSegments) {
       let sA = seg.startAngle, eA = seg.endAngle;
       if (seg.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
       if (seg.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
-      const steps = Math.max(2, Math.min(48, Math.ceil(seg.r * Math.abs(eA - sA) / 0.4)));
+      const steps = Math.max(2, Math.min(48, Math.ceil(seg.r * Math.abs(eA - sA) / 0.4 - 1e-9)));
       for (let j = 0; j <= steps; j++) {
         const a = sA + (eA - sA) * (j / steps);
         push({ x: seg.cx + Math.sin(a) * seg.r, z: seg.cz + Math.cos(a) * seg.r });

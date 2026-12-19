@@ -293,7 +293,7 @@ function splitWideArcs(segs, maxSweep = Math.PI / 2) {
     if (s.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
     if (s.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
     const sweep = eA - sA;
-    const n = Math.max(1, Math.ceil(Math.abs(sweep) / maxSweep));
+    const n = Math.max(1, Math.ceil(Math.abs(sweep) / maxSweep - 1e-9));
     if (n === 1) { out.push(s); continue; }
     let prev = s.p1;
     for (let k = 1; k <= n; k++) {

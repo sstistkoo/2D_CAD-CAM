@@ -29,7 +29,7 @@ function makeStockTouch(stockSegs, R, clear = 0) {
   // Vůle polotovaru (Vůle X/Z): kružnice nosu zvětšená o ni — rychloposuv
   // na vjezd se pak nedotkne ani polotovaru, se kterým počítá plánování.
   const Rc = R + clear;
-  const n = Math.max(2, Math.ceil(Rc / 0.25));
+  const n = Math.max(2, Math.ceil(Rc / 0.25 - 1e-9));
   return (x, z) => {
     for (let k = -n; k <= n; k++) {
       const dz = (k / n) * Rc, t = maxXAt(stockSegs, z + dz);
@@ -157,7 +157,7 @@ export function reverseAirLayers({ passes, start = 0, raw, guided, stock, noseR,
   // u uzavírací vrstvy na dně jen zbytek k ní (výš je ubráno — jinak P5).
   const layerMoves = (X, zAir, zw, target = null, self = null, rise = step) => {
     const moves = [{ g: 'G0', x: X, z: zAir }, { g: 'G1', x: X, z: zw }];
-    const k = Math.max(1, Math.ceil(rise / WALL_STEP));
+    const k = Math.max(1, Math.ceil(rise / WALL_STEP - 1e-9));
     const span = (q) => {
       const zs = [q.zEnd, q.zStart];
       for (const sg of [...(q.contourLeadIn || []), ...(q.contourLeadOut || [])]) zs.push(sg.z1, sg.z2);

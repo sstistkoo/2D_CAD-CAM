@@ -58,13 +58,13 @@ export function makeAlreadyCut({ T, noseLiftX }) {
     for (const s of segs) {
       if (s.type === 'arc' && Number.isFinite(s.startAngle) && Number.isFinite(s.endAngle)
           && Number.isFinite(s.cx) && Number.isFinite(s.r)) {
-        const n = Math.max(1, Math.ceil(Math.abs(s.endAngle - s.startAngle) * s.r / h));
+        const n = Math.max(1, Math.ceil(Math.abs(s.endAngle - s.startAngle) * s.r / h - 1e-9));
         for (let k = 0; k <= n; k++) {
           const a = s.startAngle + (s.endAngle - s.startAngle) * (k / n);
           pts.push({ x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r });
         }
       } else if ([s.x1, s.z1, s.x2, s.z2].every(Number.isFinite)) {
-        const n = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / h));
+        const n = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / h - 1e-9));
         for (let k = 0; k <= n; k++) {
           const t = k / n;
           pts.push({ x: s.x1 + (s.x2 - s.x1) * t, z: s.z1 + (s.z2 - s.z1) * t });

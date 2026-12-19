@@ -709,7 +709,7 @@ function genFacePassesOnce(ctx) {
   // jinde jen bod), za koncem kontury (čelo dílu) osa.
   if (typeof offsetXAt === 'function') {   // ladicí skripty ho nepředávají
     const spanW = ins.flatSpanZ || 0, dirW = faceLeft ? -1 : 1;
-    const nW = Math.max(1, Math.ceil(spanW / 0.1));
+    const nW = Math.max(1, Math.ceil(spanW / 0.1 - 1e-9));
     attachWallDescents(passes, wallDescents(zList, offsetPath, offsetXAt, faceLeft ? 1 : -1), (z) => {
       let m = null;
       for (let k = 0; k <= (spanW > 0 ? nW : 0); k++) {

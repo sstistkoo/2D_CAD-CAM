@@ -74,7 +74,7 @@ export function emitPocketInterval(D) {
     // Držák PODÉL rampy přísně („ani o kousek") — týž dotaz jako
     // `holderFitAreaAlong` v openPass (tam RAMP_FIT_TOL 0,05 mm²).
     const r = best.ramp, len = Math.hypot(best.zStart - r.z0, X - r.x0);
-    const n = Math.max(1, Math.min(64, Math.ceil(len)));
+    const n = Math.max(1, Math.min(64, Math.ceil(len - 1e-9)));
     for (let k = 0; k <= n; k++) {
       const t = k / n, zi = r.z0 + (best.zStart - r.z0) * t, xi = r.x0 + (X - r.x0) * t;
       const own = k > 0 ? [{ z1: r.z0, x1: r.x0, z2: zi, x2: xi }] : [];
@@ -105,7 +105,7 @@ export function emitPocketInterval(D) {
       if ((er.surfX ?? er.x0) - X > step + 0.05) continue;
       const cand = { type: 'long', x: X, zStart: zE, zEnd: ivq.zEnd, ramp: { x0: er.x0, z0: er.z0 } };
       const len = Math.hypot(zE - er.z0, X - er.x0);
-      const n = Math.max(1, Math.min(64, Math.ceil(len)));
+      const n = Math.max(1, Math.min(64, Math.ceil(len - 1e-9)));
       let bad = false;
       for (let k = 0; k <= n && !bad; k++) {
         const t = k / n, zi = er.z0 + (zE - er.z0) * t, xi = er.x0 + (X - er.x0) * t;
@@ -135,7 +135,7 @@ export function emitPocketInterval(D) {
     // Rampa celá nejvýš o jednu vrstvu — měří se od jejího ZAČÁTKU, ne od
     // povrchu (part-11: povrch X50,6, rampa z X51,259 → tříska 5,71 při ap 5).
     if (!er || Math.max(er.x0, er.surfX ?? er.x0) - X > step + 0.05) return null;
-    const n = Math.max(1, Math.min(64, Math.ceil(Math.hypot(zE - er.z0, X - er.x0))));
+    const n = Math.max(1, Math.min(64, Math.ceil(Math.hypot(zE - er.z0, X - er.x0) - 1e-9)));
     for (let k = 0; k <= n; k++) {
       const t = k / n, zi = er.z0 + (zE - er.z0) * t, xi = er.x0 + (X - er.x0) * t;
       const own = k > 0 ? [{ z1: er.z0, x1: er.x0, z2: zi, x2: xi }] : [];
@@ -819,7 +819,7 @@ const rampAlongWall = (pass) => {
   if (Math.hypot(a.x1 - r.x0, a.z1 - r.z0) > 0.05 || Math.hypot(b.x2 - pass.x, b.z2 - pass.zStart) > 0.05) return null;
   let sag = 0, prev = null;
   for (const s of wall) {
-    const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.1));
+    const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.1 - 1e-9));
     for (let k = 0; k <= n; k++) {
       const q = segAt(s, k / n);
       const xc = r.x0 - dx * (r.z0 - q.z) / dz;

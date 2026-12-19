@@ -75,7 +75,7 @@ function holeRadiusAt(g, z, holeR) {
  *  `g` = boreGeom (díra z vyvrtávání / předvrtání / výkresu), holeR > 0 = ruční ⌀/2. */
 export function holeMinRadius(g, z1, z2, holeR) {
   const lo = Math.min(z1, z2), hi = Math.max(z1, z2);
-  const n = Math.max(1, Math.ceil((hi - lo) / 0.25));
+  const n = Math.max(1, Math.ceil((hi - lo) / 0.25 - 1e-9));
   let m = Infinity;
   for (let i = 0; i <= n; i++) {
     const r = holeRadiusAt(g, lo + (hi - lo) * i / n, holeR);
@@ -165,7 +165,7 @@ export function grooveInnerGeom(prms, chain = null, stockLoop = null) {
   const fa = W - w > 1e-6 ? allowZ + finAllow : 0;   // přídavek boků (jen u širšího zápichu)
   const span = W - 2 * fa;
   if (span < w - 1e-6) return fail(`Zápich ${W} mm se s přídavky boků (2 × ${fa.toFixed(2)}) nevejde na destičku ${w} mm — zmenši přídavky.`);
-  const n = span - w < 1e-6 ? 1 : Math.ceil((span - w) / (STEP_FRAC * w)) + 1;
+  const n = span - w < 1e-6 ? 1 : Math.ceil((span - w) / (STEP_FRAC * w) - 1e-9) + 1;
   const step = n > 1 ? (span - w) / (n - 1) : 0;
   const plunges = [];
   for (let i = 0; i < n; i++) plunges.push(fa + i * step);   // u = začátek destičky

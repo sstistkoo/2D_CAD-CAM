@@ -41,7 +41,7 @@ export function grooveWidePlan(prms, geom, surfaceAt = null) {
   const fa = allowZ + finAllow;
   const span = W - 2 * fa;
   if (span < w - 1e-6) return { ...out, reason: `Zápich ${W} mm se s přídavky boků (2 × ${fa.toFixed(2)}) nevejde na destičku ${w} mm — zmenši přídavky.` };
-  const n = span - w < 1e-6 ? 1 : Math.ceil((span - w) / (STEP_FRAC * w)) + 1;
+  const n = span - w < 1e-6 ? 1 : Math.ceil((span - w) / (STEP_FRAC * w) - 1e-9) + 1;
   const step = n > 1 ? (span - w) / (n - 1) : 0;
   // Destička od hloubky u (od boku u sklíčidla) zabírá [u, u + w]; střed
   // pracovního rádiusu jako u upichu: Z = pz + dir·(u + r).

@@ -70,7 +70,7 @@ export function splitSteepFinish(seg, limitDeg, dirZ) {
     const a = angAt(u), d = (back ? -1 : 1) * sweepSign;
     return steeper(Math.cos(a) * d, -Math.sin(a) * d, dirZ, lim);
   };
-  const N = Math.max(16, Math.ceil(Math.abs(eA - sA) * seg.r / 0.2));
+  const N = Math.max(16, Math.ceil(Math.abs(eA - sA) * seg.r / 0.2 - 1e-9));
   let first = -1;
   for (let k = 0; k <= N; k++) if (steepAt(k / N)) { first = k; break; }
   if (first < 0) return { keep: seg, steep: null, steepFirst: false };

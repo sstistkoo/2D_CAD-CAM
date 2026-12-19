@@ -313,7 +313,7 @@ function generateAutoGCodeRaw(S, calc) {
     // vedle svahu najel 0,6 mm² do offsetové čáry (`part-22-round-r10`,
     // `G0 X27.580` na Z 94,3 — vjezd vrstvy u stěny kontury).
     const R = Math.max(tipRGc, 0);
-    const n = Math.max(0, Math.ceil(R / 0.5));
+    const n = Math.max(0, Math.ceil(R / 0.5 - 1e-9));
     for (let k = -n; k <= n; k++) {
       const dz = n > 0 ? R * k / n : 0;
       const plan = planResidualTopXAtZ(z + dz);
@@ -501,7 +501,7 @@ function generateAutoGCodeRaw(S, calc) {
   // nosu na pohybu (rampa sjíždí — materiál pod okamžitým spodkem nosu, ale
   // nad koncovým, na ni najede; klín u hrbu, díl (6) úsek 2, 29. 9. 2026).
   const noseFrontClear = (x, z, dir, gap = 0, floorX = null) => {
-    const R = tipRGc + Math.max(gap, 0), n = Math.max(1, Math.ceil(R / 0.25));
+    const R = tipRGc + Math.max(gap, 0), n = Math.max(1, Math.ceil(R / 0.25 - 1e-9));
     const sgn = dir < 0 ? -1 : 1;
     const bottom = Number.isFinite(floorX) ? Math.min(floorX, x - tipRGc) : x - tipRGc;
     for (let k = 0; k <= n; k++) {
@@ -522,7 +522,7 @@ function generateAutoGCodeRaw(S, calc) {
     for (const [si, s] of segs.entries()) {
       if (si === 0 && leadingAsIs && s.kind === 'G0') { res.push({ kind: 'G0', z: s.z, from: z0, keep: true }); z0 = s.z; continue; }
       if (s.kind !== 'G0') { push('G1', s.z, z0); z0 = s.z; continue; }
-      const m = Math.max(1, Math.ceil(Math.abs(s.z - z0) / 0.1));
+      const m = Math.max(1, Math.ceil(Math.abs(s.z - z0) / 0.1 - 1e-9));
       for (let i = 1; i <= m; i++) {
         const za = z0 + (s.z - z0) * (i - 1) / m, zb = z0 + (s.z - z0) * i / m;
         push(clear((za + zb) / 2) && clear(zb) ? 'G0' : 'G1', zb, za);
@@ -540,7 +540,7 @@ function generateAutoGCodeRaw(S, calc) {
       for (let i = 0; i + 1 < res.length; i++) {
         const r = res[i];
         if (r.kind !== 'G0' || r.keep || res[i + 1].kind !== 'G1') continue;
-        const len = r.z - r.from, m = Math.max(1, Math.ceil(Math.abs(len) / 0.05));
+        const len = r.z - r.from, m = Math.max(1, Math.ceil(Math.abs(len) / 0.05 - 1e-9));
         let zNew = r.from;
         for (let k = m; k >= 0; k--) {
           const z = r.from + len * k / m;
@@ -619,7 +619,7 @@ function generateAutoGCodeRaw(S, calc) {
     let a1 = moved ? Math.atan2(seg.x2 - cx, seg.z2 - cz) : seg.endAngle;
     if (seg.dir === 'G2' && a1 > a0) a1 -= 2 * Math.PI;
     if (seg.dir === 'G3' && a1 < a0) a1 += 2 * Math.PI;
-    const n = Math.max(2, Math.min(64, Math.ceil(Math.abs(a1 - a0) * seg.r / 0.1)));
+    const n = Math.max(2, Math.min(64, Math.ceil(Math.abs(a1 - a0) * seg.r / 0.1 - 1e-9)));
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const a = a0 + (a1 - a0) * (i / n);

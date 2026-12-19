@@ -37,7 +37,7 @@ export const subdivideLineSegs = (segs, h = 0.4) => {
   for (const s of segs) {
     if (s.type !== 'line') { out.push(s); continue; }
     const len = Math.hypot(s.x2 - s.x1, s.z2 - s.z1);
-    const n = Math.max(1, Math.ceil(len / h));
+    const n = Math.max(1, Math.ceil(len / h - 1e-9));
     for (let k = 0; k < n; k++) {
       const t0 = k / n, t1 = (k + 1) / n;
       out.push({ ...s,

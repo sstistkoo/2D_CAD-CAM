@@ -140,7 +140,7 @@ export function holderAreaAlongResidual(loops, holderLoop, pts, {
   // Délka dráhy → počet vzorků (po ~1 mm, jako holderFitAreaAlong).
   let len = 0;
   for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
-  const n = Math.max(1, Math.min(maxSamples, Math.ceil(len / Math.max(step, 0.05))));
+  const n = Math.max(1, Math.min(maxSamples, Math.ceil(len / Math.max(step, 0.05) - 1e-9)));
   loops = clipToHolderReach(loops, holderLoop, pts);
   if (!loops || loops.length === 0) return 0;
   // Bod na dráze v poměrné vzdálenosti t ∈ [0,1] + prefix dráhy k němu.

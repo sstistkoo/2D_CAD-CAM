@@ -244,7 +244,7 @@ export function threadRunInNote(prms, S, { z0, zStart, zMouth, dirZ, Dnom, rMino
   if (r === null && stock) {
     // Díra v polotovaru: nejužší místo na úseku náběhu (null = u osy plno).
     let m = Infinity;
-    const n = Math.max(1, Math.ceil(Math.abs(zIn - zStart) / 0.25));
+    const n = Math.max(1, Math.ceil(Math.abs(zIn - zStart) / 0.25 - 1e-9));
     for (let i = 0; i <= n && m !== null; i++) {
       // Bez samotného Z startu — tam závit začíná (u vybrání tam leží jeho schod).
       const rs = stockHoleRadiusAt(stock, zStart + (zIn - zStart) * Math.max(i / n, 0.01));

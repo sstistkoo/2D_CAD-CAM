@@ -616,7 +616,7 @@ export function emitOpenInterval(D) {
           const own = [{ z1: passObj.zStart, x1: currentX, z2: passObj.zEnd, x2: currentX }]
             .concat(lo.map(s => ({ z1: s.z1, x1: s.x1, z2: s.z2, x2: s.x2 })));
           let ok = true;
-          const n = Math.max(1, Math.min(64, Math.ceil(zT - zTo)));
+          const n = Math.max(1, Math.min(64, Math.ceil(zT - zTo - 1e-9)));
           for (let k = 1; k <= n && ok; k++) {
             const z = zT + (zTo - zT) * (k / n);
             if (holderFitArea(z, xRun, 0, own.concat([{ z1: zT, x1: xRun, z2: z, x2: xRun }])) > HOLDER_FIT_TOL) ok = false;

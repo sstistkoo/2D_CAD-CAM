@@ -131,7 +131,7 @@ export function floorShadowedByLayer(floor, next, tol = 0.03, h = 0.25) {
   }
   for (const p of floor) {
     for (const s of passSegs(p)) {
-      const n = Math.max(1, Math.ceil(Math.abs(s.z2 - s.z1) / h));
+      const n = Math.max(1, Math.ceil(Math.abs(s.z2 - s.z1) / h - 1e-9));
       for (let k = 0; k <= n; k++) {
         const t = k / n, z = s.z1 + (s.z2 - s.z1) * t, x = s.x1 + (s.x2 - s.x1) * t;
         const xn = lowXAt(nSegs, z);

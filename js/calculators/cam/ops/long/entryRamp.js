@@ -367,7 +367,7 @@ export function makeEntryRamp({
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
     if (!(len > 1e-9)) return !blockedAt(x0, z0);
-    const n = Math.max(2, Math.ceil(len / 0.2));
+    const n = Math.max(2, Math.ceil(len / 0.2 - 1e-9));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       if (blockedAt(x0 + dx * t, z0 + dz * t)) return false;

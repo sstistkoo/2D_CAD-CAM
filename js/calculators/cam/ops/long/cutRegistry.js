@@ -99,7 +99,7 @@ function sampleSeg(s, maxStep = Infinity) {
   const step = arc
     ? Math.min(maxStep, Math.max(0.2, Math.min(2, Math.sqrt(8 * s.r * 0.02))))
     : maxStep;
-  const n = Number.isFinite(step) ? Math.max(1, Math.ceil(len / step)) : 1;
+  const n = Number.isFinite(step) ? Math.max(1, Math.ceil(len / step - 1e-9)) : 1;
   const pts = [];
   for (let k = 0; k <= n; k++) {
     const t = k / n;

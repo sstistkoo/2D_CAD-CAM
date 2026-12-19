@@ -32,7 +32,7 @@ function slantHead(mv, env) {
   // (`exact`) a sjezd z něj pokračuje jediným posuvem.
   const steep = Math.abs(b.z - a.z) < Math.tan(5 * Math.PI / 180) * (a.x - b.x);
   const perMm = env.airPerMm || 0.01;
-  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
+  const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) - 1e-9);
   if (n < 4) return null;
   const at = (t) => ({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
   let k = 0;

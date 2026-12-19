@@ -33,13 +33,13 @@ function entryPoints(p) {
   const li = Array.isArray(p.contourLeadIn) ? p.contourLeadIn : [];
   for (const s of li) {
     const len = s.type === 'arc' && Number.isFinite(s.r) ? Math.abs(s.r) * Math.PI : Math.hypot(s.x2 - s.x1, s.z2 - s.z1);
-    const n = Math.max(1, Math.ceil(len / STEP));
+    const n = Math.max(1, Math.ceil(len / STEP - 1e-9));
     for (let i = 0; i <= n; i++) pts.push(segAt(s, i / n));
   }
   if (p.ramp && Number.isFinite(p.ramp.x0) && Number.isFinite(p.ramp.z0)) {
     const a = pts.length ? pts[pts.length - 1] : { x: p.ramp.x0, z: p.ramp.z0 };
     const b = { x: p.x, z: p.zStart };
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / STEP));
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / STEP - 1e-9));
     for (let i = 0; i <= n; i++) pts.push({ x: a.x + (b.x - a.x) * i / n, z: a.z + (b.z - a.z) * i / n });
   }
   return pts;
@@ -98,7 +98,7 @@ export function dropEntriesOverXMax(passes, { machiningRangeX, noseLift = 0, sto
     passes.splice(k, 1); k--; dropped++; chain = true;
   }
   if (dropped && Array.isArray(foundErrors)) {
-    const raise = Math.ceil(top * 100) / 100;
+    const raise = Math.ceil(top * 100 - 1e-7) / 100;
     foundErrors.push({
       type: 'warning', zones, raiseXMax: raise,
       msg: `📐 X max (pravidlo 12): nájezd na ${dropped === 1 ? 'vrstvu' : `${dropped} vrstvy`} by řezal polotovar nad nastaveným X max ${+xHi.toFixed(3)} (zbytek až X${raise.toFixed(2)}, Ø${(2 * raise).toFixed(2)}) — překročil by nastavení, ${dropped === 1 ? 'vrstva se nevydala' : 'vrstvy se nevydaly'}. Zvednout X max na ${raise.toFixed(2)}?`,

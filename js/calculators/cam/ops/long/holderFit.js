@@ -120,7 +120,7 @@ export function makeHolderFit({ T, prms, noseLiftX = 0 }) {
       return holderFitArea(p.zStart, p.x, 0, ownCutOf(p, leadIn));
     }
     const len = Math.hypot(p.zStart - r.z0, p.x - r.x0);
-    const n = Math.max(1, Math.min(64, Math.ceil(len)));
+    const n = Math.max(1, Math.min(64, Math.ceil(len - 1e-9)));
     let worst = 0;
     for (let k = 0; k <= n; k++) {
       const t = k / n;

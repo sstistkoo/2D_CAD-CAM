@@ -121,7 +121,7 @@ function pushArcOrChord(run, s, arcTol = ARC_SAGITTA_TOL) {
   if (s.dir === 'G2' && a1 > a0) a1 -= 2 * Math.PI;
   if (s.dir === 'G3' && a1 < a0) a1 += 2 * Math.PI;
   const maxChord = Math.sqrt(8 * s.r * Math.max(arcTol, 1e-6));
-  const n = Math.max(2, Math.min(64, Math.ceil(Math.abs(a1 - a0) * s.r / maxChord)));
+  const n = Math.max(2, Math.min(64, Math.ceil(Math.abs(a1 - a0) * s.r / maxChord - 1e-9)));
   for (let i = 1; i <= n; i++) {
     const a = a0 + (a1 - a0) * (i / n);
     run.push({ x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r });

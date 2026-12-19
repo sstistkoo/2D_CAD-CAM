@@ -74,7 +74,7 @@ export function lowerFaceRapidStarts({ passes, foot: footIn, stockLoop, gap }) {
             const m = (free + touch) / 2;
             if (hits(m, p.z)) touch = m; else free = m;
           }
-          const xs = Math.ceil((free + gap) * 1000) / 1000;
+          const xs = Math.ceil((free + gap) * 1000 - 1e-7) / 1000;
           // `rapidToStart`: emise sjede rychloposuvem až sem — její vlastní model zbytku
           // odebírá plánovací stopou (jen nos) a tělo natočené destičky nezná.
           if (xs < p.xStart - MIN_DROP) { p.xStart = xs; p.rapidToStart = true; n++; }

@@ -70,7 +70,7 @@ export function grooveFaceGeom(prms, stockLoop = null) {
   const fa = allowX + finAllow;
   const span = (r2 - r1) - 2 * fa;
   if (span < w - 1e-6) return fail(`Zápich ${(r2 - r1).toFixed(2)} mm se s přídavky stěn (2 × ${fa.toFixed(2)}) nevejde na destičku ${w} mm — zmenši přídavky.`);
-  const n = span - w < 1e-6 ? 1 : Math.ceil((span - w) / (STEP_FRAC * w)) + 1;
+  const n = span - w < 1e-6 ? 1 : Math.ceil((span - w) / (STEP_FRAC * w) - 1e-9) + 1;
   const step = n > 1 ? (span - w) / (n - 1) : 0;
   const xOfU = (u) => r1 + u + w - r;
   // Osově: střed rohu je o r nad ostřím; d = hloubka od čela do materiálu.

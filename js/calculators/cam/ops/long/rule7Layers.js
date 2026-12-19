@@ -142,7 +142,7 @@ export function genRule7Layers(D) {
     const zOut = regionTop + clearZ;
     if (!Number.isFinite(zOut) || noseR <= 0) return false;
     for (const sg of segs || []) {
-      const n = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.25));
+      const n = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.25 - 1e-9));
       for (let k = 0; k <= n; k++) {
         const p = segAt(sg, k / n);
         if (p.z + noseR <= zOut) continue;
@@ -162,7 +162,7 @@ export function genRule7Layers(D) {
   // Projel nos některého dřívějšího průchodu bodem (x, z)?
   const passedAt = (x, z) => {
     const near = (sg) => {
-      const n = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.05));
+      const n = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.05 - 1e-9));
       for (let k = 0; k <= n; k++) { const q = segAt(sg, k / n); if (Math.hypot(q.x - x, q.z - z) < 0.03) return true; }
       return false;
     };
@@ -184,7 +184,7 @@ export function genRule7Layers(D) {
   // vrstvou y" / „dno" s hranicemi dopočtenými bisekcí.
   const runsAt = (y, zA, zB) => {
     const above = (z) => O(z) > y + EPS;
-    const n = Math.max(1, Math.ceil((zA - zB) / H));
+    const n = Math.max(1, Math.ceil((zA - zB) / H - 1e-9));
     const runs = [];
     let prevZ = zA, prevA = above(zA), cur = { above: prevA, z0: zA, z1: zA };
     for (let k = 1; k <= n; k++) {
@@ -207,7 +207,7 @@ export function genRule7Layers(D) {
   // polotovaru pod STŘEDEM nosu — kružnice sahá o R za konec polotovaru a
   // vrstva by jela R posuvem vzduchem.
   const floorMat = (r, y) => {
-    const n = Math.max(1, Math.ceil((r.z0 - r.z1) / H));
+    const n = Math.max(1, Math.ceil((r.z0 - r.z1) / H - 1e-9));
     let zs = null, ze = null, zeCircle = null;
     const colMat = (z) => { const t = stockTop(z); return t !== null && t > Math.max(y - noseR, 0) + MAT; };
     let zPrevNo = null, zeNext = null;
@@ -275,7 +275,7 @@ export function genRule7Layers(D) {
   // úrovně `up`, počínaje od paty `zFoot` směrem `dir` (+1 = proti jízdě).
   const wallZ = (run, zFoot, up, dir) => {
     const zEnd = dir > 0 ? run.z0 : run.z1;
-    const n = Math.max(1, Math.ceil(Math.abs(zEnd - zFoot) / H));
+    const n = Math.max(1, Math.ceil(Math.abs(zEnd - zFoot) / H - 1e-9));
     for (let k = 1; k <= n; k++) {
       const z = zFoot + (zEnd - zFoot) * k / n;
       if (O(z) >= up - 1e-6) {
@@ -693,7 +693,7 @@ export function genRule7Layers(D) {
   // Vodorovné plošiny offsetu (schody) v oblasti s úrovní v (lo, hi).
   const flatsIn = (zA, zB, lo, hi) => {
     const out = [];
-    const n = Math.max(1, Math.ceil((zA - zB) / H));
+    const n = Math.max(1, Math.ceil((zA - zB) / H - 1e-9));
     let run = null, prev = null;
     for (let k = 0; k <= n; k++) {
       const z = zA - (zA - zB) * k / n, o = O(z);
@@ -814,7 +814,7 @@ export function genRule7Layers(D) {
     // POSLEDNÍ VRSTVA NA DNĚ oblasti (pravidlo 3): nejnižší bod offsetu, když
     // ho žebřík minul o víc než pár setin.
     let fMin = Infinity;
-    const n = Math.max(1, Math.ceil((zA - zB) / H));
+    const n = Math.max(1, Math.ceil((zA - zB) / H - 1e-9));
     for (let k = 0; k <= n; k++) { const v = O(zA - (zA - zB) * k / n); if (v < fMin) fMin = v; }
     if (Number.isFinite(fMin) && Number.isFinite(lastD) && fMin + 0.02 < lastD - 0.05
         && !floorLevels.has((fMin + 0.02).toFixed(3))) {

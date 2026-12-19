@@ -113,7 +113,7 @@ function peakTouched(list, upTo, lo) {
     if (q.ramp && Number.isFinite(q.ramp.x0))
       segs.push({ type: 'line', x1: q.ramp.x0, z1: q.ramp.z0, x2: q.x, z2: q.zStart });
     for (const s of segs) {
-      const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.2));
+      const n = Math.max(2, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.2 - 1e-9));
       for (let i = 0; i <= n; i++) { const r = segAt(s, i / n); if (near(r.x, r.z)) return true; }
     }
   }

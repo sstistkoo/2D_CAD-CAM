@@ -112,7 +112,7 @@ function humpRidden(keyed, upTo, a, b, humps) {
     if (q.ramp && Number.isFinite(q.ramp.x0)) segs.push({ type: 'line', x1: q.ramp.x0, z1: q.ramp.z0, x2: q.x, z2: q.zStart });
     for (const sg of segs) {
       if (![sg.x1, sg.z1, sg.x2, sg.z2].every(Number.isFinite)) continue;
-      const n = Math.max(2, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.2));
+      const n = Math.max(2, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.2 - 1e-9));
       for (let i = 0; i <= n; i++) { const r = at(sg, i / n); if (near(r.x, r.z)) return true; }
     }
   }
@@ -235,7 +235,7 @@ export function leadInTail(li, xTop) {
     const s = li[k];
     if (s.x1 <= xTop + 0.01 && k > 0) continue;
     if (s.x1 <= xTop + 0.01) return li.slice();
-    const n = Math.max(8, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05));
+    const n = Math.max(8, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.05 - 1e-9));
     let t0 = 1;
     for (let j = n; j >= 0; j--) {
       if (at(s, j / n).x > xTop + 0.01) {

@@ -760,7 +760,7 @@ export function genLongPasses(ctx) {
     for (const g of segs) {
       if (!Number.isFinite(g.x1) || !Number.isFinite(g.z1) || !Number.isFinite(g.x2) || !Number.isFinite(g.z2)) continue;
       const arc = g.type === 'arc' && Number.isFinite(g.startAngle) && Number.isFinite(g.endAngle);
-      const n = Math.max(2, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / 0.05));
+      const n = Math.max(2, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / 0.05 - 1e-9));
       for (let j = 0; j <= n; j++) {
         const t = j / n;
         let x, z;
@@ -2538,7 +2538,7 @@ export function genLongPasses(ctx) {
         let k = 0, cutAt = null;
         while (k < li.length) {
           const s = li[k];
-          const n = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.3));
+          const n = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.3 - 1e-9));
           let first = -1;
           const arc = s.type === 'arc' && Number.isFinite(s.startAngle) && Number.isFinite(s.endAngle);
           for (let j = 0; j <= n; j++) {
@@ -2721,7 +2721,7 @@ export function genLongPasses(ctx) {
           const pts = [];
           lo.forEach((sg, k) => {
             const arcS = sg.type === 'arc' && Number.isFinite(sg.startAngle) && Number.isFinite(sg.endAngle);
-            const m = Math.max(2, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.2));
+            const m = Math.max(2, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.2 - 1e-9));
             for (let j = k === 0 ? 0 : 1; j <= m; j++) {
               const t = j / m;
               if (arcS) {

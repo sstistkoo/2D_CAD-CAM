@@ -45,7 +45,7 @@ function sampleSegment(seg, chord = 0.2) {
   }
   if (seg.dir === 'G2' && eA > sA) eA -= 2 * Math.PI;
   if (seg.dir === 'G3' && eA < sA) eA += 2 * Math.PI;
-  const steps = Math.max(2, Math.min(64, Math.ceil(seg.r * Math.abs(eA - sA) / chord)));
+  const steps = Math.max(2, Math.min(64, Math.ceil(seg.r * Math.abs(eA - sA) / chord - 1e-9)));
   const pts = [];
   for (let j = 0; j <= steps; j++) {
     const a = sA + (eA - sA) * (j / steps);

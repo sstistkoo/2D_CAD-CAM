@@ -97,7 +97,7 @@ export function clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop
       for (let k = 0; k < lo.length && cut < 0; k++) {
         const s = lo[k];
         if (s.type === 'line') {
-          const n = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / dz));
+          const n = Math.max(1, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / dz - 1e-9));
           for (let j = 1; j <= n; j++) {
             const t = j / n, x = s.x1 + (s.x2 - s.x1) * t, zz = s.z1 + (s.z2 - s.z1) * t;
             if (areaAt(x, zz) > tol) {

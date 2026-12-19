@@ -283,7 +283,7 @@ export function emitRoughing(E) {
   const emitRampHeadRapid = (x1, z1) => {
     if (typeof rapidStopXAt !== 'function') return;
     const x0 = cur.x, z0 = cur.z, len = Math.hypot(x1 - x0, z1 - z0);
-    const n = Math.ceil(len);
+    const n = Math.ceil(len - 1e-9);
     if (n < 4) return;
     const at = (t) => ({ x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t });
     // Měří se SOUHRN od začátku rampy (jako P5: průměr přes pohyb), ne každý
@@ -338,7 +338,7 @@ export function emitRoughing(E) {
   // První blok vydá s aktuálním čítačem, další si čítač posunou samy.
   const emitAirZ = (X, zTo) => {
     const z0 = cur.z;
-    const n = Math.max(1, Math.ceil(Math.abs(zTo - z0)));
+    const n = Math.max(1, Math.ceil(Math.abs(zTo - z0) - 1e-9));
     const runs = [];
     // Blok 16 mm se ptá NAJEDNOU: stopa kousku je podmnožinou stopy bloku,
     // takže když nenarazí blok, nenarazí žádný jeho milimetr (výsledek je
@@ -476,7 +476,7 @@ export function emitRoughing(E) {
         let a0 = seg.startAngle, a1 = seg.endAngle;
         if (seg.dir === 'G2' && a1 > a0) a1 -= 2 * Math.PI;
         if (seg.dir === 'G3' && a1 < a0) a1 += 2 * Math.PI;
-        const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * seg.r / 0.2));
+        const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) * seg.r / 0.2 - 1e-9));
         for (let k = 1; k <= n; k++) {
           const a = a0 + (a1 - a0) * k / n;
           add(seg.cx + Math.sin(a) * seg.r, seg.cz + Math.cos(a) * seg.r);
@@ -955,7 +955,7 @@ calc.passes.forEach((pass, i) => {
       // Poslední místo před materiálem, kde je kružnice nosu Vůli Z (měřeno
       // vzdáleností) od plánovacího obrysu; nikdy dál než dosavadní odstup.
       const zOld = firstCutZ - zDir * rapidStopZ;
-      const n = Math.max(1, Math.ceil(Math.abs(firstCutZ - zOld) / 0.05));
+      const n = Math.max(1, Math.ceil(Math.abs(firstCutZ - zOld) / 0.05 - 1e-9));
       let zNew = zOld;
       for (let k = 0; k <= n; k++) {
         const z = zOld + (firstCutZ - zOld) * k / n;
@@ -1313,7 +1313,7 @@ calc.passes.forEach((pass, i) => {
     const bodySpanZ = insGc.flatSpanZ || 0;
     const maxOffsetUnder = (zc) => {
       let m = gcOffsetXAt(zc);
-      const n = Math.ceil(bodySpanZ / 0.25);
+      const n = Math.ceil(bodySpanZ / 0.25 - 1e-9);
       for (let k = 1; k <= n; k++) {
         const o = gcOffsetXAt(zc + dirZR * bodySpanZ * k / n);
         if (o !== null && (m === null || o > m)) m = o;

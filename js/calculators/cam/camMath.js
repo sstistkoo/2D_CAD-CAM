@@ -68,7 +68,7 @@ export function wallPlungeOn(prms) {
 // Okraj mezi vzorkem s předlohou a bez ní se proto dohledá půlením a jde do
 // maxima taky.
 export function partingEnvelopeAt(xAt, z, span, dir, h = 0.4) {
-  const inner = Math.max(1, Math.ceil(span / h));
+  const inner = Math.max(1, Math.ceil(span / h - 1e-9));
   let m = null;
   const take = (x) => { if (x !== null && (m === null || x > m)) m = x; };
   let tPrev = 0, xPrev = null;
@@ -99,7 +99,7 @@ export function partingEnvelopeAt(xAt, z, span, dir, h = 0.4) {
 // jízdy, od zFrom po zTo) místo rovnoměrné — kus delší obálky vzorkovaný
 // stejně jako celek (dokončování po úsecích, ops/finish.js).
 export function samplePartingEnvelope(xAt, zFrom, zTo, span, dir, h = 0.4, tol = 0.01, breakZ = null, grid = null) {
-  const n = Math.max(1, Math.ceil(Math.abs(zTo - zFrom) / h));
+  const n = Math.max(1, Math.ceil(Math.abs(zTo - zFrom) / h - 1e-9));
   // Mřížka vzorků = rovnoměrná + ZLOMY předlohy (`breakZ`). Bez zlomů se rovná
   // úsečka nahradí TĚTIVOU přes mrížku a dráha z ní vyjede na stranu vzduchu:
   // čelo Z138,785→139,523 (na 29,6 mm v X) se vzorkovalo po 0,375 mm, zlomy na
@@ -565,7 +565,7 @@ export function arcSteps(r, scale) {
   const rPix = Math.abs(r) * scale;
   if (!(rPix > 0.5)) return 8;
   const dTheta = 2 * Math.sqrt((2 * 0.4) / rPix);
-  return Math.max(8, Math.min(720, Math.ceil((2 * Math.PI) / dTheta)));
+  return Math.max(8, Math.min(720, Math.ceil((2 * Math.PI) / dTheta - 1e-9)));
 }
 
 export function dist(p1, p2) {

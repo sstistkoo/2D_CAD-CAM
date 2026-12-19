@@ -197,7 +197,7 @@ function standingMaterial(passes, stock, noseR, step) {
 export function gouges(moves, fR) {
   for (let i = 1; i < moves.length; i++) {
     const p = moves[i - 1], q = moves[i];
-    const n = Math.max(2, Math.ceil(Math.abs(q.z - p.z) / 0.25));
+    const n = Math.max(2, Math.ceil(Math.abs(q.z - p.z) / 0.25 - 1e-9));
     for (let k = 1; k < n; k++) {
       const t = k / n;
       if (p.x + (q.x - p.x) * t < fR(p.z + (q.z - p.z) * t) - 0.01) return true;
@@ -491,7 +491,7 @@ export function dropUnderOffset({ passes, start = 0, raw }) {
     const p = passes[i];
     if (!p || p.type !== 'long' || !Number.isFinite(p.x) || !Number.isFinite(p.zStart) || !Number.isFinite(p.zEnd)) continue;
     const lo = Math.min(p.zStart, p.zEnd), hi = Math.max(p.zStart, p.zEnd);
-    const k = Math.max(2, Math.ceil((hi - lo) / DS));
+    const k = Math.max(2, Math.ceil((hi - lo) / DS - 1e-9));
     // Vrstva PŘÍMO NA VĚTVI OFFSETU pod ním není (uživatel 6. 12. 2026,
     // round-r10-face-small-fillet, úzký držák): offset úzké drážky (Z32,5–37,1,
     // užší než nos) rozhodí odstranění smyček a most X18,403 přeteče přes mělké

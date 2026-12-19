@@ -183,7 +183,7 @@ if (ins.cutsFullWidth) {
         // zápich dojede po obálce jako dřív; svislé čelo vzal celé sám.
         if (partingEnvelopeAt(offsetXAt, p.z, w2R, dirM, 0.4) === null) {
           let zS = null;
-          const n = Math.max(1, Math.ceil(Math.abs(zEnd - p.z) / 0.05));
+          const n = Math.max(1, Math.ceil(Math.abs(zEnd - p.z) / 0.05 - 1e-9));
           let za = p.z;
           for (let i = 1; i <= n && zS === null; i++) {
             const zb = p.z + (zEnd - p.z) * (i / n);

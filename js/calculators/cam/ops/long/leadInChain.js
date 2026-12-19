@@ -142,7 +142,7 @@ export function makeLeadInChain({ T, newCutArea, step, plungeTan, offsetXAt,
     const cand = { type: 'long', x: p.x, zStart: best.zStart, zEnd: p.zEnd, ramp: r };
     if (holderFitArea(best.zStart, p.x, 0, ownCutOf(cand)) > HOLDER_FIT_TOL) return null;
     const len = Math.hypot(best.zStart - r.z0, p.x - r.x0);
-    const n = Math.max(1, Math.min(64, Math.ceil(len)));
+    const n = Math.max(1, Math.min(64, Math.ceil(len - 1e-9)));
     for (let k = 1; k <= n; k++) {
       const t = k / n, zi = r.z0 + (best.zStart - r.z0) * t, xi = r.x0 + (p.x - r.x0) * t;
       if (holderFitArea(zi, xi, 0, [{ z1: r.z0, x1: r.x0, z2: zi, x2: xi }]) > 0.05) return null;

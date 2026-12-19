@@ -28,7 +28,7 @@ export function makeHolderTrim({ holderClampZEnd, onLeadOutTrim = null }) {
     const st = stair ? holderClampZEnd?.stairForbidden : null;
     const test = t0 && st ? (x, z) => t0(x, z) || st(x, z) : t0;
     if (!test) return false;
-    const n = Math.max(1, Math.min(32, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.5)));
+    const n = Math.max(1, Math.min(32, Math.ceil(Math.hypot(s.x2 - s.x1, s.z2 - s.z1) / 0.5 - 1e-9)));
     for (let k = 0; k <= n; k++) {
       const t = k / n;
       if (test(s.x1 + (s.x2 - s.x1) * t, s.z1 + (s.z2 - s.z1) * t)) return true;

@@ -39,7 +39,7 @@ export function warnRangeStartBite({ passes, limit, stockLoop, sgnF, rNose, step
   if (!p) return null;
   const floor = p.z + sgnF * rNose;                 // spodek nosu ve směru marche
   const x0 = Math.min(p.xEnd, p.xSurface ?? p.xStart), x1 = Math.max(p.xEnd, p.xSurface ?? p.xStart);
-  const n = Math.max(2, Math.ceil((x1 - x0) / 0.25));
+  const n = Math.max(2, Math.ceil((x1 - x0) / 0.25 - 1e-9));
   let bite = 0;
   for (let k = 0; k <= n; k++) {
     const x = x0 + (x1 - x0) * k / n;

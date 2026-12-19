@@ -19,7 +19,7 @@ export { clipUnderSkippedZones } from './skippedLayerClip.js';   // roughLong.js
 function upToDescent(segs) {
   for (let k = 0; k < segs.length; k++) {
     const g = segs[k];
-    const n = Math.max(4, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / 0.2));
+    const n = Math.max(4, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / 0.2 - 1e-9));
     let prev = sampleX(g, 0);
     for (let j = 1; j <= n; j++) {
       const q = sampleX(g, j / n);

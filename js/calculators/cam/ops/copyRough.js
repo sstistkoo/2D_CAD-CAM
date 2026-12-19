@@ -83,7 +83,7 @@ function segPoints(s, out) {
     let a0 = s.startAngle, a1 = s.endAngle;
     if (s.dir === 'G2' && a1 > a0) a1 -= 2 * Math.PI;
     if (s.dir === 'G3' && a1 < a0) a1 += 2 * Math.PI;
-    const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) * s.r / SAMPLE));
+    const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) * s.r / SAMPLE - 1e-9));
     for (let k = 0; k <= n; k++) {
       const a = a0 + (a1 - a0) * k / n;
       out.push({ x: s.cx + Math.sin(a) * s.r, z: s.cz + Math.cos(a) * s.r });
@@ -92,7 +92,7 @@ function segPoints(s, out) {
   }
   const p1 = s.p1 || { x: s.x1, z: s.z1 }, p2 = s.p2 || { x: s.x2, z: s.z2 };
   if (!p1 || !p2 || !Number.isFinite(p1.x) || !Number.isFinite(p2.x)) return;
-  const n = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z) / SAMPLE));
+  const n = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z) / SAMPLE - 1e-9));
   for (let k = 0; k <= n; k++) out.push({ x: p1.x + (p2.x - p1.x) * k / n, z: p1.z + (p2.z - p1.z) * k / n });
 }
 
@@ -130,7 +130,7 @@ export function samplePath(path) {
   const out = [...ok[0]];
   for (let k = 1; k < ok.length; k++) {
     const a = out[out.length - 1], b = ok[k][0];
-    const m = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / SAMPLE));
+    const m = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / SAMPLE - 1e-9));
     for (let j = 1; j < m; j++) out.push({ x: a.x + (b.x - a.x) * j / m, z: a.z + (b.z - a.z) * j / m, conn: true });
     out.push(...ok[k]);
   }
@@ -288,7 +288,7 @@ export function densify(pts) {
   const out = [pts[0]];
   for (let k = 1; k < pts.length; k++) {
     const a = pts[k - 1], b = pts[k];
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / SAMPLE));
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / SAMPLE - 1e-9));
     for (let m = 1; m <= n; m++) out.push({ ...b, x: a.x + (b.x - a.x) * m / n, z: a.z + (b.z - a.z) * m / n });
   }
   return out;
@@ -347,7 +347,7 @@ function withEntryRamp(run, s, touch, allowed, clearOfPart, colFree) {
   if (!touch(S0)) return run;
   if (!(s > 1e-6)) return null;   // 0° = bez zanořování
   const lineOk = (A, B) => {
-    const n = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.z - A.z) / SAMPLE));
+    const n = Math.max(1, Math.ceil(Math.hypot(B.x - A.x, B.z - A.z) / SAMPLE - 1e-9));
     for (let m = 0; m <= n; m++) {
       const p = { x: A.x + (B.x - A.x) * m / n, z: A.z + (B.z - A.z) * m / n };
       if (!allowed(p) || !clearOfPart(p)) return false;
@@ -527,7 +527,7 @@ function maxStockDistance(loop, flat) {
   let worst = 0;
   for (let i = 0; i < loop.length; i++) {
     const a = loop[i], b = loop[(i + 1) % loop.length];
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2));
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2 - 1e-9));
     for (let k = 0; k < n; k++) {
       const p = { x: a.x + (b.x - a.x) * k / n, z: a.z + (b.z - a.z) * k / n };
       let d = Infinity;
@@ -586,8 +586,8 @@ export function genCopyPasses(ctx) {
     : (p) => pointInLoop(p, partLoop) === 'outside' && distToLoop(p, partLoop) >= minPart;
 
   const dist = maxStockDistance(plan, base);
-  const kMax = Math.min(COPY_MAX_PASSES, Math.ceil(dist / ap) + 1);
-  if (Math.ceil(dist / ap) + 1 > COPY_MAX_PASSES) {
+  const kMax = Math.min(COPY_MAX_PASSES, Math.ceil(dist / ap - 1e-9) + 1);
+  if (Math.ceil(dist / ap - 1e-9) + 1 > COPY_MAX_PASSES) {
     foundErrors.push({ type: 'warning', msg: `Kopírovací hrubování: přídavek odlitku by potřeboval víc než ${COPY_MAX_PASSES} průchodů — vnější část polotovaru zůstane. Pro tyč použijte Podélně nebo Čelně.` });
   }
   // Sklon mezní čáry zanoření: |ΔX| na mm Z (0° = bez zanořování).

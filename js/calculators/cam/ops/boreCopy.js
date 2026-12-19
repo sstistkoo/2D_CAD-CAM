@@ -102,7 +102,7 @@ const BAR_STEP = 0.25;
  */
 export function coredBarModel(g, noseR) {
   const zf = g.s * g.zF, depth = g.L + 1;
-  const n = Math.max(1, Math.ceil(depth / BAR_STEP));
+  const n = Math.max(1, Math.ceil(depth / BAR_STEP - 1e-9));
   const R = [];
   for (let i = 0; i <= n; i++) R.push(profileRAt(g.roughed, zf - i * BAR_STEP));
   const idx = (z) => Math.round((zf - g.s * z) / BAR_STEP);

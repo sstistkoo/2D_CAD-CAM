@@ -60,10 +60,10 @@ export function roundShoulderZones({ passes, from, step, rNose, stockLoop, partL
     // přestřelil a hustil i pásy, které výjimka pokrývá: part-23 R10 +30 průchodů).
     const leadPts = [];
     for (const j of prev) for (const sg of j.contourLeadOut || []) {
-      const m = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.25));
+      const m = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.25 - 1e-9));
       for (let t = 0; t <= m; t++) leadPts.push({ x: sg.x1 + (sg.x2 - sg.x1) * t / m, z: sg.z1 + (sg.z2 - sg.z1) * t / m });
     }
-    const n = Math.max(2, Math.ceil(2 * R / 0.25));
+    const n = Math.max(2, Math.ceil(2 * R / 0.25 - 1e-9));
     const cols = [];
     for (let k = 0; k <= n; k++) {
       const x = q.xEnd - R + 2 * R * k / n;

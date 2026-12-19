@@ -176,7 +176,7 @@ const enforceLayerDepth = () => {
           if (sg.x2 + 1e-9 >= coneAt(sg.z2)) { keepL.push(sg); continue; }
           if (sg.type !== 'line') break;
           let tOk = 0;
-          const N = Math.max(20, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.05));
+          const N = Math.max(20, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.05 - 1e-9));
           for (let k = 1; k <= N; k++) {
             const t = k / N;
             const x = sg.x1 + (sg.x2 - sg.x1) * t, z = sg.z1 + (sg.z2 - sg.z1) * t;

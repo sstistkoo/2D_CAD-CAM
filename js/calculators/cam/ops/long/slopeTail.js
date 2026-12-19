@@ -249,7 +249,7 @@ function stockAbove(c, stockTopAt) {
   const segs = [[c.ramp.x0, c.ramp.z0, c.x, c.zStart], [c.x, c.zStart, c.x, c.zEnd]];
   let len = 0;
   for (const [x0, z0, x1, z1] of segs) {
-    const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.25));
+    const n = Math.max(1, Math.ceil(Math.abs(z1 - z0) / 0.25 - 1e-9));
     for (let k = 1; k <= n; k++) {
       const z = z0 + (z1 - z0) * (k - 0.5) / n, xp = x0 + (x1 - x0) * (k - 0.5) / n, st = stockTopAt(z);
       if (st !== null && st > xp + 0.05) len += Math.abs(z1 - z0) / n;

@@ -117,7 +117,7 @@ export function passDepth(pass, { topAt, tipR = 0, step = 0, margin = 0, marginZ
   if (pass.type !== 'long' || typeof topAt !== 'function' || !Number.isFinite(pass.x)) return null;
   const z0 = pass.zStart, z1 = pass.zEnd;
   if (!Number.isFinite(z0) || !Number.isFinite(z1)) return null;
-  const n = Math.max(2, Math.min(400, Math.ceil(Math.abs(z1 - z0) / 0.5)));
+  const n = Math.max(2, Math.min(400, Math.ceil(Math.abs(z1 - z0) / 0.5 - 1e-9)));
   let ap = null;
   for (let k = 0; k <= n; k++) {
     const top = topAt(z0 + (z1 - z0) * (k / n));
@@ -136,7 +136,7 @@ export function passDepth(pass, { topAt, tipR = 0, step = 0, margin = 0, marginZ
  */
 export function moveDepth(x1, z1, x2, z2, { topAt, tipR = 0, margin = 0 }) {
   if (typeof topAt !== 'function') return null;
-  const n = Math.max(2, Math.min(400, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.5)));
+  const n = Math.max(2, Math.min(400, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.5 - 1e-9)));
   let ap = null;
   for (let k = 0; k <= n; k++) {
     const t = k / n, x = x1 + (x2 - x1) * t, top = topAt(z1 + (z2 - z1) * t);

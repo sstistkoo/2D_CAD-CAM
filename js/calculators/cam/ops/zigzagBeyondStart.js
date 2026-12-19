@@ -130,7 +130,7 @@ export function zigzagBeyondStart({ passes, start = 0, raw, stock, noseR = 0, st
     // Zpět po dně (offset může k stěně stoupat), nanejvýš ap nad koncem.
     if (!lastM || !(lastM.z < zHi + noseR + 2.5) || !(zBack > lastM.z + 0.5)) continue;
     let ok = true;
-    const n = Math.max(1, Math.ceil((zBack - lastM.z) / 0.5));
+    const n = Math.max(1, Math.ceil((zBack - lastM.z) / 0.5 - 1e-9));
     const pts = [];
     for (let k = 1; k <= n && ok; k++) {
       const z = lastM.z + (zBack - lastM.z) * k / n, x = Math.max(lastM.x, W.fR(z) + 0.03);
