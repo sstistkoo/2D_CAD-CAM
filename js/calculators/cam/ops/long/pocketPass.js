@@ -17,7 +17,7 @@ import { getInsert } from '../../inserts/index.js';
 import { plungeDisabled } from '../../camMath.js';
 import { leadInTail } from './humpOrder.js';
 import { wallEntryLeadIn } from './wallEntry.js';
-import { pocketCornerBuried, pocketPathBuried } from './pocketCornerBuried.js';
+import { pocketCornerBuried, pocketPathBuried, dropBuriedEntryPrefix } from './pocketCornerBuried.js';
 import { dropCutLeadInPrefix } from './leadInCutPrefix.js';
 
 // Zákrok kapsy (nájezd po kontuře + rampa + dno + dojezd) skoro nic neubere:
@@ -1139,7 +1139,10 @@ const clipToHolderWindow = (segs) => {
 // po ořezu kolineární kousky zase slijeme (jinak sekaný G-kód).
 const _rawLeadIn = prms.noStepRoughing ? clipToHolderWindow(dropMicro(traceOffsetPath(cleanStartZ, cleanBottomZ))) : [];
 const _rawLeadOut = prms.noStepRoughing ? clipToHolderWindow(dropMicro(traceOffsetPath(cleanBottomZ, exitZ))) : [];
-const cleanLeadIn = mergeCollinearSegs(holderTrimLeadIn(subdivideLineSegs(_rawLeadIn), true));
+const _liFine = holderTrimLeadIn(subdivideLineSegs(_rawLeadIn), true);
+// Začátek nájezdu v plném materiálu → začne prvním volným bodem (pocketCornerBuried.js).
+const _liFree = cleanApproach ? _liFine : dropBuriedEntryPrefix(_liFine, buriedCutArea || newCutArea, step);
+const cleanLeadIn = mergeCollinearSegs(_liFree || []);
 const cleanLeadOut = mergeCollinearSegs(holderTrimLeadOut(subdivideLineSegs(_rawLeadOut), true));
 // ── DNO kapsy vs. TVRDÁ obálka držáku ──────────────────────────
 // Trasy výš hlídá jen MĚKKÁ oblast (držák smí drhnout o přídavkovou
@@ -1172,6 +1175,7 @@ if (!skipRiskyPocketEmit && isParting) {
 // čáry) k rohu nedosáhly — dobrání od rohu by sjelo svisle do plného materiálu
 // a jelo dno plnou hloubkou (pocketCornerBuried.js, karusel 11. 11. 2026).
 const _cutFn = typeof buriedCutArea === 'function' ? buriedCutArea : typeof newCutArea === 'function' ? newCutArea : null;
+if (_liFree === null && !skipRiskyPocketEmit) { skipRiskyPocketEmit = true; cnt.pocketBuriedCornerSkips = (cnt.pocketBuriedCornerSkips || 0) + 1; }
 if (!skipRiskyPocketEmit && !cleanApproach && (pocketCornerBuried(passes, corner, step, _cutFn)
     || pocketPathBuried(passes, [...cleanLeadIn, ...cleanLeadOut], step, _cutFn))) {
   skipRiskyPocketEmit = true;

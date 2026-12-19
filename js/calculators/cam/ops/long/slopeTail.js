@@ -143,7 +143,10 @@ function tailCandidate(x, run, { passes, step, plungeTan, tanMax, offsetXAt, sto
     // tenhle krok) — vrstva, která nic neubere, se nevydá (pravidlo 9).
     // Ve druhém kole (`beyond`) bere klín i průchod na TÉŽE hloubce (krok na
     // dno pod jiným průchodem, lathe-left-neutral-holder-front-dn X7,764).
-    if (takenBefore(c, passes, beyond ? -0.05 : 0.05)) return null;
+    // V prvním kole stačí průchod o 0,01 mm níž: krok leží o 0,02 nad offsetem
+    // (`ob + 0.02`), dno kapsy přesně na něm — s rezervou 0,05 se nezapočetlo
+    // a krok jel celé dno vzduchem (odlitek, úsek 6, VJ, ap 2,5: X8,264 nad X8,244).
+    if (takenBefore(c, passes, beyond ? -0.05 : 0.01)) return null;
     // Nad dráhou kroku musí stát polotovar (offsetová čára polotovaru JE
     // materiál, pravidlo 9) — jinak by jel vzduchem.
     if (stockTopAt && !stockAbove(c, stockTopAt)) return null;

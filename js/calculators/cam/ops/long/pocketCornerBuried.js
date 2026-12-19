@@ -81,3 +81,27 @@ export function pocketPathBuried(passes, segs, step, newCutArea) {
   }
   return false;
 }
+
+/**
+ * ZAČÁTEK NÁJEZDU DOBRÁNÍ V PLNÉM MATERIÁLU (19. 12. 2026). Nájezd ořízlý
+ * obálkou držáku nemusí začínat v rohu kapsy, ale kdekoli na dně — emise
+ * k jeho začátku sjede svisle. Vrstvy, které začaly rampou od hranice rozsahu
+ * až za tím místem, tam nechaly materiál pod mezní čarou zanoření (pravidlo 6)
+ * a sjezd do něj řezal kolmo (odlitek, úsek 6, nůž VJ, ap 2,5: `G1 X10.243`
+ * 13 mm dolů, 26 mm², a držák v kolizi se zbytkem u meze rozsahu).
+ * Body nájezdu, kde by svislý sjezd o ap ubral víc než 0,5 mm² (práh P6
+ * kontroly pravidel), se vynechají; nájezd začne prvním volným bodem.
+ * @param {Array} segs  nájezd (úsečky jemně rozdělené, viz subdivideLineSegs)
+ * @returns {Array|null} zbytek nájezdu; null = volný bod není (dobrání nevydat)
+ */
+export const ENTRY_DROP_MAX_CUT = 0.5;
+export function dropBuriedEntryPrefix(segs, newCutArea, step) {
+  if (!Array.isArray(segs) || segs.length === 0 || typeof newCutArea !== 'function') return segs;
+  const ap = Number(step) || 0;
+  if (!(ap > 0)) return segs;
+  const buried = (x, z) => newCutArea([{ type: 'line', x1: x + ap, z1: z, x2: x, z2: z }]) > ENTRY_DROP_MAX_CUT;
+  for (let k = 0; k < segs.length; k++) {
+    if (!buried(segs[k].x1, segs[k].z1)) return k === 0 ? segs : segs.slice(k);
+  }
+  return null;
+}
