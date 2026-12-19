@@ -19,6 +19,14 @@ import { toolSweep, polyUnion, polyDifference, polyIntersect, polyArea } from '.
 
 /** Stejná mez jako P5 v `scripts/cam_rules_check.mjs` (mm² na mm dráhy = „nic neubral“). */
 export const LEAD_IDLE_AREA_PER_MM = 0.01;
+/**
+ * Šum booleovských operací (Clipper2, přesnost 1e-4 na souřadnici) v ploše
+ * pásu po dráze: obě hrany pásu se zaokrouhlí, tedy až ~1e-4 mm² na mm a hranu.
+ * Přičítá se ke KAŽDÉMU porovnání s mezí — o úseku přesně na mezi pak
+ * nerozhoduje poslední číslice (u7-VJ čelně: 0,23412 / 0,23420 proti 0,23412
+ * podle polohy dílu, 18. 12. 2026).
+ */
+const AREA_NOISE_PER_MM = 2e-4;
 
 // MÍSTNÍ SOUŘADNICE (18. 12. 2026, karusel zrcadlem čelně u1-SB): booleovské
 // operace (Clipper2, přesnost 1e-4) dávaly u téže geometrie jinou plochu podle
@@ -61,7 +69,7 @@ export function trimIdleLeadOuts({ passes, foot, faceLeft, step, stockLoop = nul
         // Polotovar rozhoduje jen o úseku CELÉM nad ním (jasný vzduch). Ořez nové
         // plochy polotovarem ne: obálka `cov` je větší než skutečný úběr a dojezd
         // po 45° mezní čáře (part-23, 1,65 mm²) by vypadl.
-        const lim = LEAD_IDLE_AREA_PER_MM * Math.max(len, 1e-9);
+        const lim = (LEAD_IDLE_AREA_PER_MM + AREA_NOISE_PER_MM) * Math.max(len, 1e-9);
         const hasStock = stockL && stockL.length > 2;
         let air = hasStock && Math.abs(polyArea(polyIntersect(sw, [stockL]))) < lim;
         // POLYGON: široké tělo (CB 12,9 mm) se šikmým dojezdem dotkne polotovaru,
@@ -70,15 +78,12 @@ export function trimIdleLeadOuts({ passes, foot, faceLeft, step, stockLoop = nul
         // CB/SB: 10,2 mm, nová plocha 0,93 mm², z toho v polotovaru 0,005 mm²;
         // úsek 5 SB/CL/WL). Tam rozhoduje nová plocha ořezaná polotovarem.
         // Kulatá ne (viz výš, part-23: S5 dojezd po 45° do konce mezní čáry).
-        // + 2e-4·délka = šum Clipperu (přesnost 1e-4 na obou hranách pásu): u7-VJ
-        // čelně (dojezd 23,4 mm o 0,009 pod už sebraným dnem) vycházelo 0,23412
-        // nebo 0,23420 proti mezi 0,23412 podle polohy dílu (18. 12. 2026).
-        if (!air && hasStock && bodyWide && Math.abs(polyArea(polyIntersect(polyDifference(sw, cov), [stockL]))) < lim + 2e-4 * len) air = true;
+        if (!air && hasStock && bodyWide && Math.abs(polyArea(polyIntersect(polyDifference(sw, cov), [stockL]))) < lim) air = true;
         gain.push({ len, a: air ? 0 : Math.abs(polyArea(polyDifference(sw, cov))) });
         cov = polyUnion(cov, sw);
       }
       let keep = lo.length;
-      const idle = (k) => (lo[k].type || 'line') === 'line' && gain[k].a < LEAD_IDLE_AREA_PER_MM * Math.max(gain[k].len, 1e-9);
+      const idle = (k) => (lo[k].type || 'line') === 'line' && gain[k].a < (LEAD_IDLE_AREA_PER_MM + AREA_NOISE_PER_MM) * Math.max(gain[k].len, 1e-9);
       // Přesah za rohem (< 0,5 mm) je jen rezerva úseku před ním: jede-li ten
       // vzduchem (po dně, které vzal už předchozí průchod — průchod nožů čelně
       // 14. 12. 2026, 23 mm po dně Z 204), nedrží ho ani přesah, který pár

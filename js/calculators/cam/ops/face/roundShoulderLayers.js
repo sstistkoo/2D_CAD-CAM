@@ -28,11 +28,15 @@ function stockLenBetween(loop, x, z0, z1) {
   return len;
 }
 
+// EDGE: sloupec přesně o R od nosu (mřížka sloupců je kotvená na q.xEnd, vrstvy
+// po kroku) — o „sahá / nesahá" rozhodoval poslední bit a pás se hustil podle
+// polohy dílu (karusel zrcadlem čelně u8-nR5, 18. 12. 2026). Táž tolerance platí
+// pro nos v reach() i pro body dojezdů níž.
+const EDGE = 1e-6;
+/** Jak hluboko pod/nad střed sahá nos poloměru R ve vodorovné vzdálenosti d; null = nesahá. */
+const noseDepth = (d, R) => (d <= R + EDGE ? Math.sqrt(Math.max(0, R * R - d * d)) : null);
 /** Jak daleko pod/nad střed sahá nos (R) ve sloupci X = x u průchodu končícího na xEnd; null = nesahá. */
-// +1e-6: sloupec přesně o R od konce vrstvy (mřížka sloupců je kotvená na
-// q.xEnd, vrstvy po kroku) — o „sahá / nesahá" rozhodoval poslední bit a pás se
-// hustil podle polohy dílu (karusel zrcadlem čelně u8-nR5, 18. 12. 2026).
-const reach = (x, xEnd, R) => (x >= xEnd ? R : (xEnd - x <= R + 1e-6 ? Math.sqrt(Math.max(0, R * R - (xEnd - x) ** 2)) : null));
+const reach = (x, xEnd, R) => (x >= xEnd ? R : noseDepth(xEnd - x, R));
 
 /**
  * Pásy mřížky, kde kulatý nos pod osazením vezme víc než `lim` (zprava, march −Z).
@@ -72,7 +76,8 @@ export function roundShoulderZones({ passes, from, step, rNose, stockLoop, partL
       }
       for (const c of leadPts) {
         const d = Math.abs(x - c.x);
-        if (d <= R) { const zl = c.z - Math.sqrt(R * R - d * d); if (zl < prevLow) prevLow = zl; }
+        const h = noseDepth(d, R);
+        if (h !== null && c.z - h < prevLow) prevLow = c.z - h;
       }
       // Materiál = polotovar BEZ dílu (smyčka polotovaru díl obsahuje).
       const mat = (z0, z1) => Math.max(0, stockLenBetween(stockLoop, x, z0, z1) - (partLoop ? stockLenBetween(partLoop, x, z0, z1) : 0));
