@@ -26,6 +26,9 @@
 // Minkowského součet (obálka držáku) a bod v polygonu s výchozí přesností
 // 2 desetinná místa = mřížka 0,01 mm v absolutních souřadnicích (u1 RD podélně,
 // u5 SB čelně; vrchol zakázané oblasti 252,58 / 252,583).
+// Posun 0,0371 (4 desetinná místa): krátký oblouk R 15,2 s tětivou 0,4 mm má
+// střed z koncových bodů v tisícinách o 0,004 mm jinde — porovnání toleruje
+// střed podle 2R / tětiva (camSweepShift.mjs), u2 nR5 to hlídá.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -43,7 +46,8 @@ describe('program nezávisí na poloze dílu v Z', () => {
   // [úsek, nůž, strategie, z druhé strany (zrcadlo), posuny]
   const cases = [[7, 'CL', 'long'], [9, 'CB', 'long'], [1, 'SB', 'face'], [8, 'nR5', 'face'], [7, 'VJ', 'face'],
     [2, 'DJ', 'long'], [5, 'nR5', 'face'], [5, 'nR3', 'long', true],
-    [1, 'RD', 'long', false, [0.137]], [5, 'SB', 'face', false, [0.137]]];
+    [1, 'RD', 'long', false, [0.137]], [5, 'SB', 'face', false, [0.137]],
+    [2, 'nR5', 'long', false, [0.0371]]];
   for (const [u, id, strat, mir, shifts = [-379, 100]] of cases) {
     it(`úsek ${u} nožem ${id} ${strat === 'face' ? 'čelně' : 'podélně'}${mir ? ' z druhé strany' : ''}: posun ${shifts.join(' a ')} = týž program`, async () => {
       const toShifted = await shiftConverter(ROOT);

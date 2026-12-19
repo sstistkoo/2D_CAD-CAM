@@ -55,6 +55,11 @@ export async function shiftConverter(root) {
  * po bodu: X stejné, Z o `d` dál, týž typ pohybu, střed oblouku posunutý.
  * Tolerance jako u zrcadla (camSweepMirror.mjs): řez 0,0015 mm (tisíciny
  * G-kódu), rychloposuv 0,06 mm (nájezd hledá místo po 0,05 mm).
+ * Střed oblouku si parser dopočítá z koncových bodů zaokrouhlených na tisíciny
+ * a z CR — u krátkého oblouku velkého poloměru (tětiva 0,4 mm, R 15,2) to
+ * posune střed o 0,004 mm, když posun dílu nemá tři desetinná místa (0,0371).
+ * Tolerance středu proto roste s poměrem 2R / tětiva; záměna krátkého a dlouhého
+ * oblouku (střed o ~2R jinde) i jiný poloměr se odhalí dál.
  * @param {object} a úsek (partProg s nožem), @param {object} b týž posunutý o d
  * @returns {Promise<string|null>} první rozdíl, null = shodné
  */
@@ -78,7 +83,9 @@ export async function shiftConsistency(root, a, b, d) {
       return `pohyb ${i}: X${p.x.toFixed(3)} Z${p.z.toFixed(3)} ≠ po posunu X${q.x.toFixed(3)} Z${(q.z - d).toFixed(3)}`;
     }
     if (p.type !== q.type) return `pohyb ${i}: ${p.type} ≠ po posunu ${q.type}`;
-    if (p.arcParams && q.arcParams && (Math.abs(p.arcParams.cx - q.arcParams.cx) > TOL || Math.abs(q.arcParams.cz - p.arcParams.cz - d) > TOL)) {
+    const tc = p.arcParams && i > 0 ? TOL * Math.max(1, 2 * p.arcParams.r / Math.max(1e-6, Math.hypot(p.x - pa[i - 1].x, p.z - pa[i - 1].z))) : TOL;
+    if (p.arcParams && q.arcParams && (Math.abs(p.arcParams.r - q.arcParams.r) > TOL
+      || Math.abs(p.arcParams.cx - q.arcParams.cx) > tc || Math.abs(q.arcParams.cz - p.arcParams.cz - d) > tc)) {
       return `pohyb ${i}: střed oblouku X${p.arcParams.cx.toFixed(3)} Z${p.arcParams.cz.toFixed(3)} ≠ po posunu`;
     }
   }
