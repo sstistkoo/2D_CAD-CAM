@@ -109,12 +109,16 @@ export function emitRoughing(E) {
   // úsek po Z těsně před ním (part-13 `N680` 7,2 mm, ubráno 0,0095 mm²).
   // Před úsekem k ≥ 1: jsou-li zbylé úseky jen úsečky a z aktuálního
   // plánovacího zbytku (od skutečné polohy) neuberou nic, nejedou se.
+  // „Nic" = práh pravidla 5 (0,01 mm²/mm) i u kulaté: přísný práh 0,002
+  // patří k `dropAirTail` (stěna, kterou plán vidí jen předem); tady zbytek
+  // zná i úsek před ním (u2 nR3 ap 2,5: výstup po stěně 3,1 mm ubral 0,02 mm²
+  // u konce — cíp po nosu R3 předchozí vrstvy, kontrola: posuv vzduchem).
   const leadOutRestInAir = (segs, k) => {
     if (k === 0) return false;
     let px = cur.x, pz = cur.z;
     for (let q = k; q < segs.length; q++) {
       const s = segs[q];
-      if (s.type !== 'line' || planCutsAlong(px, pz, s.x2, s.z2, airPerMm)) return false;
+      if (s.type !== 'line' || planCutsAlong(px, pz, s.x2, s.z2, 0.01)) return false;
       px = s.x2; pz = s.z2;
     }
     return true;

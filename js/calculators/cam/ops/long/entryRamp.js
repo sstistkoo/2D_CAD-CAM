@@ -175,6 +175,25 @@ export function makeEntryRamp({
     const top = residTopSafe(q.z);
     return top !== null && q.x >= top - 0.02;
   };
+  // ZAČÁTEK RAMPY POD DNEM MĚLČÍ VRSTVY (polygon, 20. 12. 2026, pravidlo 6).
+  // Polygon porovnává STŘED nosu s povrchem (`noseLiftX = 0`). Kde ale mělčí
+  // vrstva odlitek opravdu řezala, je povrch zbytku spodek JEJÍHO nosu
+  // (podlaha − R): rampa „od povrchu odlitku" začínající pod tou podlahou
+  // sjela svisle spodkem nosu do toho, co vrstva nechala (průchod nožů
+  // ap 2,5, u8 VJ R0,8: `G1 X16.925` 0,31 mm pod podlahou 17,239, kontrola
+  // 90°). Rampa pak pokračuje nahoru, až střed dojde na tu podlahu.
+  const underCutFloor = (q) => {
+    if (noseLiftX > 0 || !(noseR > 0)) return false;
+    const t = stockTopTab(q.z);
+    const tab = T.activeFloorTab || T.cutFloorTab;
+    if (t === null || !tab) return false;
+    const fi = (q.z - T.capZ0) / DZ_CAP;
+    let cut = -Infinity;
+    for (const i of [Math.floor(fi), Math.floor(fi) + 1]) {
+      if (i >= 0 && i < tab.length && tab[i] > cut) cut = tab[i];
+    }
+    return cut > q.x + 0.02 && cut - noseR < t;
+  };
   // KOTVU URČUJE SPODEK NOSU, NE STŘED (uživatel 25. 9. 2026): offsetová čára
   // polotovaru JE začátek polotovaru a rampa má začít tam, kde se jí spodek
   // rádiusu dotkne. Programovaný bod je střed nosu — měřený přímo proti čáře
@@ -214,7 +233,7 @@ export function makeEntryRamp({
     // a volající (`noseEntryRamp`) zkusí vjezd dál vlevo.
     const done = noseAware
       ? (q) => circleClearOfResid(q)
-      : (q) => !inStockBand(q) || atResidTop(q);
+      : (q) => !inStockBand(q) || (atResidTop(q) && !underCutFloor(q));
     const at = (t) => ({ x: X + t * plungeDirL.ux, z: zEntry + t * plungeDirL.uz });
     let t = 0;
     for (let i = 0; i < 300; i++) {

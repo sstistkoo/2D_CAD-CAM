@@ -12,6 +12,11 @@
 // (druhý vzduchem). Úsek 5 TG: krok na dno údolí, které už prošel dojezd po
 // oblouku G2 (takenBefore bral oblouk tětivou), a zbytek za límcem nad X max
 // bez varování (ops/long/xMaxCrest.js).
+// Úsek 2 nR3: výstup po stěně 3,1 mm, který ubere jen cíp po nosu předchozí
+// vrstvy (0,02 mm²), se nejede (roughEmit.js `leadOutRestInAir`, práh P5).
+// Úsek 8 VJ: rampa z povrchu odlitku začínala pod dnem mělčí vrstvy
+// (`G1 X16.925` 90°, ops/long/entryRamp.js `underCutFloor`) a vrstva X 9,739
+// jela znovu po uzavíracím kroku na téže hloubce (slopeTail.js `dropSameDepthLayers`).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -19,6 +24,7 @@ import { partProg } from '../scripts/lib/camRuleParts.mjs';
 import { runCamProg } from './helpers/camHeadless.mjs';
 import { validateToolpath } from '../js/calculators/cam/collisionValidator.js';
 import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
+import { buildNarrowKnife } from '../js/calculators/narrowHolders.js';
 
 const PROJ = join(__dirname, 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
 
@@ -26,7 +32,7 @@ function part(u, id) {
   const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
   for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: 2.5, allowanceX: 0.5, allowanceZ: 0.5 });
   const q = partProg(prog, u);
-  const k = buildIsoKnife(id, {});
+  const k = id === 'nR3' ? buildNarrowKnife({ kind: 'round', radius: 3 }) : buildIsoKnife(id, {});
   q.params = { ...q.params, ...k.tool, toolName: k.name };
   return q;
 }
@@ -65,5 +71,23 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: uzavírací krok po svahu a X
     const w = (r.errors || []).find(e => e && /^📐 X max \(pravidlo 12\): za vrškem/.test(e.msg));
     expect(w, 'varování za vrškem nad X max').toBeTruthy();
     expect(w.zones.some(z => z.zLo < -7 && z.zHi > -7.5)).toBe(true);
+  }, 120000);
+});
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: dojezd a vjezd u svahu', () => {
+  it('úsek 2 nR3: výstup po stěně, který nic neubere, se nejede', async () => {
+    const r = await runCamProg(part(2, 'nR3'));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    expect(L.some(l => /^G1 X41\.686 Z141\.133/.test(l)), 'dojezd vrstvy X 39,73').toBe(true);
+    expect(L.some(l => /^G1 X42\.230 Z138\.083/.test(l)), 'výstup po stěně vzduchem').toBe(false);
+  }, 120000);
+
+  it('úsek 8 VJ: rampa nezačíná pod dnem mělčí vrstvy; X 9,739 jen jednou', async () => {
+    const r = await runCamProg(part(8, 'VJ'));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    expect(L.some(l => /^G1 X16\.925 F/.test(l)), 'svislý sjezd pod dno vrstvy X 17,239').toBe(false);
+    const ramp = r.calc.passes.find(p => p.type === 'long' && Math.abs(p.x - 14.739) < 0.005 && p.ramp);
+    expect(ramp.ramp.x0).toBeGreaterThan(17.2);
+    expect(r.calc.passes.filter(p => p.type === 'long' && Math.abs(p.x - 9.739) < 0.005).length).toBe(1);
   }, 120000);
 });

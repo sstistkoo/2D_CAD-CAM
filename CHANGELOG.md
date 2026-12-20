@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování: výstup po stěně vzduchem, rampa pod dnem mělčí vrstvy, vrstva po uzavíracím kroku** (20. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5).
+  - `ops/roughEmit.js`, `leadOutRestInAir`: zbytek dojezdu se nejede, když z plánovacího zbytku ubere méně než práh pravidla 5 (0,01 mm²/mm) i u kulaté. Přísný práh 0,002 patří k `dropAirTail`, kde plán stěnu vidí jen předem. Úsek 2 nR3: výstup po stěně 3,1 mm bral jen cíp po nosu R3 předchozí vrstvy (0,02 mm²). U part-22 odpadl jeden krátký výstup, počty porušení beze změny.
+  - `ops/long/entryRamp.js`, `stockEntryRamp`: polygon porovnává střed nosu s povrchem. Kde mělčí vrstva odlitek opravdu řezala, je ale povrchem spodek jejího nosu, takže rampa začínající pod její podlahou sjela svisle do materiálu (úsek 8 VJ R0,8: `G1 X16.925`, 0,31 mm, P6 90°). Rampa teď pokračuje nahoru, dokud střed nosu nedojde na tu podlahu (`underCutFloor`).
+  - `ops/long/slopeTail.js`, `dropSameDepthLayers`: běžná samostatná vrstva, kterou na téže hloubce už celou projel dřív vložený uzavírací krok, se vynechá. Krok zůstává, protože pod ním navazuje další krok do klínu. Úsek 8 VJ: X 9,739 Z 87,7…103 jela vzduchem 15 mm (P5).
+  - Otisk 32 dílů: změna jen u part-22 (viz výše, snímek G-kódu aktualizován). Baseline pravidel i 8 standardních průchodů beze změny. Test `tests/cam-sweep-ap25.test.js`.
+
 - **Hrubování: uzavírací krok po svahu nejede znovu po dně; hlášení zbytku za vrškem nad X max** (20. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5).
   - `ops/long/slopeTail.js`, `takenBefore`: uzavírací krok, který vložil dřívější krok na TÉŽE hloubce, se počítá jako pokrytí klínu (úsek 9 DN: kroky z vrstev X 21,64 a 21,128 vyšly oba na X 20,747 a druhý jel dno vzduchem). Oblouky nájezdů a dojezdů se nově měří po 16 tětivách, ne jednou tětivou (úsek 5 TG: dojezd G2 R 23 přes dno údolí X 20,75 se tětivou minul a krok na dno jel po jeho stopě vzduchem 7,3 mm).
   - Nový `ops/long/xMaxCrest.js` (volá `calculatePipeline.js`): za vrškem offsetu nad stropem dráhy (X max + zdvih nosu) nahlásí pás, kde pod X max stojí polotovar silnější než 0,3 mm a žádný průchod tam nejel (pravidlo 12, „📐 X max (pravidlo 12): za vrškem nad X max zůstane materiál…“). Úsek 5 TG: zbytek za koncem dílu za límcem X 30,566 (Z −8…−5) se při ap 4 nahlásil jen náhodou ořezem dojezdu na X max, při ap 2,5 zůstal bez varování. Pás, který už nese jiné varování se zónou, se nehlásí znovu.

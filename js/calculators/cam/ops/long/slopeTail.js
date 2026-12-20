@@ -95,7 +95,35 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
       added += add.length;
     }
   }
+  if (added > 0) dropSameDepthLayers(passes, from);
   return added;
+}
+
+/**
+ * Běžná vrstva, kterou na TÉŽE hloubce už celou projel dřív vložený
+ * uzavírací krok (20. 12. 2026, pravidlo 5; ap 2,5 + přídavek 0,5, úsek 8 VJ:
+ * krok X 12,239 → 9,739 po svahu Z 88…103 a za ním vrstva X 9,739 Z 87,7…103
+ * jela totéž vzduchem, 15 mm). Krok se nechá — pod ním navazuje další krok
+ * do klínu (bez něj by klín zůstal) — a vrstva se vynechá. Jen samostatná
+ * vrstva (nic na ni nenavazuje ani ona na nic) s rozsahem uvnitř kroku
+ * ± 0,5 mm a stejným směrem.
+ */
+function dropSameDepthLayers(passes, from) {
+  for (let i = passes.length - 1; i > from; i--) {
+    const q = passes[i];
+    if (!q || q.type !== 'long' || q.slopeTail || !Number.isFinite(q.x) || q.noRetract
+        || q.pocketReposition || q.pocketClean || q.rampFeedFrom || q.cleanApproach || q.contourLeadIn) continue;
+    if (passes[i - 1] && passes[i - 1].noRetract) continue;
+    const next = passes[i + 1];
+    if (next && (next.pocketReposition || next.pocketClean || next.rampFeedFrom || next.cleanApproach)) continue;
+    const dq = Math.sign(q.zEnd - q.zStart);
+    if (dq === 0) continue;
+    const qLo = Math.min(q.zStart, q.zEnd), qHi = Math.max(q.zStart, q.zEnd);
+    const cover = passes.slice(0, i).some(c => c && c.slopeTail && Math.abs(c.x - q.x) < 1e-3
+      && Math.sign(c.zEnd - c.zStart) === dq
+      && Math.min(c.zStart, c.zEnd) <= qLo + 0.5 && Math.max(c.zStart, c.zEnd) >= qHi - 0.5);
+    if (cover) passes.splice(i, 1);
+  }
 }
 
 /**
