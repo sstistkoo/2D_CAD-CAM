@@ -683,7 +683,7 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
   // passCtx = sdílený kontext: data + pass-helpery z calculate().
   const passCtx = {
     prms, sRad, stockFace, step, offsetPath, offsetPathNoGuide, stockPathSegments,
-    stockWorldPoints, worldPoints, passes, foundErrors,
+    stockWorldPoints, worldPoints, passes, foundErrors, contourSegments,
     offsetXAt, traceOffsetPath, findPocketExitZ,
     findLeadOutEndZ, hIntersect, machiningRange: rangeForPasses, machiningRangeX, chuckZ, tailZ,
     holderClampZEnd, interferenceGuides,

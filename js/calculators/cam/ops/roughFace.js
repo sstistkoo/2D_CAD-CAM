@@ -20,8 +20,16 @@ import { marchEdgeSlope, edgeChipZones, regridZones, syncGrid } from './face/edg
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 import { warnRangeStartBite } from './face/rangeStartBite.js';
 import { roundShoulderZones } from './face/roundShoulderLayers.js';
+import { roundConvexCorners } from './face/convexCorners.js';
+import { makePassHelpers } from '../passHelpers.js';
 
 export function genFacePasses(ctx) {
+  // Vypuklé rohy offsetu obloukem (face/convexCorners.js, pravidla 1 a 3).
+  const rounded = getInsert(ctx.prms).faceConvexCornerArc ? roundConvexCorners(ctx.offsetPath, ctx.contourSegments) : ctx.offsetPath;
+  if (rounded !== ctx.offsetPath) {
+    const h = makePassHelpers(rounded);
+    ctx = { ...ctx, offsetPath: rounded, offsetXAt: h.offsetXAt, traceOffsetPath: h.traceOffsetPath };
+  }
   // Hustší vrstvy podél hranice, která se blíží k ose (face/edgeChipLayers.js,
   // pravidlo 3): skloněná spodní hrana tam bere Δz + tan θ·Δx. Pásy se najdou
   // na hotových průchodech a výpočet se zopakuje s přepočtenou mřížkou —

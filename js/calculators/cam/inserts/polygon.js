@@ -26,6 +26,9 @@ export function polygonInsert(prms) {
   })();
   return {
     shape: 'polygon',
+    // Čelně: vypuklý roh offsetu obloukem kolem vrcholu kontury (ops/face/convexCorners.js).
+    // Jen tvary s jedním nosem — upichovák má široké tělo se dvěma rohy.
+    faceConvexCornerArc: true,
     cutsFullWidth: false,
     widthZ: 0,
     cornerR: R,

@@ -17,6 +17,9 @@
 // Úsek 8 VJ: rampa z povrchu odlitku začínala pod dnem mělčí vrstvy
 // (`G1 X16.925` 90°, ops/long/entryRamp.js `underCutFloor`) a vrstva X 9,739
 // jela znovu po uzavíracím kroku na téže hloubce (slopeTail.js `dropSameDepthLayers`).
+// Úsek 1 čelně: vypuklý roh čela a válce X 9,117 objížděl průsečíkem offsetů
+// (0,35 mm v rohu) — oblouk kolem vrcholu (ops/face/convexCorners.js); 45°
+// mezní čára u nR5 se nezaobluje.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -28,12 +31,12 @@ import { buildNarrowKnife } from '../js/calculators/narrowHolders.js';
 
 const PROJ = join(__dirname, 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
 
-function part(u, id) {
+function part(u, id, face = false) {
   const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
   for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: 2.5, allowanceX: 0.5, allowanceZ: 0.5 });
   const q = partProg(prog, u);
-  const k = id === 'nR3' ? buildNarrowKnife({ kind: 'round', radius: 3 }) : buildIsoKnife(id, {});
-  q.params = { ...q.params, ...k.tool, toolName: k.name };
+  const k = id === 'nR3' || id === 'nR5' ? buildNarrowKnife({ kind: 'round', radius: +id.slice(2) }) : buildIsoKnife(id, {});
+  q.params = { ...q.params, ...k.tool, toolName: k.name, ...(face ? { roughingStrategy: 'face' } : {}) };
   return q;
 }
 
@@ -89,5 +92,21 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: dojezd a vjezd u svahu', () =
     const ramp = r.calc.passes.find(p => p.type === 'long' && Math.abs(p.x - 14.739) < 0.005 && p.ramp);
     expect(ramp.ramp.x0).toBeGreaterThan(17.2);
     expect(r.calc.passes.filter(p => p.type === 'long' && Math.abs(p.x - 9.739) < 0.005).length).toBe(1);
+  }, 120000);
+});
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 1 čelně, vypuklé rohy', () => {
+  it('CL: vrstva Z 346,432 dojede k oblouku kolem rohu čela a válce', async () => {
+    const r = await runCamProg(part(1, 'CL', true));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    const i = L.findIndex(l => /^G1 X10\.203 F/.test(l));
+    expect(i, 'konec vrstvy na oblouku').toBeGreaterThan(0);
+    expect(L[i + 1]).toMatch(/^G2 X9\.276 Z346\.889 CR=1\.500/);
+  }, 120000);
+
+  it('nR5: 45° mezní čára u rohu X 50,081 zůstává (nezaobluje se)', async () => {
+    const r = await runCamProg(part(1, 'nR5', true));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    expect(L.some(l => /^G1 X55\.781 Z218\.774/.test(l))).toBe(true);
   }, 120000);
 });

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování: vypuklý roh offsetu obloukem, ne průsečíkem** (20. 12. 2026, průchod nožů čelně s ap 2,5 a přídavkem 0,5, úsek 1 u všech nožů).
+  - `offsetPath` napojuje úsečky ve vypuklém rohu kontury jejich průsečíkem. Podélně vrstva po válci dojede až do průsečíku a roh vezme. Čelně ale vrstva pod průsečíkem končí na offsetu válce a dojezd „bez schodků“ jede po prodloužené přímce čela, takže nos míjí roh: u rohu čela Z 345,4 a válce X 9,117 zůstalo 0,35 mm nad přídavkem a totéž u rohu svahu a válce X 50,081 (P3).
+  - Nový `ops/face/convexCorners.js` (volá `genFacePasses`): v čelní kopii offsetu nahradí průsečík obloukem kolem vrcholu kontury o vzdálenost offsetu. Z ní se odvodí `offsetXAt` a `traceOffsetPath` (vrstva Z 346,432 končí na X 10,203 místo 10,617, pak `G2 … CR=1.500`). Jen úsečky rovnoběžné s úsečkami kontury v tom vrcholu: 45° mezní čára zanoření (nR5) se nezaobluje, protože pod ní materiál zůstává (pravidlo 14).
+  - Jen polygon a kulatá (klíč plátku `faceConvexCornerArc` v `inserts/polygon.js` a `round.js`). Upichovák má široké tělo se dvěma rohy: oblouk mu posunul konec vrstvy u osazení o 1 mm do rohu (`cam-face-wall-layers`).
+  - `tests/cam-face-leadout-head-rapid.test.js`: úsečka po stěně končí na začátku oblouku (`G0 Z234.749`, pak `G2 … CR=1.000`). Úvodní vzduch se dál jede rychloposuvem.
+  - Průchod čelně s ap 2,5: neoznačených porušení 25 → 7, úsek 1 čistý u všech nožů kromě DN, zhoršení 0. Otisk: oblouky v rozích u face-casting, face-cylinder, part-18, 23 a 25. Baseline pravidel a 8 standardních průchodů beze změny. Test `tests/cam-sweep-ap25.test.js`.
+
 - **Hrubování: výstup po stěně vzduchem, rampa pod dnem mělčí vrstvy, vrstva po uzavíracím kroku** (20. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5).
   - `ops/roughEmit.js`, `leadOutRestInAir`: zbytek dojezdu se nejede, když z plánovacího zbytku ubere méně než práh pravidla 5 (0,01 mm²/mm) i u kulaté. Přísný práh 0,002 patří k `dropAirTail`, kde plán stěnu vidí jen předem. Úsek 2 nR3: výstup po stěně 3,1 mm bral jen cíp po nosu R3 předchozí vrstvy (0,02 mm²). U part-22 odpadl jeden krátký výstup, počty porušení beze změny.
   - `ops/long/entryRamp.js`, `stockEntryRamp`: polygon porovnává střed nosu s povrchem. Kde mělčí vrstva odlitek opravdu řezala, je ale povrchem spodek jejího nosu, takže rampa začínající pod její podlahou sjela svisle do materiálu (úsek 8 VJ R0,8: `G1 X16.925`, 0,31 mm, P6 90°). Rampa teď pokračuje nahoru, dokud střed nosu nedojde na tu podlahu (`underCutFloor`).

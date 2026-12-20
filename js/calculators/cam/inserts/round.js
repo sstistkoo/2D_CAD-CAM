@@ -16,6 +16,9 @@ export function roundInsert(prms) {
   const R = Math.max(parseFloat(prms.toolRadius) || 0, 0);
   return {
     shape: 'round',
+    // Čelně: vypuklý roh offsetu obloukem kolem vrcholu kontury (ops/face/convexCorners.js).
+    // Jen tvary s jedním nosem — upichovák má široké tělo se dvěma rohy.
+    faceConvexCornerArc: true,
     // Řeže jen nos, ne celá šířka — tělo nemá boční dosah v ose Z.
     cutsFullWidth: false,
     widthZ: 0,
