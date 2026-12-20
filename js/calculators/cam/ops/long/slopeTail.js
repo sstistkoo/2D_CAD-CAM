@@ -25,6 +25,8 @@
 // přes většinu jeho rozsahu) se nechá být. Upichovák ne (široké tělo plátku
 // tu nikdo nehlídá — viz `bodyZ` v pocketPass.js); volá se jen mimo něj.
 
+import { segAt } from './leadOutHead.js';
+
 const H = 0.25;
 
 /**
@@ -217,13 +219,30 @@ function tailOf(x, zS, zE, dir, offsetXAt) {
  * jako tětiva) aspoň `below` (0,05 mm) pod dráhu kroku; záporné `below` = i na ní.
  */
 function takenBefore(c, passes, below = 0.05) {
+  // Dřív vložený uzavírací krok bere klín i na TÉŽE hloubce (19. 12. 2026,
+  // ap 2,5 + přídavek 0,5, úsek 9 DN): kroky z vrstev X 21,64 a 21,128 vyšly
+  // oba na X 20,747 a druhý jel totéž dno vzduchem (P5). Posun v X o
+  // rozdíl rezerv ho počítá jako hlubší.
   const segs = [];
   for (const q of passes) {
     if (!q || q.type !== 'long' || !Number.isFinite(q.x)) continue;
-    if (Number.isFinite(q.zStart) && Number.isFinite(q.zEnd)) segs.push([q.x, q.zStart, q.x, q.zEnd]);
-    if (q.ramp && Number.isFinite(q.ramp.x0)) segs.push([q.ramp.x0, q.ramp.z0, q.x, q.zStart]);
+    const dx = q.slopeTail && below > -0.05 ? -(below + 0.05) : 0;
+    if (Number.isFinite(q.zStart) && Number.isFinite(q.zEnd)) segs.push([q.x + dx, q.zStart, q.x + dx, q.zEnd]);
+    if (q.ramp && Number.isFinite(q.ramp.x0)) segs.push([q.ramp.x0, q.ramp.z0, q.x + dx, q.zStart]);
+    // Oblouk po tětivách, ne jednou tětivou: dojezd po offsetu přes dno údolí
+    // (G2 R 23 z X 21,6 na 22,1 přes dno X 20,75) tětivou dno minul a krok
+    // na dno jel po jeho stopě vzduchem (ap 2,5, úsek 5 TG, 19. 12. 2026).
     for (const k of ['contourLeadIn', 'contourLeadOut'])
-      for (const s of q[k] || []) if (s && Number.isFinite(s.x1)) segs.push([s.x1, s.z1, s.x2, s.z2]);
+      for (const s of q[k] || []) {
+        if (!s || !Number.isFinite(s.x1)) continue;
+        if (s.type !== 'arc') { segs.push([s.x1 + dx, s.z1, s.x2 + dx, s.z2]); continue; }
+        const n = 16;
+        let a = { x: s.x1, z: s.z1 };
+        for (let i = 1; i <= n; i++) {
+          const b = i === n ? { x: s.x2, z: s.z2 } : segAt(s, i / n);
+          segs.push([a.x + dx, a.z, b.x + dx, b.z]); a = b;
+        }
+      }
   }
   const pathX = (z) => {
     const { x0, z0 } = c.ramp;
