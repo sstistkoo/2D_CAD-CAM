@@ -19,7 +19,9 @@ import { maxXAt } from '../../passHelpers.js';
 
 const DZ = 0.25;     // krok vzorkování [mm]
 const TOL = 0.02;    // offset nad stropem — teprve pak je to vršek [mm]
-const MIN_H = 0.3;   // tenčí zbytek se nehlásí [mm]
+// Práh jako kontrola pravidel (TOL_FLOOR 0,1): úsek 5 nožem CB (ap 2,5) nechal za
+// límcem v rohu u čela polotovaru Z−8 zbytek 0,26 mm pod mezní čarou 25° bez varování.
+const MIN_H = 0.1;   // tenčí zbytek se nehlásí [mm]
 export const XMAX_CREST_MSG = '📐 X max (pravidlo 12): za vrškem nad X max zůstane materiál, kam se destička bez přejetí nad X max nedostane. Dobere ho sousední úsek.';
 
 /** Z-rozsahy, které pokrývá průchod (tělo, rampa, nájezd a dojezd po obrysu). */

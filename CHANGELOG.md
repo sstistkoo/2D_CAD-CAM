@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování: hlášení rohu u X min a konce rozsahu Z a rohu za límcem pod X max** (21. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5, úseky 3 a 5).
+  - Nový `ops/long/rangeEndWedge.js` (volá `calculatePipeline.js`): roh mezi X min a koncem 📐 rozsahu Z se teď nahlásí jako „Konec 📐 rozsahu Z (pravidlo 16)“. Vrstvy tam končí dřív, protože destička sahá před střed nosu (`zLoCut`). Bez X min je stín u konce dosah nástroje a nehlásí se, stejně jako v kontrole pravidel (`czLim`, např. range-end-leadout). Úsek 3: CB 0,23 mm, PDNNN 1,69 mm, R6 0,44 mm, R5 0,27 mm nad X min. Varování dřív chybělo.
+  - `ops/long/xMaxCrest.js`: práh hlášení zbytku za vrškem nad X max je 0,3 → 0,1 mm, stejně jako v kontrole pravidel. Úsek 5 CB: roh u čela polotovaru Z−8 za límcem (0,26 mm pod mezní čarou 25°) zůstal bez varování.
+  - Kontrola pravidel: zbytek, ze kterého nad X min zbydou dva oddělené kusy, se hlásí jako dva pásy (`floorInXRange` vrací `parts`). Pás Z42…107 dřív spojil klín u konce i u začátku rozsahu a nespároval se s varováním ani jednoho. Varování „Konec 📐 rozsahu Z“ se páruje jako hranice.
+  - Generované dráhy se nemění, přibyla jen varování. Testy `tests/cam-sweep-ap25.test.js`, `tests/cam-rules-parts.test.js`.
+
 - **Hrubování: výjezd po přímce příjezdu rychloposuvem, vrstva ve vzduchu u konce, uzavírací krok a vrstva na schodu bez tenké vrstvy** (20.–21. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5).
   - Čelně úsek 1 DN: výjezd poslední vrstvy jel posuvem „materiálem“ po přímce, po které nástroj právě rychloposuvem přijel (`G1 X66.180 … Výjezd materiálem posuvem`). `gcodeEmit.js` `emitLiftX` teď úsek příjezdu (`setLiftClearLine`, nastavuje `roughEmit.js`) nepočítá jako materiál.
   - Čelně: vrstvy v pásu „hustších vrstev“ (`edgeChipLayers.js`) nesou `edgeChipBand` (`roughFace.js`). Kontrola pravidel je jako „tenkou vrstvu uprostřed“ nehlásí, protože jde o schválenou výjimku pravidla 3 (`docs/cam-pravidla.md`).

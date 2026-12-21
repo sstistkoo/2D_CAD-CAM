@@ -547,6 +547,11 @@ nesmí žádná část plátku — ne jen programovaný bod (střed nosu).**
 - Pás svahu nad X min, kam kulatá destička nedosáhne (střed nejníž na
   X min + R, tečný bod o R·(1 − cos β) výš), se nahlásí se zónou
   (`cam/ops/long/xMinNoseShadow.js`, 12. 12. 2026).
+- Roh mezi **X min a koncem** rozsahu Z, kam vrstvy nedojedou, protože destička
+  sahá před střed nosu (konec dráhy `zLoCut`), se nahlásí se zónou „Konec 📐
+  rozsahu Z (pravidlo 16)“. Bez X min je stín u konce rozsahu dosah nástroje
+  a nehlásí se (`cam/ops/long/rangeEndWedge.js`, 21. 12. 2026;
+  odlitek úsek 3, ap 2,5: CB 0,23 mm, PDNNN 1,69 mm nad X min).
 - Testy: `tests/cam-xrange-round-nose.test.js`, `tests/cam-chuck-traced-leads.test.js`,
   `tests/cam-face-first-layer-nose.test.js`, `tests/cam-xmin-round-shadow.test.js`.
 

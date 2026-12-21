@@ -25,6 +25,9 @@
 // Úsek 6 podélně: DN — uzavírací krok nad krokem končícím o 1 mm dřív (šikmá
 // mez) naváže rampou (slopeTail.js); nR3 — vrstvu na schodu zastíní dojezd
 // další vrstvy, mezera 0,01 mm mezi tělem a dojezdem (rule7FloorJoin.js `lowXAt`).
+// Úsek 3: klín u konce rozsahu Z, kam destička kvůli přesahu před nos nesmí
+// (ops/long/rangeEndWedge.js, pravidlo 16); úsek 5 CB: roh za límcem 0,26 mm
+// (xMaxCrest.js práh 0,1).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -146,5 +149,25 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 6 podélně, tenké vrs
     const r = await runCamProg(part(6, 'nR3'));
     expect(r.calc.passes.some(p => p.type === 'long' && Math.abs(p.x - 33.876) < 0.005)).toBe(false);
     expect(String(r.gcode)).toMatch(/G1 X33\.856 Z204\.050/);
+  }, 120000);
+});
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: hlášení zbytku u mezí rozsahu', () => {
+  it('úsek 3 DN: klín u konce rozsahu Z (pravidlo 16) se nahlásí se zónou', async () => {
+    const r = await runCamProg(part(3, 'DN'));
+    const w = (r.errors || []).find(e => e && /^Konec 📐 rozsahu Z \(pravidlo 16\)/.test(e.msg));
+    expect(w, 'varování u konce rozsahu').toBeTruthy();
+    expect(w.zones.some(q => q.zLo < 42.5 && q.zHi > 45)).toBe(true);
+  }, 120000);
+
+  it('úsek 3 CL: vrstvy dojedou ke konci rozsahu — bez varování', async () => {
+    const r = await runCamProg(part(3, 'CL'));
+    expect((r.errors || []).some(e => e && /^Konec 📐 rozsahu Z/.test(e.msg))).toBe(false);
+  }, 120000);
+
+  it('úsek 5 CB: roh u čela polotovaru za límcem (0,26 mm) hlásí X max', async () => {
+    const r = await runCamProg(part(5, 'CB'));
+    const w = (r.errors || []).find(e => e && /^📐 X max \(pravidlo 12\): za vrškem/.test(e.msg));
+    expect(w && w.zones.some(q => q.zLo < -7.9 && q.zHi > -8.1)).toBe(true);
   }, 120000);
 });

@@ -38,6 +38,7 @@ import { applyPreDrillPlan } from './ops/borePreDrill.js';
 import { unmirrorErrorZones } from './ops/long/skipZones.js';
 import { noteXMinNoseShadow } from './ops/long/xMinNoseShadow.js';
 import { noteBoundaryWedge } from './ops/long/boundaryWedge.js';
+import { noteRangeEndWedge } from './ops/long/rangeEndWedge.js';
 import { capLeadOutsAtXMax } from './ops/long/leadOutHead.js'; import { dropEntriesOverXMax } from './ops/long/xMaxEntry.js';
 import { noteBehindXMaxCrest } from './ops/long/xMaxCrest.js';
 import { roughingKey, mirrorsWorldZ, enforceInsertStrategy } from './roughingKey.js';
@@ -724,6 +725,8 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
     noteXMinNoseShadow({ prms, offsetPath, stockPathSegments, machiningRangeX, machiningRange, foundErrors });
     // Pravidlo 11: klín u začátku rozsahu, kam destička bez dotyku polotovaru za hranicí nedosáhne.
     noteBoundaryWedge({ prms, offsetPath, stockPathSegments, machiningRange, machiningRangeX, foundErrors });
+    // Pravidlo 16: klín u konce rozsahu, kam destička kvůli přesahu před nos nesmí.
+    noteRangeEndWedge({ prms, offsetPath, stockPathSegments, machiningRange, machiningRangeX, foundErrors });
     // Pravidlo 12: dojezd po obrysu nevyjede nad X max (strop dráhy = X max + zdvih nosu).
     capLeadOutsAtXMax(passes, machiningRangeX, getInsert(prms).noseLiftX || 0, foundErrors); dropEntriesOverXMax(passes, { machiningRangeX, noseLift: getInsert(prms).noseLiftX || 0, stockPathSegments, foundErrors });   // nájezd přes zbytek nad X max → upozornění (xMaxEntry.js)
     // Pás pod X max za vrškem nad X max, kam žádná vrstva nevznikla → upozornění (xMaxCrest.js).

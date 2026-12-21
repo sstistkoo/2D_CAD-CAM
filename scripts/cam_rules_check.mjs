@@ -1332,7 +1332,7 @@ async function check(file) {
   for (const e of [...(r.errors || []), ...((r.S && r.S.genNotes) || [])]) {
     if (!e || typeof e !== 'object' || !Array.isArray(e.zones)) continue;
     const tag = /držák/i.test(e.msg) ? 'držák' : /^Hlídání (destičky|upichováku)/.test(e.msg) ? 'destička'
-      : /^Začátek 📐 rozsahu [XZ] \(pravidlo 11\)/.test(e.msg) ? 'hranice'
+      : /^(Začátek 📐 rozsahu [XZ] \(pravidlo 11\)|Konec 📐 rozsahu Z \(pravidlo 16\))/.test(e.msg) ? 'hranice'
       : /^📐 [XZ] max \(pravidlo 12\)/.test(e.msg) ? 'za X max'
       : /rampa|vjezd|zanoř/i.test(e.msg) ? 'bez vjezdu' : /📐 X min/.test(e.msg) ? 'mez X min' : 'vynecháno';
     for (const z of e.zones) {
@@ -1360,6 +1360,11 @@ async function check(file) {
     const inX = !face ? floorInXRange(rangeX, xLimM, f,
       (z) => ({ top: topAt(TL(rm.model.loops), z), pt: topXOnLoop(allowLoop, z) ?? 0 }), TOL_FLOOR) : null;
     if (inX === 'outside') { f.xRange = true; continue; }
+    // Víc kusů nad X min: každý je samostatný zbytek (páruje se s vlastním varováním).
+    if (inX && inX.parts) {
+      for (const q of inX.parts.slice(1)) floors.push({ ...f, z0: q.z0, z1: q.z1, max: Math.min(f.max, q.max), xNarrow: true, un: (f.un || []).filter(z => z >= q.z0 - 1e-9 && z <= q.z1 + 1e-9) });
+      Object.assign(inX, inX.parts[0]);
+    }
     if (inX && (inX.z0 > f.z0 || inX.z1 < f.z1)) {
       f.z0 = inX.z0; f.z1 = inX.z1; f.max = Math.min(f.max, inX.max); f.xNarrow = true;
       f.un = (f.un || []).filter(z => z >= inX.z0 - 1e-9 && z <= inX.z1 + 1e-9);

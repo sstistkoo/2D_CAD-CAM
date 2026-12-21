@@ -38,6 +38,14 @@ describe('kontrola pravidel po úsecích', () => {
     expect(floorInXRange(rangeX, { rangeXMax: 5, maxActive: true }, { z0: 0, z1: 5 }, () => ({ top: 9, pt: 6 }))).toBe('outside');
   });
 
+  it('dva oddělené kusy nad X min se vrátí jako `parts` (každý zvlášť k varování)', () => {
+    const xl = { rangeXMin: 10, minActive: true };
+    const two = (z) => ({ top: (z >= 1 && z <= 2) || (z >= 8 && z <= 9) ? 12 : 9.5, pt: 2 });
+    expect(floorInXRange(rangeX, xl, { z0: 0, z1: 10 }, two)).toEqual({
+      z0: 1, z1: 9, max: 2, parts: [{ z0: 1, z1: 2, max: 2 }, { z0: 8, z1: 9, max: 2 }],
+    });
+  });
+
   it('úsek „do Ø57,4" — zbytek pod X min je označený jako volba uživatele', () => {
     const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'cam_rules_check.mjs'), FIX + '#usek4'],
       { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });

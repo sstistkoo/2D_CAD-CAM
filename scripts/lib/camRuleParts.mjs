@@ -49,17 +49,27 @@ export function partProg(prog, n) {
  * @returns {null | {z0:number, z1:number, max:number} | 'outside'}
  *   null = rozsah X neplatí (zbytek beze změny); 'outside' = celý mimo rozsah;
  *   jinak rozpětí vzorků, kde nad mezí zbývá víc než `tol`, a největší přesah.
+ *   Leží-li nad mezí víc oddělených kusů (mezera přes 0,5 mm), nese `parts`
+ *   (úsek 3 odlitku, ap 2,5, PDNNN: klín u konce rozsahu Z42…46 a u začátku
+ *   Z106…107 — jako jeden pás Z42…107 se nespároval s varováním ani jednoho).
  */
 export function floorInXRange(rx, xl, f, sample, tol = 0.1) {
   const lo = rx.xBoundValue(xl, 'min'), hi = rx.xBoundValue(xl, 'max');
   if (lo === null && hi === null) return null;
   let z0 = null, z1 = null, max = 0;
+  const parts = [];
   for (let z = f.z0; z <= f.z1 + 1e-9; z += 0.25) {
     const { top, pt } = sample(z);
     if (top === null || pt === null) continue;
     if (hi !== null && pt >= hi - tol) continue;
     const over = top - Math.max(pt, lo ?? -Infinity);
-    if (over > tol) { if (z0 === null) z0 = z; z1 = z; max = Math.max(max, over); }
+    if (over > tol) {
+      if (z0 === null) z0 = z;
+      const last = parts[parts.length - 1];
+      if (last && z - last.z1 <= 0.5 + 1e-9) { last.z1 = z; last.max = Math.max(last.max, over); } else parts.push({ z0: z, z1: z, max: over });
+      z1 = z; max = Math.max(max, over);
+    }
   }
-  return z0 === null ? 'outside' : { z0, z1, max };
+  if (z0 === null) return 'outside';
+  return parts.length > 1 ? { z0, z1, max, parts } : { z0, z1, max };
 }
