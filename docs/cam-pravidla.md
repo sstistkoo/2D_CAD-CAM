@@ -127,7 +127,8 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   rovnoměrně tak, aby tříska byla nejvýš ap — vrstvy tam smí být tenčí
   (nejméně ap − 0,2, je-li krok sám menší, úměrně). Poslední vrstva marche
   zůstává na svém místě. `cam/ops/face/edgeChipLayers.js`,
-  `tests/cam-sweep-face.test.js`.
+  `tests/cam-sweep-face.test.js`. Průchody pásu nesou `edgeChipBand` a kontrola
+  pravidel je jako „tenkou vrstvu uprostřed“ nehlásí (20. 12. 2026).
 - **Tolerance — polygon, první vrstva (uživatel 23. 11. 2026):** mřížka
   vrstev počítá se středem nosu, destička řeže o rádius nosu níž. První
   vrstva pod polotovarem proto smí vzít až ap + rádius nosu (part-4: 2,7 mm

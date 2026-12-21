@@ -522,8 +522,13 @@ function genFacePassesOnce(ctx) {
   // Mez se nasadí JEN když rozsah opravdu ořízl mřížku na obrobené straně.
   // Rozsah, který díl celý obsáhne (typicky uložený s výkresem), tím pádem
   // nic nemění — jinak by se svislým výjezdem přepsal každý čelní snapshot.
+  // Pásy přepočtené mřížky: vrstvy v nich smí být tenčí (pravidlo 3, výjimka
+  // „hustší vrstvy“) — průchod nese `edgeChipBand`, kontrola pravidel ho čte.
+  const edgeBands = [];
   for (const zones of ctx.faceRegrid || []) {
-    syncGrid(zListAll, zList, regridZones(zList, zones, step - 0.2));
+    const iv = regridZones(zList, zones, step - 0.2);
+    syncGrid(zListAll, zList, iv);
+    edgeBands.push(...iv);
   }
   let faceRetractCapZ = null;
   if (machiningRange && zList.length > 0) {
@@ -652,6 +657,7 @@ function genFacePassesOnce(ctx) {
     if (edgeTouchAt) xStartLocal = Math.max(xStartLocal, quantizeUp(xTouchEdge + feedGapFC));
     const pass = { type: 'face', z: currentZ, xStart: xStartLocal, xSurface, xEnd, blocked: xEndBlocked };
     if (faceLeft) pass.faceLeft = true;
+    if (edgeBands.some(v => currentZ > v.lo - 1e-6 && currentZ < v.hi + 1e-6)) pass.edgeChipBand = true;
     // Dotyk určuje HRANA: emise by sjížděla rychloposuvem podle plánovací stopy
     // (ta hranu pod nosem nezná) až k nosu — s hranou v materiálu (CB, 2,2 mm²).
     if (xTouchEdge > xTouch + 1e-6) pass.rapidToStart = true;

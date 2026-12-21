@@ -116,6 +116,7 @@ export function partingInsert(prms) {
     faceLeadIdleByFresh: false,   // viz polygon.js
     faceShoulderChipLayers: false,   // viz round.js
     faceCornerCusp: false,   // viz round.js
+    faceConvexCornerArc: false,   // široké tělo se dvěma rohy: oblouk posune konec vrstvy u osazení (viz polygon.js)
     faceDescentAtPlungeAngle: false,   // viz round.js
     // Průhyb tětivy nosu v modelu úběru — jen kulatá (viz round.js).
     footprintChordTol: 0,

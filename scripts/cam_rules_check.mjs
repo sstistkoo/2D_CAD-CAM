@@ -1023,7 +1023,12 @@ async function check(file) {
     const up = over.reduce((a, b) => (b.x < a.x ? b : a));
     return Math.abs(up.x - q.run.x - q.v) < 0.2 && !over.some((o) => o.x > up.x + 0.05);
   };
+  // Čelně v pásu „hustších vrstev“ (pravidlo 3, výjimka 16. 12. 2026): vrstvy
+  // tam smí být tenčí — generátor je značí `edgeChipBand` (ops/roughFace.js).
+  // ap 2,5 úsek 1 DN: skok hrany pod válcem a vrstvy po 2,08 až ke dnu pásu.
+  const edgeBandZ = face ? (r.calc.passes || []).filter(p => p && p.type === 'face' && p.edgeChipBand).map(p => p.z) : [];
   for (const q of thinCand) {
+    if (edgeBandZ.some(z => Math.abs(z - sF * q.run.x) < 0.01)) continue;
     const topEnd = topAt(TL(rm.model.loops), q.z);
     if (topEnd === null || topEnd >= q.edge - 0.5) continue;
     const zs = [q.run.z0, q.run.z1];

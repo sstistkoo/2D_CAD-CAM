@@ -19,7 +19,12 @@
 // jela znovu po uzavíracím kroku na téže hloubce (slopeTail.js `dropSameDepthLayers`).
 // Úsek 1 čelně: vypuklý roh čela a válce X 9,117 objížděl průsečíkem offsetů
 // (0,35 mm v rohu) — oblouk kolem vrcholu (ops/face/convexCorners.js); 45°
-// mezní čára u nR5 se nezaobluje.
+// mezní čára u nR5 se nezaobluje. Úsek 1 čelně DN: výjezd poslední vrstvy po přímce
+// příjezdu rychloposuvem (gcodeEmit `liftClearLine`); úsek 5 DN: vrstva celá ve
+// vzduchu až k dojezdu začíná rychloposuvem u konce (face/rapidStartLower.js).
+// Úsek 6 podélně: DN — uzavírací krok nad krokem končícím o 1 mm dřív (šikmá
+// mez) naváže rampou (slopeTail.js); nR3 — vrstvu na schodu zastíní dojezd
+// další vrstvy, mezera 0,01 mm mezi tělem a dojezdem (rule7FloorJoin.js `lowXAt`).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -108,5 +113,38 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 1 čelně, vypuklé roh
     const r = await runCamProg(part(1, 'nR5', true));
     const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
     expect(L.some(l => /^G1 X55\.781 Z218\.774/.test(l))).toBe(true);
+  }, 120000);
+});
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: čelně DN', () => {
+  it('úsek 1: výjezd poslední vrstvy po přímce příjezdu rychloposuvem; vrstvy pásu značené', async () => {
+    const r = await runCamProg(part(1, 'DN', true));
+    expect(String(r.gcode)).not.toMatch(/G1 X66\.180 F[\d.]+ ; Výjezd materiálem posuvem/);
+    expect(r.calc.passes.some(p => p.type === 'face' && p.edgeChipBand)).toBe(true);
+  }, 120000);
+
+  it('úsek 5: vrstva Z 73,25 začíná rychloposuvem u konce (dojezd po oblouku)', async () => {
+    const r = await runCamProg(part(5, 'DN', true));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    const i = L.findIndex(l => /^G1 X25\.407 F/.test(l));
+    expect(i).toBeGreaterThan(0);
+    expect(L[i - 1]).toMatch(/^G0 X26\.5/);
+  }, 120000);
+});
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 6 podélně, tenké vrstvy', () => {
+  it('DN: uzavírací krok X 10,245 navazuje rampou na krok X 8,264 (bez tenké vrstvy po celé délce)', async () => {
+    const r = await runCamProg(part(6, 'DN'));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    expect(L.some(l => /^G1 Z190\.584/.test(l)), 'krok X 10,245 až do Z 190,584').toBe(false);
+    const i = L.findIndex(l => /^G1 X10\.245 Z164\.584/.test(l));
+    expect(i).toBeGreaterThan(0);
+    expect(L.slice(i + 1, i + 4).some(l => /^G1 X8\.264 Z166\.584/.test(l))).toBe(true);
+  }, 120000);
+
+  it('nR3: vrstva na schodu X 33,876 vypadne — plošinu vezme dojezd vrstvy X 33,173', async () => {
+    const r = await runCamProg(part(6, 'nR3'));
+    expect(r.calc.passes.some(p => p.type === 'long' && Math.abs(p.x - 33.876) < 0.005)).toBe(false);
+    expect(String(r.gcode)).toMatch(/G1 X33\.856 Z204\.050/);
   }, 120000);
 });

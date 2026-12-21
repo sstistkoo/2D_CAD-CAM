@@ -1256,6 +1256,7 @@ calc.passes.forEach((pass, i) => {
       // — rampa (couvnutí v Z do obrobeného a šikmo zpět) tu nemá smysl
       // (uživatel 12. 11. 2026: `G0 Z682.443` → `G1 X239.150 Z588.000 ; Zanoření`).
       // `rapidToStart` (ops/face/rapidStartLower.js): xStart je nad zbytkem po stopách celé destičky.
+      E.setLiftClearLine(pass.rapidToStart && cur.x - xApp > 1e-6 ? { z: pass.z, xLo: xApp, xHi: cur.x } : null);
       if (cur.x - xApp > 1e-6 && pass.rapidToStart) { simCounter += 1; addN(`G0 X${xDia(xApp)}`, simCounter); setPos(xApp, pass.z); }
       else if (cur.x - xApp > 1e-6) { emitDescendX(cur.x, xApp, pass.z, false, undefined, undefined, true); setPos(xApp, pass.z); }
     }

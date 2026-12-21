@@ -1026,14 +1026,14 @@ function generateAutoGCodeRaw(S, calc) {
   // U odlitku může vést stojící kůrou (materiál nad nástrojem se neobrobil). Když zdvih na zbytek naráží, jede se POSUVEM
   // až nad jeho povrch (+ vůle) a teprve zbytek rychloposuvem. Endpoint se
   // nemění — mění se jen JAK se k němu dojede.
-  //
-  // `rapidNote` = popiska čistě rychloposuvové varianty (prázdná = beze změny
-  // snapshotů). `feedThroughStock=false` = zdvih nechat rychloposuvem i přes
-  // zbytek (čelní přejezdy, kde je dotyk sousedního Z inherentní šířkou nosu).
+  // `rapidNote` = popiska rychloposuvové varianty (prázdná = beze změny snapshotů); `feedThroughStock=false` = zdvih rychloposuvem i přes zbytek (čelní přejezdy, dotyk sousedního Z = šířka nosu).
+  // `liftClearLine` = přímka, po které čelní vrstva přijela rychloposuvem (face/rapidStartLower.js): zbytek se testuje až za ní (ap 2,5, úsek 1 čelně DN: výjezd 15 mm posuvem vzduchem, P5).
+  let liftClearLine = null;
   const emitLiftX = (fromX, toX, z, { feedThroughStock = true, rapidNote = '' } = {}) => {
     if (!(toX > fromX + 1e-6)) return;
     const emit = (txt) => { simCounter += 1; addN(txt, simCounter); };
-    const surf = feedThroughStock && rapidStock && lift.hits(fromX, z, toX, z) ? lift.top(z) : null; let dz;
+    const hitFrom = liftClearLine && Math.abs(liftClearLine.z - z) < 1e-6 ? Math.max(fromX, liftClearLine.xHi) : fromX;
+    const surf = feedThroughStock && rapidStock && toX > hitFrom + 1e-6 && lift.hits(hitFrom, z, toX, z) ? lift.top(z) : null; let dz;
     if (surf !== null && surf > fromX + 1e-6) {
       // Zaokrouhleno NAHORU na setiny jako výšky rychloposuvů (`quantizeUp`):
       // zbytek z Clipperu není pro zrcadlenou geometrii souměrný na µm a výjezd
@@ -1238,7 +1238,7 @@ function generateAutoGCodeRaw(S, calc) {
     holderHitsStock, holderPlanAreaAt,
     noteCutMove, noteCutArc, noteCutPass, residualTopXAtZ, liftHitsStock: lift.hits, liftTopXAtZ: lift.top, liftClear: lift.clear,
     entryAngleDegGc, stepGc, tipRGc, rDist, rDistZ,
-    simCounter, holderShallowBodies, feedTrack, setPartingSide: (d) => { partingSideZDir = d; },
+    simCounter, holderShallowBodies, feedTrack, setPartingSide: (d) => { partingSideZDir = d; }, setLiftClearLine: (v) => { liftClearLine = v; },
   };
   ({ simCounter, holderShallowBodies } = emitRoughing(_E)); partingSideZDir = 0;
 

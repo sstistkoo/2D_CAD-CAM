@@ -47,6 +47,9 @@ function cleanLoop(loop) {
   return pts;
 }
 
+/** Vrstva má dojezd po kontuře. */
+const lo0 = (p) => Array.isArray(p.contourLeadOut) && p.contourLeadOut.length > 0;
+
 /**
  * @param {{ passes: any[], foot: {x:number,z:number}[]|null, stockLoop: {x:number,z:number}[]|null, gap: number }} o
  * @returns {number} počet snížených začátků
@@ -69,6 +72,11 @@ export function lowerFaceRapidStarts({ passes, foot: footIn, stockLoop, gap }) {
           if (hits(x, p.z)) { touch = x; break; }
           free = x;
         }
+        // Bez dotyku až ke konci vrstvy: tělo vrstvy jede celé vzduchem a řeže až
+        // dojezd (ap 2,5, úsek 5 čelně DN: 6,2 mm posuvem vzduchem před obloukem
+        // `G2`, materiál vzala skloněná spodní hrana vrstvy nad ní). Začátek se
+        // sníží na konec vrstvy + vůle.
+        if (touch === null && lo0(p)) touch = p.xEnd;
         if (touch !== null) {
           for (let k = 0; k < 8; k++) {
             const m = (free + touch) / 2;

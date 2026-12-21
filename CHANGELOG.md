@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování: výjezd po přímce příjezdu rychloposuvem, vrstva ve vzduchu u konce, uzavírací krok a vrstva na schodu bez tenké vrstvy** (20.–21. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5).
+  - Čelně úsek 1 DN: výjezd poslední vrstvy jel posuvem „materiálem“ po přímce, po které nástroj právě rychloposuvem přijel (`G1 X66.180 … Výjezd materiálem posuvem`). `gcodeEmit.js` `emitLiftX` teď úsek příjezdu (`setLiftClearLine`, nastavuje `roughEmit.js`) nepočítá jako materiál.
+  - Čelně: vrstvy v pásu „hustších vrstev“ (`edgeChipLayers.js`) nesou `edgeChipBand` (`roughFace.js`). Kontrola pravidel je jako „tenkou vrstvu uprostřed“ nehlásí, protože jde o schválenou výjimku pravidla 3 (`docs/cam-pravidla.md`).
+  - Čelně úsek 5 DN: vrstva celá ve vzduchu až k dojezdu po kontuře jela 6,2 mm posuvem vzduchem. Teď začíná rychloposuvem u konce (`face/rapidStartLower.js`).
+  - Podélně úsek 6 DN: uzavírací krok X 10,245 po svahu jel až do Z 190,584, i když pod ním krok X 8,264 končil už u Z 189,584 (šikmá mez). Vznikla tenká vrstva 0,47 mm. Řetěz „krok pod krokem“ (`long/slopeTail.js`) teď připustí konec kratší nejvýš o hloubku kroku a krok naváže rampou.
+  - Podélně úsek 6 nR3: vrstvu na schodu X 33,876 zastíní dojezd další vrstvy po plošině. `floorShadowedByLayer` ji ale nepoznal, protože vzorek padl do mezery 0,01 mm mezi tělem a dojezdem. `lowXAt` v `long/rule7FloorJoin.js` má toleranci 0,011.
+  - Průchod s ap 2,5: čelně neoznačených 7 → 0, podélně 9 → 7, zhoršení 0. Otisk 32 dílů, baseline pravidel i 8 standardních průchodů beze změny. Test `tests/cam-sweep-ap25.test.js`.
+
 - **Čelní hrubování: vypuklý roh offsetu obloukem, ne průsečíkem** (20. 12. 2026, průchod nožů čelně s ap 2,5 a přídavkem 0,5, úsek 1 u všech nožů).
   - `offsetPath` napojuje úsečky ve vypuklém rohu kontury jejich průsečíkem. Podélně vrstva po válci dojede až do průsečíku a roh vezme. Čelně ale vrstva pod průsečíkem končí na offsetu válce a dojezd „bez schodků“ jede po prodloužené přímce čela, takže nos míjí roh: u rohu čela Z 345,4 a válce X 9,117 zůstalo 0,35 mm nad přídavkem a totéž u rohu svahu a válce X 50,081 (P3).
   - Nový `ops/face/convexCorners.js` (volá `genFacePasses`): v čelní kopii offsetu nahradí průsečík obloukem kolem vrcholu kontury o vzdálenost offsetu. Z ní se odvodí `offsetXAt` a `traceOffsetPath` (vrstva Z 346,432 končí na X 10,203 místo 10,617, pak `G2 … CR=1.500`). Jen úsečky rovnoběžné s úsečkami kontury v tom vrcholu: 45° mezní čára zanoření (nR5) se nezaobluje, protože pod ní materiál zůstává (pravidlo 14).

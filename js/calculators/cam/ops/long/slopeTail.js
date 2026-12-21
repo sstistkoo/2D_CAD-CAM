@@ -79,8 +79,11 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
       // další začíná rampou, a naváže bez odjezdu (vloží se hned za něj).
       // Jinak by tělo nad dnem zůstalo tenkou vrstvou uprostřed (pravidlo 3:
       // tenčí jen poslední) — úsek 6 zleva: X9,763 nad dnem X7,764 Z167…204.
+      // Konec smí být kratší nejvýš o hloubku kroku pod krokem (schod u šikmé
+      // meze, 20. 12. 2026): ap 2,5 úsek 6 DN — X10,245 do Z190,584 nad krokem
+      // X8,264 do Z189,584 zůstal tenkou vrstvou 0,47 mm.
       const c0 = add[0];
-      const chain = p.slopeTail && add.length === 1 && !p.noRetract && Math.abs(c0.zEnd - p.zEnd) < H
+      const chain = p.slopeTail && add.length === 1 && !p.noRetract && Math.abs(c0.zEnd - p.zEnd) < Math.max(H, p.x - c0.x + H)
         && Math.abs(c0.ramp.x0 - p.x) < 1e-6 && (c0.ramp.z0 - p.zStart) * (p.zEnd - c0.ramp.z0) >= 0;
       // Vložené kroky se procházejí taky: klín hlubší než ap vezme další
       // uzavírací krok pod tímhle (každý nejvýš o ap, pravidlo 3).

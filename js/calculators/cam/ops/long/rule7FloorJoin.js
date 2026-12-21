@@ -91,12 +91,15 @@ const passSegs = (p, entry = true) => {
   return out.filter((s) => [s.x1, s.z1, s.x2, s.z2].every(Number.isFinite));
 };
 
-// Nejnižší X dráhy `segs` v místě z (null = tam nejede).
-const lowXAt = (segs, z) => {
+// Nejnižší X dráhy `segs` v místě z (null = tam nejede). Tolerance 0,011:
+// dojezd po kontuře začíná o ZTOL (0,01) za koncem těla — mezera mezi nimi
+// není místo, kde dráha nejede (ap 2,5, úsek 6 nR3: vrstva na schodu X33,876
+// zůstala, protože vzorek Z201,302 padl do mezery těla Z201,299 a dojezdu Z201,309).
+const lowXAt = (segs, z, eps = 0.011) => {
   let best = null;
   for (const s of segs) {
     const lo = Math.min(s.z1, s.z2), hi = Math.max(s.z1, s.z2);
-    if (z < lo - 1e-6 || z > hi + 1e-6) continue;
+    if (z < lo - eps || z > hi + eps) continue;
     const x = hi - lo < 1e-9 ? Math.min(s.x1, s.x2) : s.x1 + (s.x2 - s.x1) * (z - s.z1) / (s.z2 - s.z1);
     if (best === null || x < best) best = x;
   }
