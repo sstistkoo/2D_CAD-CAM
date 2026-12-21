@@ -181,3 +181,20 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 6 kulatá R6, první vr
     expect(L.some(l => /^G0 X48\.673$/.test(l))).toBe(false);
   }, 120000);
 });
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: zrcadlo čelně', () => {
+  it('úsek 2 R6 čelně: zleva týž příjezd vrstvy Z ∓120,603 jako zprava (vzorek na stěně zbytku)', async () => {
+    const { mirrorConverter } = await import('../scripts/lib/camSweepMirror.mjs');
+    const toMirror = await mirrorConverter(join(__dirname, '..'));
+    const R = part(2, 'RD', true);
+    const L = toMirror(R);
+    const lines = async (q, z) => {
+      const g = String((await runCamProg(q)).gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+      const i = g.findIndex(l => l === `G0 Z${z}`);
+      return g.slice(i + 1, i + 3);
+    };
+    const a = await lines(R, '120.603'), b = await lines(L, '-120.603');
+    expect(a.length).toBe(2);
+    expect(b.map(l => l.replace('Z-', 'Z').replace('G3 ', 'G2 '))).toEqual(a);
+  }, 240000);
+});

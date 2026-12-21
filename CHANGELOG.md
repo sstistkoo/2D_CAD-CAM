@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování z druhé strany: zrcadlo programu i kontroly** (21. 12. 2026, průchod nožů zrcadlem čelně s ap 2,5 a přídavkem 0,5).
+  - `gcodeEmit.js` `rapidStopXAt`: vzorek šířky nosu, který padne přesně na svislou stěnu zbytku, bral podle zaokrouhlení jednou spodek, jednou vršek stěny. Zprava a zleva tak vyšla jiná mez rychloposuvu (úsek 2 R6 čelně: X 52,53 × 53,11, program nebyl zrcadlem). Teď se bere vyšší strana (roh stěny). Na kraji nosu (|dz| = R) zůstává hodnota přímo, protože se tam kružnice stěny jen dotkne bokem; jinak by `lathe-zigzag-wall-steps` jel 9 mm posuvem vzduchem.
+  - Kontrola pravidel, dosah destičky čelně (`toolReach`): horní obálka dráhy se bere i ze sousedních pásů po 0,1 mm. Zleva padl horní bod dráhy u osy do pásu 1 a v pásu 0 zbyl jen bod čela u čelistí (x′ −10,5). Jeho stopa stáhla dosah na poloměrech 0…17, takže úsek 1 čelně zleva hlásil u vypuklého rohu zbytek 0,20 mm a zprava nic.
+  - Průchod zrcadlem čelně s ap 2,5: neoznačených 5 → 0, programy z druhé strany jsou zrcadlem u všech variant.
+
 - **Hrubování: první vrstva pod vynechanou hloubkou nebere víc než ap** (21. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5, úsek 6 zleva, SRDCN R6).
   - Mřížka vrstev pravidla 7 je kotvená na vršku polotovaru, který ležel až za koncem oblasti (sahá k němu jen bok nosu). Vrstva X 51,173 tam nad skutečným polotovarem nic neměla a vynechala se. Další vrstva X 48,673 pak brala 2,552 mm (ap 2,5 + 0,05 tolerance překročena).
   - `ops/long/rule7Layers.js`: když se první hloubka oblasti vynechá, protože materiál měla jen ve vůli X, mřížka od další hloubky se posune nahoru tak, aby tříska proti polotovaru + vůli X byla ap. Dno zůstává. Vynechaná z jiného důvodu (držák, vjezd) mřížku nehýbe; bez té podmínky dostal `carousel-zigzag-center-ap10` třísku 10,66 při ap 10.

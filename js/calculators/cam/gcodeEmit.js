@@ -316,7 +316,7 @@ function generateAutoGCodeRaw(S, calc) {
     const n = Math.max(0, Math.ceil(R / 0.5 - 1e-9));
     for (let k = -n; k <= n; k++) {
       const dz = n > 0 ? R * k / n : 0;
-      const plan = planResidualTopXAtZ(z + dz);
+      const pa = planResidualTopXAtZ(z + dz - 1e-4), pb = planResidualTopXAtZ(z + dz + 1e-4), plan = Math.abs(k) === n ? planResidualTopXAtZ(z + dz) : pa === null ? pb : pb === null ? pa : Math.max(pa, pb);   // vzorek na svislé stěně zbytku → vyšší strana (roh, zrcadlo u2 R6 čelně: 52,53 × 53,11); na kraji nosu jen dotyk bokem (lathe-zigzag-wall-steps)
       if (plan === null) continue;
       const cand = quantizeUp(plan + Math.sqrt(Math.max(R * R - dz * dz, 0)) + feedGapGc);
       if (need === null || cand > need) need = cand;

@@ -311,7 +311,12 @@ function toolReach(P, paths, allow, z0, dz, n, czLim = [-Infinity, Infinity], T 
     topOf = new Map();
     for (const [cx, cz] of pts) { const k = Math.round(cz / 0.1); if (!(topOf.get(k) >= cx)) topOf.set(k, cx); }
   }
-  for (const [cx, cz] of pts) if (!topOf || cx >= topOf.get(Math.round(cz / 0.1)) - 0.05) stamp(cx, cz);
+  // Horní obálka i ze SOUSEDNÍCH pásů 0,1 mm: vzorky dráhy po 0,1 mm padnou
+  // podle směru jinam (zrcadlo čelně, 21. 12. 2026: horní bod u osy z′ 0,065 v pásu 1,
+  // v pásu 0 zbyl jen bod čela u čelistí x′ −10,5 a jeho stopa stáhla dosah
+  // na poloměrech 0…17 — zleva „zbytek 0,20 mm“ u rohu, zprava nic).
+  const topNear = (cz) => { const k = Math.round(cz / 0.1); return Math.max(topOf.get(k - 1) ?? -Infinity, topOf.get(k), topOf.get(k + 1) ?? -Infinity); };
+  for (const [cx, cz] of pts) if (!topOf || cx >= topNear(cz) - 0.05) stamp(cx, cz);
   return out;
 }
 
