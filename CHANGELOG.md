@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování: první vrstva pod vynechanou hloubkou nebere víc než ap** (21. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5, úsek 6 zleva, SRDCN R6).
+  - Mřížka vrstev pravidla 7 je kotvená na vršku polotovaru, který ležel až za koncem oblasti (sahá k němu jen bok nosu). Vrstva X 51,173 tam nad skutečným polotovarem nic neměla a vynechala se. Další vrstva X 48,673 pak brala 2,552 mm (ap 2,5 + 0,05 tolerance překročena).
+  - `ops/long/rule7Layers.js`: když se první hloubka oblasti vynechá, protože materiál měla jen ve vůli X, mřížka od další hloubky se posune nahoru tak, aby tříska proti polotovaru + vůli X byla ap. Dno zůstává. Vynechaná z jiného důvodu (držák, vjezd) mřížku nehýbe; bez té podmínky dostal `carousel-zigzag-center-ap10` třísku 10,66 při ap 10.
+  - Průchod s ap 2,5: podélně neoznačených 1 → 0. Test `tests/cam-sweep-ap25.test.js`.
+
 - **Hrubování: hlášení rohu u X min a konce rozsahu Z a rohu za límcem pod X max** (21. 12. 2026, průchod nožů s ap 2,5 a přídavkem 0,5, úseky 3 a 5).
   - Nový `ops/long/rangeEndWedge.js` (volá `calculatePipeline.js`): roh mezi X min a koncem 📐 rozsahu Z se teď nahlásí jako „Konec 📐 rozsahu Z (pravidlo 16)“. Vrstvy tam končí dřív, protože destička sahá před střed nosu (`zLoCut`). Bez X min je stín u konce dosah nástroje a nehlásí se, stejně jako v kontrole pravidel (`czLim`, např. range-end-leadout). Úsek 3: CB 0,23 mm, PDNNN 1,69 mm, R6 0,44 mm, R5 0,27 mm nad X min. Varování dřív chybělo.
   - `ops/long/xMaxCrest.js`: práh hlášení zbytku za vrškem nad X max je 0,3 → 0,1 mm, stejně jako v kontrole pravidel. Úsek 5 CB: roh u čela polotovaru Z−8 za límcem (0,26 mm pod mezní čarou 25°) zůstal bez varování.

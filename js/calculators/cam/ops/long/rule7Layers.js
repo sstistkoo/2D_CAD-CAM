@@ -737,8 +737,29 @@ export function genRule7Layers(D) {
     let lastD = levelAbove, chain = null;
     const floorLevels = new Set();
     for (let di = di0; di < depths.length; di++) {
-      const d = depths[di];
+      let d = depths[di];
       if (Number.isFinite(lastD) && d >= lastD - 1e-6) continue;
+      // PRVNÍ VRSTVA POD VYNECHANOU (pravidlo 3, 21. 12. 2026): mřížka je
+      // kotvená na vršku polotovaru, který může ležet až za koncem oblasti
+      // (sahá k němu jen bok nosu). Vrstva na první hloubce tam nic neubere
+      // a vynechá se, takže další vezme ap + to, co nad ní zbylo (ap 2,5,
+      // úsek 6 zleva, SRDCN R6: X 51,173 vynechána, X 48,673 brala 2,552 mm,
+      // polotovar v oblasti X 45,03 + vůle 1). Vršek = skutečný polotovar + vůle X
+      // (offsetová čára, pravidlo 9). Mřížka od téhle hloubky se posune
+      // nahoru tak, aby tříska byla ap; nejhlubší hloubka (dno) zůstává.
+      if (!Number.isFinite(lastD) && di > di0 && rawTab && di < depths.length - 1) {
+        let top = null, raw = null;
+        for (let z = zB; z <= zA + 1e-9; z += 0.1) { const t = rawTopInside(z); if (t !== null && (top === null || t + clearX > top)) { top = t + clearX; raw = t; } }
+        // Jen když vynechaná hloubka nad SKUTEČNÝM polotovarem nic neměla (materiál jen
+        // ve vůli X). Vynechaná z jiného důvodu (držák, vjezd) mřížku nehýbe —
+        // carousel-zigzag-center-ap10: posun o 3,3 mm dal třísku 10,66 při ap 10.
+        if (raw !== null && raw > depths[di - 1] - noseR) top = null;
+        const sh = top === null ? 0 : top - (d - noseR) - step;
+        if (sh > 1e-3 && sh < 0.5 * step && d + sh < depths[di - 1] - 1e-6) {
+          depths = depths.map((v, j) => (j >= di && j < depths.length - 1 ? v + sh : v));
+          d = depths[di];
+        }
+      }
       let floorPass = null;
       const fStart = passes.length;
       // VRSTVA NA SCHODU (pravidlo 3: „na dně ani na schodu nesmí zůstat víc

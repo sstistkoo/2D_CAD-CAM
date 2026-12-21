@@ -27,7 +27,8 @@
 // další vrstvy, mezera 0,01 mm mezi tělem a dojezdem (rule7FloorJoin.js `lowXAt`).
 // Úsek 3: klín u konce rozsahu Z, kam destička kvůli přesahu před nos nesmí
 // (ops/long/rangeEndWedge.js, pravidlo 16); úsek 5 CB: roh za límcem 0,26 mm
-// (xMaxCrest.js práh 0,1).
+// (xMaxCrest.js práh 0,1). Úsek 6 RD: první hloubka mřížky nad skutečným
+// polotovarem vynechaná, další brala 2,552 mm — mřížka se posune (rule7Layers.js).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -169,5 +170,14 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: hlášení zbytku u mezí roz
     const r = await runCamProg(part(5, 'CB'));
     const w = (r.errors || []).find(e => e && /^📐 X max \(pravidlo 12\): za vrškem/.test(e.msg));
     expect(w && w.zones.some(q => q.zLo < -7.9 && q.zHi > -8.1)).toBe(true);
+  }, 120000);
+});
+
+describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 6 kulatá R6, první vrstva pod vynechanou', () => {
+  it('RD: mřížka se posune nahoru, první vrstva X 49,531 místo X 48,673 (tříska ≤ ap)', async () => {
+    const r = await runCamProg(part(6, 'RD'));
+    const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+    expect(L.some(l => /^G0 X49\.531$/.test(l))).toBe(true);
+    expect(L.some(l => /^G0 X48\.673$/.test(l))).toBe(false);
   }, 120000);
 });
