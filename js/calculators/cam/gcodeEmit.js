@@ -844,8 +844,8 @@ function generateAutoGCodeRaw(S, calc) {
     return true;
   };
   const emitLeadOutLine = (seg) => {
-    if (emitOverCutRapid(seg)) return;
-    const axial = Math.abs(seg.x2 - seg.x1) < 1e-6;
+    const axial = Math.abs(seg.x2 - seg.x1) < 1e-6;   // axiální úsek, který vybrala vyšší vrstva po kontuře → G0 (ap 6 u5-DN: 33,7 mm)
+    if (emitOverCutRapid(axial && !seg.overCut ? { ...seg, overCut: true } : seg)) return;
     const segs = axial ? airSplitAxial(seg.x2, seg.z1, seg.z2, Math.sign(seg.z2 - seg.z1) || 1) : null;
     // KONCOVÝ vzduch se nejezdí vůbec: dojezd končí na hraně materiálu
     // (vůlí-posunuté siluetě) a odtud rovnou odjíždí odskok — rychloposuv

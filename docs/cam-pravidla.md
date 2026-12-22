@@ -119,7 +119,15 @@ tenčí, je ta poslední — a ta se udělá vždy.**
  hranice protne konec rozsahu. Poslední vrstva kapsy se udělá i tam: těsně
  nad hranicí, rampou po hranici (12. 12. 2026, odlitek úsek 2 nožem PDNNN:
  vrstva X33,23 měla okno 0,3 mm, další hloubka žádné — pás Z107…115 stál
- 0,23 mm nad hranicí; `ops/long/rangeEndClose.js`).
+ 0,23 mm nad hranicí; `ops/long/rangeEndClose.js`). Totéž, když poslední vrstva
+ kapsy končí rovným dojetím na své hloubce až na konec rozsahu (22. 12. 2026,
+ ap 6 úsek 2 DN: X37,23 → klín 4,4 mm); je-li hranice nad přímkou rampy
+ vypouklá, vjíždí se po ní nejvýš pod úhlem zanoření a vrstva leží tam, kam
+ vjezd dosáhne.
+- První hloubka oblasti (nad ní není vrstva ani 📐 X max) dojede jako kapsa
+ po obrysu nahoru o ap — tam by ležela vrstva nad ní (22. 12. 2026, ap 6
+ úsek 9 DN zleva: zbytek 3,25 mm na stěně údolí; `ops/long/pocketPass.js`
+ `attachStepLeadOut`).
 - **Výjimka (uživatel 23. 11. 2026):** první vrstva pod tenčím polotovarem
   smí být tenčí. Vrstvy jedou v jedné mřížce úseku; kde polotovar leží níž,
   první vrstva pod ním vyjde tenčí (lathe-zigzag-left-10 `N240` 1 mm při
@@ -185,6 +193,11 @@ uprostřed rovné plochy.**
 
 **Posuvem (G1) se jede jen tam, kde se řeže. Přes vzduch a přes už
 obrobené místo se jede rychloposuvem nad materiálem.**
+
+- Axiální úsek dojezdu „bez schodků“, který celý leží v už vybraném
+  (dynamický zbytek plnou stopou destičky, práh 0,01 mm²), jede `G0 Z` —
+  geometrie se nemění (22. 12. 2026, ap 6 úsek 5 DN: 33,7 mm údolím, které
+  vybrala vrstva nad ním po obrysu; `gcodeEmit.js` `emitLeadOutLine`).
 
 ## Pravidlo 6 — Zanoření do plného materiálu ✅ schváleno
 

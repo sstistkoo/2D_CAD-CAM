@@ -9,6 +9,11 @@
 // 0,63 mm² — kolmé zanoření (ops/approachFlank.js). Polička X10,04 u stěny Z140
 // (za ní sražení na nižší dno): vrstvy 15,714 → 9,714 ji podjely, zůstal pás
 // 6,6 mm — vrstva na dně jako u plošiny (ops/long/floorLayers.js, hiWall).
+// Úsek 5 DN: axiální dojezd X27,566 údolím, které vybrala vrstva nad ním po kontuře
+// (33,7 mm posuvem vzduchem) → G0 (gcodeEmit.js emitLeadOutLine). Úsek 9 DN zleva:
+// první hloubka oblasti bez dojezdu kapsy (prevX null) → zbytek 3,25 mm na stěně
+// údolí (pocketPass.js attachStepLeadOut). Úsek 2 DN: uzavírací vrstva u konce
+// rozsahu i za rovným dojetím vrstvy, vjezd po hranici (rangeEndClose.js).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -59,6 +64,29 @@ describe('průchod nožů ap 6 + přídavek 0,3', () => {
     const i = L.findIndex(l => /^G1 X10\.063 Z15\d\.\d+/.test(l));
     expect(i, 'rampa na poličku').toBeGreaterThan(0);
     expect(L[i + 1]).toMatch(/^G1 Z164\.5\d+/);
+    const issues = validateToolpath(r.calcSim.simPath, r.params, r.calcSim.stockPathSegments, { backside: true });
+    expect(issues.filter(q => q.kind === 'holder' || q.kind === 'rapid')).toEqual([]);
+  }, 120000);
+
+  it('úsek 5 DN: dojezd údolím, které už vybrala vrstva nad ním, jede rychloposuvem', async () => {
+    const L = lines(await runCamProg(part(5, 'DN')));
+    expect(L.some(l => /^G1 X27\.566 Z18\.426/.test(l))).toBe(false);
+    expect(L.some(l => /^G0 Z18\.426/.test(l))).toBe(true);
+  }, 120000);
+
+  it('úsek 9 DN zleva: první hloubka dojede po stěně údolí', async () => {
+    const L = lines(await runCamProg(part(9, 'DN')));
+    const i = L.findIndex(l => /^G1 Z37\.35\d/.test(l));
+    expect(i).toBeGreaterThan(0);
+    expect(L[i + 1]).toMatch(/^G3 X24\.3\d+ Z47\.8\d+/);
+  }, 120000);
+
+  it('úsek 2 DN: uzavírací vrstva kapsy u konce rozsahu za rovným dojetím', async () => {
+    const r = await runCamProg(part(2, 'DN'));
+    const L = lines(r);
+    const i = L.findIndex(l => /^G1 X33\.4\d+ Z114\.453/.test(l));
+    expect(i, 'vjezd po hranici na konec rozsahu').toBeGreaterThan(0);
+    expect(L[i + 1]).toMatch(/^G1 Z114\.393/);
     const issues = validateToolpath(r.calcSim.simPath, r.params, r.calcSim.stockPathSegments, { backside: true });
     expect(issues.filter(q => q.kind === 'holder' || q.kind === 'rapid')).toEqual([]);
   }, 120000);

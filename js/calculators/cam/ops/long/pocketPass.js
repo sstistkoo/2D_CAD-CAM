@@ -283,8 +283,10 @@ export function emitPocketInterval(D) {
   // a oříznutý na předchozí hloubku (`clipLeadOutToDepth`).
   const attachStepLeadOut = (pass) => {
     if (!pocketLeadOut || !iv.blocked || pass.contourLeadOut) return;
-    const { prevX, nextX, findLeadOutEndZ } = pocketLeadOut;
-    if (typeof findLeadOutEndZ !== 'function' || !Number.isFinite(prevX)) return;
+    // První hloubka oblasti (bez vrstvy nad sebou i bez 📐 X max): dojezd po strop
+    // o ap výš — tam by ležela vrstva nad ní (ap 6 u9-DN: zbytek 3,25 mm na stěně údolí).
+    const { nextX, findLeadOutEndZ } = pocketLeadOut, prevX = Number.isFinite(pocketLeadOut.prevX) ? pocketLeadOut.prevX : currentX + step;
+    if (typeof findLeadOutEndZ !== 'function') return;
     const zOut = findLeadOutEndZ(pass.zEnd, prevX, nextX, traceFloorL);
     if (!Number.isFinite(zOut) || zOut >= pass.zEnd - 1e-6) return;
     const lo = holderTrimLeadOut(traceOffsetPath(pass.zEnd, zOut), true);

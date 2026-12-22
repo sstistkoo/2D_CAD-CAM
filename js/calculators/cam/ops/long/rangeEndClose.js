@@ -37,14 +37,25 @@ const TOL = 1e-3;
 export function closePocketsAtRangeEnd(passes, { zLo, offsetXAt, step, plungeTan }) {
   if (!Array.isArray(passes) || !Number.isFinite(zLo) || typeof offsetXAt !== 'function' || !(step > 0) || !(plungeTan > 0)) return 0;
   const atEnd = (q) => q && q.type === 'long' && Number.isFinite(q.x) && Math.abs(q.zEnd - zLo) < TOL;
+  // Dojezd vrstvy končí ROVNÝM dojetím na její hloubce až na konec rozsahu
+  // (openPass „dodělat vrstvu“, ap 6 u2-DN: X37,23 Z116,68 → 114,39): začátek
+  // té rovné jízdy leží na hranici = začátek vrstvy v kapse.
+  const runToEnd = (q) => {
+    const L = q && q.type === 'long' && Number.isFinite(q.x) ? q.contourLeadOut : null;
+    const s = Array.isArray(L) && L.length ? L[L.length - 1] : null;
+    return s && s.type === 'line' && Math.abs(s.x1 - q.x) < TOL && Math.abs(s.x2 - q.x) < TOL
+      && Math.abs(s.z2 - zLo) < TOL && s.z1 - s.z2 > 0 ? s.z1 : null;
+  };
   let n = 0;
   for (let i = 0; i < passes.length; i++) {
     const p = passes[i];
-    if (!atEnd(p) || p.ramp || p.contourLeadOut || !(p.zStart - p.zEnd > 0)) continue;
+    const zRun = runToEnd(p);
+    if (zRun === null && (!atEnd(p) || p.ramp || p.contourLeadOut || !(p.zStart - p.zEnd > 0))) continue;
+    const zA = zRun ?? p.zStart;   // začátek vrstvy v kapse = kotva rampy
     // Hloubší vrstva u konce rozsahu už je → tahle není poslední.
-    if (passes.some(q => atEnd(q) && q.x < p.x - TOL)) continue;
+    if (passes.some(q => (atEnd(q) || runToEnd(q) !== null) && q.x < p.x - TOL)) continue;
     // Vrstva začíná na hranici (kapsa) a hranice na konci rozsahu leží níž.
-    const oS = offsetXAt(p.zStart), oE = offsetXAt(zLo + TOL);
+    const oS = offsetXAt(zA), oE = offsetXAt(zLo + TOL);
     if (oS === null || oE === null || Math.abs(oS - p.x) > 0.05 || !(oE < p.x - 0.05)) continue;
     const zS = zLo + MIN_BODY;
     const xc = offsetXAt(zS);
@@ -56,21 +67,46 @@ export function closePocketsAtRangeEnd(passes, { zLo, offsetXAt, step, plungeTan
       if (o !== null && o > xc + TOL) clear = false;
     }
     if (!clear) continue;
-    // Rampa (p.x, p.zStart) → (xc, zS): sklon nejvýš úhel zanoření a hranice
+    // Rampa (p.x, zA) → (xc, zS): sklon nejvýš úhel zanoření a hranice
     // pod přímkou rampy (offset nad ní = ukrojený hotový tvar).
-    const dzR = p.zStart - zS;
+    const dzR = zA - zS;
     if (!(dzR > TOL) || (p.x - xc) / dzR > plungeTan * (1 + 1e-3)) continue;
     for (let k = 1; k < 16 && clear; k++) {
       const z = zS + dzR * k / 16, o = offsetXAt(z);
       if (o !== null && o > xc + (p.x - xc) * k / 16 + TOL) clear = false;
     }
-    if (!clear) continue;
+    // Vypouklá hranice nad přímkou (oblouk offsetu přechází v čáru zanoření,
+    // ap 6 u2-DN: o 0,24 mm) → vjezd PO HRANICI, kde je nejvýš tak strmá jako
+    // čára zanoření.
+    const alongEdge = clear ? null : traceEdge(offsetXAt, zA, zS, p.x, xc, plungeTan);
+    const xL = alongEdge ? alongEdge[alongEdge.length - 1].x2 : xc;
+    if (!clear && !alongEdge) continue;
     // Vjezd RAMPOU po hranici od začátku kapsy (pravidlo 6): kolmý sjezd na
     // novou hloubku by se zapíchl do klínu pod vrstvou (P6, 90°).
-    passes.splice(i + 1, 0, { type: 'long', x: xc, zStart: zS, zEnd: p.zEnd, blocked: p.blocked,
-      ramp: { x0: p.x, z0: p.zStart }, rangeEndClose: true });
+    passes.splice(i + 1, 0, { type: 'long', x: xL, zStart: zS, zEnd: zLo, blocked: p.blocked,
+      ...(alongEdge ? { contourLeadIn: alongEdge } : { ramp: { x0: p.x, z0: zA } }), rangeEndClose: true });
     n++;
     i++;
   }
   return n;
+}
+
+// Lomená čára z (x0, zA) k (xc, zS) po ~0,1 mm v Z: z kotvy klesá nejvýš pod
+// úhlem zanoření a nikdy ne pod hranici. Hranice strmější než úhel zanoření
+// (u2-DN 63,2° proti 62,5°) → cíl o kus výš: vrstva jede na X konce čáry.
+// null, když hranice nad cestu vystoupí.
+function traceEdge(offsetXAt, zA, zS, x0, xc, plungeTan) {
+  const n = Math.max(4, Math.ceil((zA - zS) / 0.1));
+  const segs = [];
+  let px = x0, pz = zA;
+  for (let k = 1; k <= n; k++) {
+    const z = zA - (zA - zS) * k / n;
+    const e = offsetXAt(z);
+    const o = e === null ? null : Math.max(k === n ? xc : e, px - (pz - z) * plungeTan);
+    if (o === null || o > px + TOL) return null;
+    if ((px - o) / (pz - z) > plungeTan * (1 + 1e-2)) return null;
+    segs.push({ type: 'line', x1: px, z1: pz, x2: o, z2: z });
+    px = o; pz = z;
+  }
+  return segs;
 }

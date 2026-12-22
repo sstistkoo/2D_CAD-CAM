@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s ap 6: podélné zbytky a posuv vzduchem** (22. 12. 2026, průchod nožů s ap 6 a přídavkem 0,3).
+  - Axiální úsek dojezdu po už vybraném materiálu jede rychloposuvem (pravidlo 5): úsek 5 DN jel 33,7 mm posuvem údolím, které vybrala vrstva nad ním po obrysu.
+  - První hloubka oblasti bez vrstvy nad sebou dojede kapsu po obrysu o ap nahoru (pravidlo 3): úsek 9 DN zleva nechal na stěně údolí 3,25 mm.
+  - Uzavírací vrstva kapsy u konce 📐 rozsahu Z i za rovným dojetím vrstvy, s vjezdem po vypouklé hranici (`rangeEndClose.js`): úsek 2 DN, klín 4,4 mm → zbytek jen pod hranicí hrubování.
+  - Neoznačených podélně 5 → 2 (zbývá úsek 2 RD a úsek 8 R5: posuv vzduchem podle plánovacího modelu emise, který se s kontrolou neshoduje). Test `tests/cam-sweep-ap6.test.js`.
+
 - **Hrubování s ap 6: kolize uzavíracího kroku, podjetí límce nad X max, sjezd bokem destičky** (22. 12. 2026, průchod nožů s ap 6 a přídavkem 0,3).
   - Uzavírací krok řetězu ramp neměl kontrolu držáku: úsek 9 nožem WL zleva jel rampou 5° od hranice rozsahu a držák narazil do odlitku (11,3 mm²). Teď se vydá, jen když držák podél rampy nevjede do skutečného polotovaru (pravidlo 2; zbytek oříznutý na polotovar bez vůle, `residualGuard.js`).
   - Pravidlo 12: nájezd, který podjede materiál přesahující X max (rampa vrstvy pod límcem, tříska 8,36 mm), se nevydá a nabídne zvednutí X max. Rampa začínající nad stropem ve vzduchu začne až na stropu (`xMaxEntry.js`).
