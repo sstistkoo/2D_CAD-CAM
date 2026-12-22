@@ -10,7 +10,10 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'child_process';
 import { join } from 'path';
-import { runCamProgFile } from './helpers/camHeadless.mjs';
+import { runCamProgFile, runCamProg } from './helpers/camHeadless.mjs';
+import { readFileSync } from 'fs';
+import { partProg } from '../scripts/lib/camRuleParts.mjs';
+import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
 
 const ROOT = join(__dirname, '..');
 const FIX = join(ROOT, 'tests', 'fixtures', 'cam-cases', 'lathe-left-pocket-under-skipped.camprog');
@@ -41,8 +44,20 @@ describe('vrstva pod vynechanou vrstvou (zleva, kapsa odlitku)', () => {
     expect(r.stdout).toMatch(/P5 posuv vzduchem: 0/);
   }, 300000);
 
-  it('pojistka: průchod pod vynechanou vrstvou se nahlásí (odlitek, úsek 7, PDNNN)', async () => {
+  // Od 22. 12. 2026 uzavírací krok X7,734 (rampa od Z200) na dílu
+  // lathe-left-skipped-layer-dn nevydá už kontrola držáku (24,3 mm² ve
+  // skutečném polotovaru, roughLong.js `closeRamp`) — dřív ho zkrátila až pojistka.
+  it('uzavírací krok, kde držák narazí, se nevydá (odlitek, úsek 7, PDNNN)', async () => {
     const r = await runCamProgFile(join(ROOT, 'tests', 'fixtures', 'cam-cases', 'lathe-left-skipped-layer-dn.camprog'));
+    expect(r.calc.passes.some(q => q.type === 'long' && Math.abs(q.x - 7.734) < 0.01)).toBe(false);
+  }, 300000);
+
+  it('pojistka: průchod pod vynechanou vrstvou se nahlásí (odlitek ap 6, úsek 6, DNMG zleva)', async () => {
+    const prog = JSON.parse(readFileSync(join(ROOT, 'tests', 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog'), 'utf8'));
+    for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: 6, allowanceX: 0.3, allowanceZ: 0.3 });
+    const q = partProg(prog, 6), k = buildIsoKnife('DN', {});
+    q.params = { ...q.params, ...k.tool, toolName: k.name };
+    const r = await runCamProg(q);
     const w = (r.errors || []).find(e => e && /^Vynechaná vrstva:/.test(e.msg));
     expect(w, JSON.stringify(r.errors)).toBeTruthy();
     expect(Array.isArray(w.zones)).toBe(true);

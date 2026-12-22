@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s ap 6: kolize uzavíracího kroku, podjetí límce nad X max, sjezd bokem destičky** (22. 12. 2026, průchod nožů s ap 6 a přídavkem 0,3).
+  - Uzavírací krok řetězu ramp neměl kontrolu držáku: úsek 9 nožem WL zleva jel rampou 5° od hranice rozsahu a držák narazil do odlitku (11,3 mm²). Teď se vydá, jen když držák podél rampy nevjede do skutečného polotovaru (pravidlo 2; zbytek oříznutý na polotovar bez vůle, `residualGuard.js`).
+  - Pravidlo 12: nájezd, který podjede materiál přesahující X max (rampa vrstvy pod límcem, tříska 8,36 mm), se nevydá a nabídne zvednutí X max. Rampa začínající nad stropem ve vzduchu začne až na stropu (`xMaxEntry.js`).
+  - Svislý sjezd vedle čela se odsune, když by bok natočené destičky řezal (pravidlo 6, `approachFlank.js`; úsek 6 DN: 0,63 mm²).
+  - Test `tests/cam-sweep-ap6.test.js`.
+
 - **Polygonové operace: průsečík se zaokrouhluje, neusekává** (22. 12. 2026, průchod nožů na karuselu zrcadlem s ap 2,5 a přídavkem 0,5).
   - Port Clipper2 (`lib/clipper2.min.js`, clipper2-ts 2.0.1-18) v `getLineIntersectPt` usekával průsečík k nule (`Math.trunc`). U kladných souřadnic se tak posouval dolů, u záporných nahoru. Originál Clipper2 (C++/C#) zaokrouhluje k nejbližšímu celému číslu, teď ho port následuje.
   - Program pak závisel na poloze dílu: tři rozhodnutí přesně na mezi padla jinak u dílu v záporných Z (test posunem o −379) a na karuselu zrcadlem. U úseku 6 nožem RD začala rampa o 0,5 mm jinde (plocha držáku na vjezdu 0,04998 / 0,05002 proti mezi 0,05), u úseku 8 nožem VJ o 0,25 mm (pokles záběru při posunu rampy z klínu 0,0100 / 0,0098), u úseku 3 nožem SB čelně se vynechal jeden průchod (úběr 0,0201 / 0,0197 proti mezi vzduchu).

@@ -77,6 +77,11 @@ z materiálu.**
   se zkrátí, nebo vynechá, a upozornění to řekne (`ops/face/holderFront.js`).
   Držák, který před destičku nepřesahuje (upichovák), se nehlídá.
 - Kde se držák nevejde, dráha začne/skončí dřív a zbytek se nahlásí.
+- **Uzavírací krok řetězu** (rampa od kotvy, 22. 12. 2026) se vydá, jen když
+  držák podél rampy nevjede do SKUTEČNÉHO polotovaru víc než 0,5 mm²
+  (zbytek po dosavadních průchodech oříznutý na polotovar bez vůle — pás vůle
+  není materiál). Ap 6, úsek 9 WL: kolize 11,3 mm². `ops/roughLong.js`
+  `closeRamp`, `ops/long/residualGuard.js`.
 
 ## Pravidlo 3 — Hloubka záběru (ap) ✅ schváleno
 
@@ -216,6 +221,11 @@ Kolmo jen tehdy, když je v nastavení kolmo (90°).**
   soustruh — „k ose" je tam dolů ke stolu (uživatel 11. 11. 2026). Cik cak
   0° nezná, jede s úhlem plátku.
 - Rampa nikdy nevezme víc než jednu vrstvu (ap) — viz pravidlo 3.
+- **Svislý sjezd vedle čela** (22. 12. 2026): vrstva u čela materiálu sjíždí
+  svisle o Vůli Z + R před ním, ale bok natočené destičky sahá před nos.
+  Ubral-li by sjezd bokem ze skutečného zbytku víc než dotek (0,5 mm²), nájezd
+  se odsune od čela (po 0,25 mm, nejvýš 6 mm; ne do stěny ani s držákem
+  v materiálu). Odlitek ap 6, úsek 6 DN zleva: 0,63 mm². `cam/ops/approachFlank.js`.
 
 ## Pravidlo 7 — Vrstva jede až na konec, pravá strana nejdřív ✅ schváleno
 
@@ -396,6 +406,11 @@ nedotkne — ani podjetím pod něj.**
   tlačítko „Zvednout X max na …“ (`ops/long/xMaxEntry.js`,
   `cam/sim/raiseXMax.js`). Kůže do 0,2 mm nad X max (nepřesnost po
   předchozím úseku) se nepočítá. Odlitek, úsek 5: límec X30,82 po úseku 4.
+  Řeže i nájezd POD X max, nad kterým stojí materiál přesahující X max
+  (podjetí límce — „ani podjetím pod něj“; ap 6, úsek 5 DN: rampa vrstvy
+  X21,566 pod límcem, tříska 8,36 mm). Rampa, která začíná nad stropem
+  a polotovar nad X max neřeže (jede vzduchem), začne až na stropu na téže
+  přímce — nad stropem nejede posuv (kotva od hranice na šikmém čele X34,887).
 - Kontrola (`cam_rules_check`, „P12 řez nad X max“, `scripts/lib/camRuleXMax.mjs`):
   porušení je každý pohyb posuvem se středem nosu nad stropem. Výjimkou je
   odskok a přísun v X na strop. Platí i pro úsek „po předchozím“: jeho

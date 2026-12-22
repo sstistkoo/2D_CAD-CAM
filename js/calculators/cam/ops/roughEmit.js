@@ -26,6 +26,7 @@ import { emitZigzagPass } from './zigzagEmit.js';
 import { arcFeedFactor } from '../arcFeedComp.js';
 import { arcSignedR } from '../arcSign.js';
 import { passDepth, chipThinActive, chipRatio, chipMargin } from '../feedTuning.js';
+import { shiftApproachOffFlank } from './approachFlank.js';
 
 /**
  * @param E  sdílené emisní prostředí z `generateAutoGCode()`
@@ -1035,6 +1036,10 @@ calc.passes.forEach((pass, i) => {
         zApproachVal = shortened;
       }
     }
+    // Svislý sjezd vedle čela nesmí bokem destičky řezat (pravidlo 6, approachFlank.js).
+    if (entryAngleDegGc < 89.5 && !isPartingGc) zApproachVal = shiftApproachOffFlank({ zApproach: zApproachVal, zDir, xFrom: cur.x, xTo: pass.x, clip: clipZGc,
+      cutArea: (pts) => { if (!rapidStock) return null; try { visFoot = visFoot || toolFootprintVisual(prms); return Math.abs(polyArea(rapidStock.collide(toolSweep(visFoot, pts)))); } catch { return null; } },   // skutečná destička × skutečný zbytek (jako kontrola P6)
+      ok: (z) => { const ox = gcOffsetXAt(z); return !(ox !== null && ox > pass.x + 1e-3) && !(cur.x - pass.x > 1e-6 && holderHitsStock([{ x: cur.x, z }, { x: pass.x, z }])); } });
     // Přejezd v Z nad začátek polotovaru + sjezd v X (s kontrolou kolize —
     // po zanoření do kapsy může nástroj stát hluboko, přímý přejezd by řízl stěnu).
     safeRapidTo(cur.x, zApproachVal);

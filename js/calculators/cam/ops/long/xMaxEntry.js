@@ -56,12 +56,29 @@ export function entryCutOverXMax(p, stockSegs, xHi, noseLift = 0) {
     // polygon: jen špička). Nad X max řeže, když ta část zasahuje do pásu
     // mezi X max a vrškem polotovaru — kulatá R3 na odlitku: střed X30,82,
     // spodek 27,82 pod X max, ale bok nosu v límci (vršek 29,55).
-    if (!(q.x > xHi + TOL)) continue;
     const t = maxXAt(stockSegs, q.z);
     if (t === null || !(t > xHi + SKIN) || !(q.x - noseLift < t - TOL)) continue;
     top = top === null ? t : Math.max(top, t);
   }
   return top;
+}
+
+/**
+ * Rampa, která začíná nad stropem (X max + zdvih nosu) a polotovar nad X max
+ * neřeže (jede vzduchem, jinak by se průchod nevydal), začne až na stropu —
+ * na téže přímce, takže řez se nemění; nad stropem nejede posuv (pravidlo 12).
+ * Odlitek ap 6, úsek 5 nožem DN: kotva od hranice rozsahu na šikmém čele
+ * X34,887 při X max 28,702.
+ */
+function capRampAtCeiling(p, ceil, noseLift, stockSegs) {
+  const r = p.ramp;
+  if (!r || p.contourLeadIn || !Number.isFinite(r.x0) || !Number.isFinite(r.z0) || !(r.x0 > ceil + TOL) || !(p.x < ceil - TOL)) return;
+  const u = (r.x0 - ceil) / (r.x0 - p.x), z0 = r.z0 + (p.zStart - r.z0) * u;
+  // Nový začátek musí být ve vzduchu (kůže nad X max do SKIN se nepočítá jako
+  // řez, ale svislý přísun do ní by zanořil kolmo — casting-cl-hump-pocket).
+  const t = maxXAt(stockSegs, z0);
+  if (t !== null && !(ceil - noseLift > t + TOL)) return;
+  p.ramp = { ...r, x0: ceil, z0 };
 }
 
 /**
@@ -89,7 +106,7 @@ export function dropEntriesOverXMax(passes, { machiningRangeX, noseLift = 0, sto
     if (!p || p.type !== 'long') { chain = false; continue; }
     const t = (p.contourLeadIn || p.ramp) ? entryCutOverXMax(p, stockPathSegments, xHi, noseLift) : null;
     const follows = (chain && (p.emitChainFrom || p.pocketReposition)) || fromDropped(p);
-    if (t === null && !follows) { chain = false; continue; }
+    if (t === null && !follows) { chain = false; capRampAtCeiling(p, xHi + noseLift, noseLift, stockPathSegments); continue; }
     if (t !== null) top = top === null ? t : Math.max(top, t);
     if (Number.isFinite(p.zStart) && Number.isFinite(p.zEnd)) {
       zones.push({ zLo: Math.min(p.zStart, p.zEnd), zHi: Math.max(p.zStart, p.zEnd) });

@@ -1,0 +1,53 @@
+// Průchod nožů s ap 6 a přídavkem X/Z 0,3 (22. 12. 2026): odlitek v 10 úsecích.
+// Úsek 9 zleva, nůž WL: uzavírací krok řetězu jel rampou 5° od kotvy na hranici
+// rozsahu Z30,6 a držák narazil do odlitku 11,3 mm² (kontrola držáku chyběla —
+// roughLong.js `closeRamp`, měřeno proti skutečnému polotovaru, residualGuard.js).
+// Úsek 5, nůž DN (X max 28,702): rampa vrstvy X21,566 podjela límec nad X max
+// (tříska 8,36 mm, zanoření přes bok límce) a rampa od hranice začínala na
+// šikmém čele X34,887 — posuv vzduchem nad X max (ops/long/xMaxEntry.js).
+// Úsek 6 zleva, nůž DN: svislý sjezd vedle čela o 2,93 mm ubral bokem destičky
+// 0,63 mm² — kolmé zanoření (ops/approachFlank.js).
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { partProg } from '../scripts/lib/camRuleParts.mjs';
+import { runCamProg } from './helpers/camHeadless.mjs';
+import { validateToolpath } from '../js/calculators/cam/collisionValidator.js';
+import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
+
+const PROJ = join(__dirname, 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
+
+function part(u, id) {
+  const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
+  for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: 6, allowanceX: 0.3, allowanceZ: 0.3 });
+  const q = partProg(prog, u);
+  const k = buildIsoKnife(id, {});
+  q.params = { ...q.params, ...k.tool, toolName: k.name };
+  return q;
+}
+const lines = (r) => String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
+
+describe('průchod nožů ap 6 + přídavek 0,3', () => {
+  it('úsek 9 WL: uzavírací krok, kde držák narazí do odlitku, se nevydá', async () => {
+    const r = await runCamProg(part(9, 'WL'));
+    const issues = validateToolpath(r.calcSim.simPath, r.params, r.calcSim.stockPathSegments, { backside: true });
+    expect(issues.filter(i => i.kind === 'holder').map(i => +(i.area || 0).toFixed(1))).toEqual([]);
+    expect(lines(r).some(l => /^G0 Z30\.600/.test(l))).toBe(false);
+  }, 120000);
+
+  it('úsek 5 DN: nic nepodjede límec nad X max a rampa od hranice začne na stropu', async () => {
+    const r = await runCamProg(part(5, 'DN'));
+    const L = lines(r);
+    expect(L.some(l => /^G1 X34\.887/.test(l)), 'posuv nad X max na šikmém čele').toBe(false);
+    expect(L.some(l => /X27\.546 Z-3\.038/.test(l)), 'zanoření přes bok límce').toBe(false);
+    expect(L.some(l => /^G1 X28\.702 F/.test(l)), 'přísun na strop').toBe(true);
+    expect((r.errors || []).some(e => e && Number.isFinite(e.raiseXMax)), 'upozornění se zvednutím X max').toBe(true);
+  }, 120000);
+
+  it('úsek 6 DN zleva: svislý sjezd vedle čela bokem destičky neřeže', async () => {
+    const r = await runCamProg(part(6, 'DN'));
+    const L = lines(r);
+    expect(L.some(l => /^G0 Z193\.231/.test(l))).toBe(false);
+    expect(L.some(l => /^G0 Z192\.981/.test(l))).toBe(true);
+  }, 120000);
+});

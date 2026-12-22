@@ -1615,13 +1615,13 @@ export function genLongPasses(ctx) {
       // řetězu, takže řetěz od hranice rozsahu zůstane „otevřený" — a uzavírací
       // krok pak vydal tutéž vrstvu znovu (part-11 zleva: X 29,566 Z 40…80
       // dvakrát, druhý průchod 40 mm posuvem vzduchem).
-      const zS2c = bestCiv ? entryRampAnchor.z - (entryRampAnchor.x - bestX) / effPlungeTanL : null;
-      // (Uzavírací krok jde až na DALŠÍ hloubce — hledá se v celém úseku.)
+      const zS2c = bestCiv ? entryRampAnchor.z - (entryRampAnchor.x - bestX) / effPlungeTanL : null;   // (uzavírací krok jde až na DALŠÍ hloubce — hledá se v celém úseku)
       const winCovered = bestCiv && passes.slice(regionMark).some(q => q && q.type === 'long'
         && Math.abs(q.x - bestX) < 0.02 && Number.isFinite(q.zStart) && Number.isFinite(q.zEnd)
         && Math.max(q.zStart, q.zEnd) >= Math.max(zS2c, bestCiv.zEnd) - 0.05 - dzScan
         && Math.min(q.zStart, q.zEnd) <= Math.min(zS2c, bestCiv.zEnd) + 0.05 + dzScan);
-      if (bestCiv && entryRampAnchor.x - bestX > 0.05 && !winCovered && !(machiningRangeX && bestX > machiningRangeX.xHi + noseLiftL + 0.005)) {   // nad 📐 X max se nevydává (pravidlo 12)
+      const closeRamp = bestCiv && { x: bestX, zStart: zS2c, zEnd: bestCiv.zEnd, ramp: { x0: entryRampAnchor.x, z0: entryRampAnchor.z } };   // držák na rampě do SKUTEČNÉHO polotovaru (ap 6 u9 WL: kolize 11,3 mm²; residualGuard.js)
+      if (bestCiv && entryRampAnchor.x - bestX > 0.05 && !winCovered && !(machiningRangeX && bestX > machiningRangeX.xHi + noseLiftL + 0.005) && residEntryArea(closeRamp, [], RESIDUAL_FIT_TOL, stockLoopFullL) <= RESIDUAL_FIT_TOL) {   // nad 📐 X max se nevydává (pravidlo 12)
         const zS2 = zS2c;
         const finalPass = { type: 'long', x: bestX, zStart: zS2, zEnd: bestCiv.zEnd, blocked: true };
         finalPass.ramp = { x0: entryRampAnchor.x, z0: entryRampAnchor.z };

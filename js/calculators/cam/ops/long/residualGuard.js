@@ -12,6 +12,7 @@
 // nesáhá, ptá se jen přes vrácené funkce. Plán `docs/cam-order-aware-holder.md`.
 
 import { toolFootprint } from '../../materialRemoval.js';
+import { polyIntersect } from '../../../../geom/geomCore.js';
 import { ResidualTracker } from '../../residualTracker.js';
 import { residualHolderLoop, holderAreaAlongResidual } from '../../residualHolder.js';
 import { ENTRY_FIT_TOL } from '../shared.js';
@@ -87,10 +88,17 @@ export function makeResidualGuard({
   // čte výškové pole — a to o tunelech nic neví: krok 1 změřil, že je na
   // `part-8` až 11,2 mm pod realitou právě v pásu Z 117,5–183, kde ten
   // problémový vjezd je.
-  const residEntryArea = (p, leadIn, abortAbove = Infinity) => {
+  // `realLoop` (skutečný polotovar bez vůle): měří se jen materiál, který
+  // opravdu stojí — zbytek se na něj ořízne. Plánovací zbytek nese pás vůle,
+  // držák nad povrchem v něm dává plochu i bez dotyku (uzavírací krok
+  // lathe-left-boundary-anchor-slope: 2,86 mm², skutečně 0; ap 6 u9 WL: 26,7 →
+  // skutečná kolize 11,3 mm²).
+  const residEntryArea = (p, leadIn, abortAbove = Infinity, realLoop = null) => {
     if (!residHolderL) return 0;
     const t = syncResidual();
     if (!t) return 0;
+    let loops = t.loops;
+    if (realLoop) { try { loops = polyIntersect(loops, [realLoop]); } catch { /* ponech plánovací */ } }
     const pts = [];
     if (p.ramp && Number.isFinite(p.ramp.x0) && Number.isFinite(p.ramp.z0)) {
       pts.push({ x: p.ramp.x0, z: p.ramp.z0 });
@@ -110,7 +118,7 @@ export function makeResidualGuard({
     // RAMPY, na které to celé stojí: `n = min(strop, délka/krok)`, takže
     // s nízkým stropem se u 70mm dráhy krok protáhne na 3 mm. Se 128 je plné
     // rozlišení až do dráhy 256 mm, tedy prakticky vždy.
-    return holderAreaAlongResidual(t.loops, residHolderL, pts,
+    return holderAreaAlongResidual(loops, residHolderL, pts,
       { ownFoot: toolFootprint(prms), step: 2, maxSamples: 128, abortAbove });
   };
   /**
