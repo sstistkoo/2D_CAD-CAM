@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Uzavírací krok řetězu ramp neměl kontrolu držáku: úsek 9 nožem WL zleva jel rampou 5° od hranice rozsahu a držák narazil do odlitku (11,3 mm²). Teď se vydá, jen když držák podél rampy nevjede do skutečného polotovaru (pravidlo 2; zbytek oříznutý na polotovar bez vůle, `residualGuard.js`).
   - Pravidlo 12: nájezd, který podjede materiál přesahující X max (rampa vrstvy pod límcem, tříska 8,36 mm), se nevydá a nabídne zvednutí X max. Rampa začínající nad stropem ve vzduchu začne až na stropu (`xMaxEntry.js`).
   - Svislý sjezd vedle čela se odsune, když by bok natočené destičky řezal (pravidlo 6, `approachFlank.js`; úsek 6 DN: 0,63 mm²).
+  - Polička u stěny na začátku vrstvy (za ní kontura spadne na nižší dno) dostane vrstvu na dně jako plošina (pravidlo 3, `floorLayers.js`). Úsek 6 DN zleva: polička X10,04 Z140–164, vrstvy 15,714 → 9,714 ji podjely a zůstal pás 6,6 mm. Vrstva se přidá jen tam, kde polotovar leží mezi poličkou a předchozí hloubkou a držák se se špičkou na poličce vejde. Kde je polotovar nad předchozí hloubkou, nevzal ho držák a nevezme ho ani vrstva na dně (hlášeno varováním).
   - Test `tests/cam-sweep-ap6.test.js`.
 
 - **Polygonové operace: průsečík se zaokrouhluje, neusekává** (22. 12. 2026, průchod nožů na karuselu zrcadlem s ap 2,5 a přídavkem 0,5).

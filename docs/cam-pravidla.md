@@ -108,6 +108,13 @@ tenčí, je ta poslední — a ta se udělá vždy.**
  „bez schodků“ — stopa offsetu začíná na hloubce vrstvy, ne u paty stěny
  (10. 12. 2026, odlitek zleva pod kuželem: držák u paty zahodil celý dojezd;
  `ops/long/segUtils.js` `startLeadOutAtDepth`, `lathe-left-shelf-under-cone`).
+- Polička u stěny na začátku vrstvy, za kterou kontura spadne na nižší dno,
+ dostane vrstvu na dně jako plošina: hloubka pod ní ji podjede, hloubka nad
+ ní tam polotovar nemusí mít (22. 12. 2026, odlitek úsek 6 DN zleva s ap 6:
+ polička X10,04 Z140–164 pod šikmým odlitkem, pás 6,6 mm). Jen kde polotovar
+ leží mezi poličkou a předchozí hloubkou a držák se se špičkou na poličce
+ vejde; nad předchozí hloubkou ho nevzal držák a zbytek hlásí varování (`ops/long/floorLayers.js` `plateauFloors`,
+ `tests/cam-sweep-ap6.test.js`).
 - Kapsa mezi hranicí hrubování a koncem 📐 rozsahu Z se zužuje k místu, kde
  hranice protne konec rozsahu. Poslední vrstva kapsy se udělá i tam: těsně
  nad hranicí, rampou po hranici (12. 12. 2026, odlitek úsek 2 nožem PDNNN:

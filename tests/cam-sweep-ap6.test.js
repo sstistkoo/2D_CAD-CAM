@@ -6,7 +6,9 @@
 // (tříska 8,36 mm, zanoření přes bok límce) a rampa od hranice začínala na
 // šikmém čele X34,887 — posuv vzduchem nad X max (ops/long/xMaxEntry.js).
 // Úsek 6 zleva, nůž DN: svislý sjezd vedle čela o 2,93 mm ubral bokem destičky
-// 0,63 mm² — kolmé zanoření (ops/approachFlank.js).
+// 0,63 mm² — kolmé zanoření (ops/approachFlank.js). Polička X10,04 u stěny Z140
+// (za ní sražení na nižší dno): vrstvy 15,714 → 9,714 ji podjely, zůstal pás
+// 6,6 mm — vrstva na dně jako u plošiny (ops/long/floorLayers.js, hiWall).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -49,5 +51,15 @@ describe('průchod nožů ap 6 + přídavek 0,3', () => {
     const L = lines(r);
     expect(L.some(l => /^G0 Z193\.231/.test(l))).toBe(false);
     expect(L.some(l => /^G0 Z192\.981/.test(l))).toBe(true);
+  }, 120000);
+
+  it('úsek 6 DN zleva: polička u stěny dostane vrstvu na dně', async () => {
+    const r = await runCamProg(part(6, 'DN'));
+    const L = lines(r);
+    const i = L.findIndex(l => /^G1 X10\.063 Z15\d\.\d+/.test(l));
+    expect(i, 'rampa na poličku').toBeGreaterThan(0);
+    expect(L[i + 1]).toMatch(/^G1 Z164\.5\d+/);
+    const issues = validateToolpath(r.calcSim.simPath, r.params, r.calcSim.stockPathSegments, { backside: true });
+    expect(issues.filter(q => q.kind === 'holder' || q.kind === 'rapid')).toEqual([]);
   }, 120000);
 });

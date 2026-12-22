@@ -1005,7 +1005,7 @@ export function genLongPasses(ctx) {
     }
     // Plošina na začátku vrstvy, na kterou tahle hloubka nepřijede (ops/long/floorLayers.js).
     if (lastDepthWithPasses !== null && lastDepthWithPasses - currentX > 0.1) {
-      const floors = plateauFloors(collectFloors(currentX, regZLo, regZHi, false), { currentX, sz, regZLo, regZHi, offsetXAt, step, dzScan, depths, depthIdx });
+      const floors = plateauFloors(collectFloors(currentX, regZLo, regZHi, false), { currentX, sz, regZLo, regZHi, offsetXAt, step, dzScan, depths, depthIdx, stockTopAt: offsetStockTopXAtZ, prevX: lastDepthWithPasses, fits: (z, x) => holderFitArea(z, x) <= HOLDER_FIT_TOL });
       if (floors.length > 0) {
         for (const f of floors) { floorsDone.add(f.F.toFixed(4)); floorWin.set(f.F.toFixed(4), f.wins); }
         depths.splice(depthIdx, 0, ...floors.map(f => f.F));

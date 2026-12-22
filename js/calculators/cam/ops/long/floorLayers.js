@@ -96,7 +96,15 @@ export function collectFloorsAt({ currentX, regZLo, regZHi, bowl, passes, region
 // plošina dnem úseku (konec dílu je jen čelo) a uzavře ji poslední hloubka
 // žebříku jako dřív (cam-real-stock-layers). Plošinu, na kterou padne některá
 // další hloubka žebříku, vezme ta.
-export function plateauFloors(floors, { currentX, sz, regZLo, regZHi, offsetXAt, step, dzScan, depths, depthIdx }) {
+//
+// Polička u STĚNY na začátku (hiWall: vrstva začíná u stěny, za poličkou
+// kontura spadne) je totéž: hloubka pod ní poličku podjede a hloubka nad ní
+// tam nemusí mít materiál (ap 6, u6-DN: polička X10,04 Z140–164, vrstvy
+// 15,714 → 9,714, zbytek 6,6 mm). Okno nemusí sahat k začátku vrstvy, ale
+// polotovar v něm nesmí sahat nad předchozí hloubku: tam ji nevzal držák
+// a nevezme ani vrstva na dně (polygon-left-full-foreign-wall, zbytek 27 mm
+// hlášený varováním) — poličku pod ním vezme řetěz ramp hloubky.
+export function plateauFloors(floors, { currentX, sz, regZLo, regZHi, offsetXAt, step, dzScan, depths, depthIdx, stockTopAt = null, prevX = null, fits = null }) {
   const startEdge = Math.min(sz.zMax, regZHi), endEdge = Math.max(sz.zMin, regZLo);
   const partGoesOn = (zLo) => {
     let len = 0;
@@ -107,8 +115,23 @@ export function plateauFloors(floors, { currentX, sz, regZLo, regZHi, offsetXAt,
     }
     return len >= Math.max(3, 2 * step);
   };
+  // Souvislý kus okna (aspoň 2 mm), kde polotovar leží mezi poličkou
+  // a předchozí hloubkou: ta tam neměla co řezat, hloubka pod poličkou
+  // ji podjede → bez vrstvy na dně tam zůstane celý ten pás. Jen kde se
+  // držák se špičkou na poličce vejde (ap 2,5 u6-VJ: předchozí vrstva začala
+  // u meze držáku, kus Z148–152 je za ní — vrstva by jen přidala zanoření).
+  const stockUnderPrev = (w, F) => {
+    if (!stockTopAt || !Number.isFinite(prevX)) return false;
+    let run = 0;
+    for (let z = w.lo; z <= w.hi; z += 0.25) {
+      const t = stockTopAt(z);
+      run = Number.isFinite(t) && t > F + 0.5 && t <= prevX + 0.1 && (!fits || fits(z, F)) ? run + 0.25 : 0;
+      if (run >= 2) return true;
+    }
+    return false;
+  };
   return floors
-    .map(f => ({ F: f.F, wins: f.wins.filter(w => !w.hiWall && startEdge <= w.hi + dzScan && partGoesOn(w.lo)).map(w => {
+    .map(f => ({ F: f.F, wins: f.wins.filter(w => (startEdge <= w.hi + dzScan ? !w.hiWall : w.hiWall && stockUnderPrev(w, f.F)) && partGoesOn(w.lo)).map(w => {
       // Konec jen kousek za plošinou (offset o 0,1 pod ní): dál po spádu
       // kontury vrstva neřeže nic, jen by skončila uprostřed materiálu,
       // který bere tahle hloubka (pravidlo 4). Zbytek dojede sjezd po kontuře
