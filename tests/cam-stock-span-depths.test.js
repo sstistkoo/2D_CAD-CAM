@@ -114,7 +114,11 @@ describe('hloubková posloupnost nevynechá pásmo pod krčkem siluety', () => {
     // čáře A proti dřívějším průchodům (pravidlo 9) — odpadl průchod po ose X0
     // před čelem a jeden, jehož materiál vzaly dřívější; úběr skutečného
     // polotovaru 4584,54 → 4584,50 mm².
-    expect(r.passes.length).toBe(31);
+    // 31 → 30 dne 22. 12. 2026: NE regrese. Clipper2 zaokrouhluje průsečík
+    // (lib/clipper2.min.js, dřív useknutí k nule) — průchod 28 u dna kapsy jede
+    // jako dobrání bez schodků a mělčí rampa vedle něj odpadla; kontrola
+    // pravidel beze změny.
+    expect(r.passes.length).toBe(30);
     expect(r.issues.length).toBe(0);
   }, 120000);
 });

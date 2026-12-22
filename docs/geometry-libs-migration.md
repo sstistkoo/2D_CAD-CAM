@@ -570,7 +570,7 @@ počítá s uzavřenými polygony množinově.
 
 | Knihovna | Soubor | Formát | Stav |
 |---|---|---|---|
-| Clipper2 (clipper2-ts 2.0.1-18) | `lib/clipper2.min.js` (125 kB) | ES modul | ✅ funguje (ověřeno testy) |
+| Clipper2 (clipper2-ts 2.0.1-18) | `lib/clipper2.min.js` (125 kB) | ES modul | ✅ funguje (ověřeno testy). **Upraveno 22. 12. 2026:** `getLineIntersectPt` zaokrouhluje průsečík `Math.round` jako Clipper2 C++/C#, port usekával (`Math.trunc`) k nule → výsledek závisel na znaménku souřadnic (hlídá `tests/cam-shift-invariance.test.js`). Při aktualizaci knihovny ověřit, že port chybu opravil, jinak úpravu zopakovat. |
 | ~~Turf.js~~ | — | — | ❌ **odstraněno 13. 11. 2026** — loader `ensureTurf()` nikdo nevolal, knihovna jen zabírala offline cache |
 | ~~Detect-Collisions~~ | `tests/vendor/detect-collisions.js` (35 kB, jen test) | ES modul | ❌ **z aplikace odstraněno** (SAT tiše zahazoval kolize, 26. 8. 2026; loader `ensureCollisions()` a bundle z `lib/` pryč 10. 11. 2026 — zůstal jen pro test-důkaz v `collision-validator.test.js`). Dřív: nahrazeno soběstačným bundlem `check2d@9.36.4` (balíček detect-collisions se přejmenoval na check2d; původní soubor byl nepoužitelný CommonJS rozcestník) |
 

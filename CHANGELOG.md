@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Polygonové operace: průsečík se zaokrouhluje, neusekává** (22. 12. 2026, průchod nožů na karuselu zrcadlem s ap 2,5 a přídavkem 0,5).
+  - Port Clipper2 (`lib/clipper2.min.js`, clipper2-ts 2.0.1-18) v `getLineIntersectPt` usekával průsečík k nule (`Math.trunc`). U kladných souřadnic se tak posouval dolů, u záporných nahoru. Originál Clipper2 (C++/C#) zaokrouhluje k nejbližšímu celému číslu, teď ho port následuje.
+  - Program pak závisel na poloze dílu: tři rozhodnutí přesně na mezi padla jinak u dílu v záporných Z (test posunem o −379) a na karuselu zrcadlem. U úseku 6 nožem RD začala rampa o 0,5 mm jinde (plocha držáku na vjezdu 0,04998 / 0,05002 proti mezi 0,05), u úseku 8 nožem VJ o 0,25 mm (pokles záběru při posunu rampy z klínu 0,0100 / 0,0098), u úseku 3 nožem SB čelně se vynechal jeden průchod (úběr 0,0201 / 0,0197 proti mezi vzduchu).
+  - Hrubovací programy se mění v řádu tisícin, u několika dílů se posunul vjezd nebo průchod na mezi. Kontrola pravidel beze změny (256), průchody nožů bez nových porušení. Test: `tests/cam-shift-invariance.test.js` (tři případy s ap 2,5).
+
 - **Čelní hrubování z druhé strany: zrcadlo programu i kontroly** (21. 12. 2026, průchod nožů zrcadlem čelně s ap 2,5 a přídavkem 0,5).
   - `gcodeEmit.js` `rapidStopXAt`: vzorek šířky nosu, který padne přesně na svislou stěnu zbytku, bral podle zaokrouhlení jednou spodek, jednou vršek stěny. Zprava a zleva tak vyšla jiná mez rychloposuvu (úsek 2 R6 čelně: X 52,53 × 53,11, program nebyl zrcadlem). Teď se bere vyšší strana (roh stěny). Na kraji nosu (|dz| = R) zůstává hodnota přímo, protože se tam kružnice stěny jen dotkne bokem; jinak by `lathe-zigzag-wall-steps` jel 9 mm posuvem vzduchem.
   - Kontrola pravidel, dosah destičky čelně (`toolReach`): horní obálka dráhy se bere i ze sousedních pásů po 0,1 mm. Zleva padl horní bod dráhy u osy do pásu 1 a v pásu 0 zbyl jen bod čela u čelistí (x′ −10,5). Jeho stopa stáhla dosah na poloměrech 0…17, takže úsek 1 čelně zleva hlásil u vypuklého rohu zbytek 0,20 mm a zprava nic.
