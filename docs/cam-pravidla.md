@@ -218,6 +218,13 @@ obrobené místo se jede rychloposuvem nad materiálem.**
   pak `G0 Z` o 0,5 před její konec a zbytek posuvem. Obě rychlé dráhy se měří
   rozdílově skutečným obrysem destičky proti oběma zbytkům (22. 12. 2026, ap 6
   čelně úsek 1 SB: 3,8 mm; `ops/roughEmit.js` `emitFaceLeadOutHeadRapid`).
+- Podélně: úvodní úsečka dojezdu se nahradí rychloposuvem v X a posledními 0,5 mm
+  posuvem, když to, co náhradní dráha nevezme, je pod prahem tohoto pravidla
+  (0,01 mm² na mm; dřív 0,005). Ap 6 úsek 2 RD: výstup po stěně 6 mm, kterou
+  vybrala kružnice nosu R6, ubral 0,039 mm² (`emitLeadOutHeadRapid`).
+- Sestup na hloubku před rampou (`emitFeedToDepth`) se zapisuje do modelu
+  zbytku emise. Bez toho rampa za ním „řezala“ roh, který vzal už sestup,
+  a jela posuvem vzduchem (ap 6 úsek 8 R5 zleva: 3,7 mm; `gcodeEmit.js`).
 
 ## Pravidlo 6 — Zanoření do plného materiálu ✅ schváleno
 

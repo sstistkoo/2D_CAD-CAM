@@ -144,7 +144,7 @@ export function emitRoughing(E) {
     const perMm = insGc.shape === 'polygon' ? 0.01 : 0.002;
     // Úsečka smí ubrat i víc než přísný práh kulaté, když to, co náhradní
     // dráha (rychloposuv v X + posuv posledních 0,5 mm) nevezme, je v průměru
-    // tenčí než 0,005 mm — úsečka se tu nezahazuje, jen se její začátek jede
+    // tenčí než 0,01 mm (práh pravidla 5) — úsečka se tu nezahazuje, jen se její začátek jede
     // rychloposuvem. Karusel R5 ap 6 `N1060` (audit 25. 11. 2026): výstup
     // 4,4 mm po stěně se v Z stáčí o 0,15 mm ke stěně a škrtne o ni
     // 0,014 mm² (tloušťka 0,003 mm).
@@ -153,7 +153,7 @@ export function emitRoughing(E) {
     if (aSeg === null) return false;
     if (aSeg >= perMm * len) {
       const aTail = planCutArea(xs, cur.z, seg.x2, seg.z2);
-      if (aTail === null || aSeg - aTail > 0.005 * len) return false;
+      if (aTail === null || aSeg - aTail > 0.01 * len) return false;   // práh pravidla 5 (ap 6 u2-RD: 0,039 mm² na 6 mm, 22. 12. 2026)
     }
     if (rapidHitsStock(cur.x, cur.z, xs, cur.z) || rapidHitsPlan(cur.x, cur.z, xs, cur.z)) return false;
     if (planCutsAlong(cur.x, cur.z, xs, cur.z, perMm)) return false;

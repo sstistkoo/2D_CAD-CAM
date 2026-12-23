@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s ap 6: poslední podélné posuvy vzduchem** (22. 12. 2026, průchod nožů s ap 6 a přídavkem 0,3, pravidlo 5).
+  - Úvodní úsečka dojezdu jede rychloposuvem, když to, co nevezme, je pod prahem pravidla 5 (0,01 mm² na mm, dřív 0,005). Úsek 2 RD: výstup po stěně 6 mm posuvem vzduchem.
+  - Sestup na hloubku před rampou se zapisuje do modelu zbytku emise. Úsek 8 R5 zleva: rampa za sestupem jela 3,7 mm vzduchem, model si myslel, že ubírá roh, který vzal už sestup.
+  - Průchod nožů podélně s ap 6: neoznačených 2 → 0. Standardní průchody: u úseku 2 DJ zmizel jeden označený posuv vzduchem (baseline uložena). Test `tests/cam-sweep-ap6.test.js`.
+
 - **Čelní hrubování s ap 6: čep u osy, posuv vzduchem na kuželu destičky, tříska pod sražením** (22. 12. 2026, průchod nožů čelně s ap 6 a přídavkem 0,3).
   - Dojezd po čele, který končí na ose, přejede osu vodorovně o týž přejezd jako vrstvy nad dílem (pravidlo 3). Úsek 1 DJ/TG nechal nad kuželovým čelem čep 3,2 mm. Čep, který nechá strop přejezdu 3 mm (VJ s ap 6 by potřeboval ~4,7 mm), se hlásí varováním „Čep u osy“ (`ops/face/axisOvertravel.js`).
   - Úvodní úsečka dojezdu na kuželu destičky, kterou hrana vybrala už při řezu, jede rychloposuvem i u stěny stoupající od osy: `G0 X` po vybrané vrstvě, `G0 Z`, zbytek posuvem (pravidlo 5). Úsek 1 SB, úsek 2 CL/WL, úsek 5 SB: 3,8–4,2 mm posuvem vzduchem.

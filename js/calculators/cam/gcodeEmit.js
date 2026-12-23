@@ -983,10 +983,10 @@ function generateAutoGCodeRaw(S, calc) {
     const p = plan === undefined ? planFeedToDepth(fromX2, tx, tz) : plan;
     if (p) {
       if (!atZBack) emit(`G0 Z${p.zBack.toFixed(3)}`);
-      emit(`G1 X${xDia(tx)} Z${tz.toFixed(3)} F${motionFeed ?? prms.feed}${note('', `Zanoření ${entryAngleDegGc.toFixed(1)}°`)}`);
+      emit(`G1 X${xDia(tx)} Z${tz.toFixed(3)} F${motionFeed ?? prms.feed}${note('', `Zanoření ${entryAngleDegGc.toFixed(1)}°`)}`); noteCutMove(fromX2, p.zBack, tx, tz);   // řez do modelu zbytku (ap 6 u8-nR5: sestup ubral roh, rampa za ním pak „řezala“ fantom)
       return;
     }
-    emit(`G1 X${xDia(tx)} F${motionFeed ?? prms.feed}`);
+    emit(`G1 X${xDia(tx)} F${motionFeed ?? prms.feed}`); noteCutMove(fromX2, tz, tx, tz);
   };
   // `stopX` = odstup, na kterém se rychloposuv zastaví nad cílem (výchozí
   // Vůle + R). Volající, který VÍ, že celá kružnice nosu je u cíle ve

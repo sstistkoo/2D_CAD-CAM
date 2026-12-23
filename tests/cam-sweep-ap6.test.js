@@ -14,6 +14,9 @@
 // první hloubka oblasti bez dojezdu kapsy (prevX null) → zbytek 3,25 mm na stěně
 // údolí (pocketPass.js attachStepLeadOut). Úsek 2 DN: uzavírací vrstva u konce
 // rozsahu i za rovným dojetím vrstvy, vjezd po hranici (rangeEndClose.js).
+// Úsek 2 RD: výstup po stěně 6 mm posuvem vzduchem (práh hlavy dojezdu = pravidlo 5,
+// roughEmit.js). Úsek 8 R5: sestup na hloubku před rampou chyběl v modelu zbytku
+// emise a rampa za ním „řezala“ roh, který vzal sestup (gcodeEmit.js emitFeedToDepth).
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -21,6 +24,7 @@ import { partProg } from '../scripts/lib/camRuleParts.mjs';
 import { runCamProg } from './helpers/camHeadless.mjs';
 import { validateToolpath } from '../js/calculators/cam/collisionValidator.js';
 import { buildIsoKnife } from '../js/calculators/isoToolCatalog.js';
+import { buildNarrowKnife } from '../js/calculators/narrowHolders.js';
 
 const PROJ = join(__dirname, 'fixtures', 'cam-sweep', 'odlitek-10-useku.camprog');
 
@@ -28,7 +32,7 @@ function part(u, id) {
   const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
   for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: 6, allowanceX: 0.3, allowanceZ: 0.3 });
   const q = partProg(prog, u);
-  const k = buildIsoKnife(id, {});
+  const k = id === 'nR3' || id === 'nR5' ? buildNarrowKnife({ kind: 'round', radius: +id.slice(2) }) : buildIsoKnife(id, {});
   q.params = { ...q.params, ...k.tool, toolName: k.name };
   return q;
 }
@@ -89,5 +93,18 @@ describe('průchod nožů ap 6 + přídavek 0,3', () => {
     expect(L[i + 1]).toMatch(/^G1 Z114\.393/);
     const issues = validateToolpath(r.calcSim.simPath, r.params, r.calcSim.stockPathSegments, { backside: true });
     expect(issues.filter(q => q.kind === 'holder' || q.kind === 'rapid')).toEqual([]);
+  }, 120000);
+
+  it('úsek 2 RD: výstup po stěně, který kružnice nosu vybrala, jede rychloposuvem', async () => {
+    const L = lines(await runCamProg(part(2, 'RD')));
+    const i = L.findIndex(l => /^G0 X42\.730$/.test(l));
+    expect(i).toBeGreaterThan(0);
+    expect(L[i + 1]).toMatch(/^G1 X43\.230 Z143\.895/);
+  }, 120000);
+
+  it('úsek 8 R5 zleva: sestup před rampou je v modelu zbytku, rampa nejede vzduchem', async () => {
+    const L = lines(await runCamProg(part(8, 'nR5')));
+    expect(L.some(l => /^G1 X24\.357 Z80\.104/.test(l))).toBe(false);
+    expect(L.some(l => /^G1 X20\.957 Z83\.504/.test(l))).toBe(true);
   }, 120000);
 });
