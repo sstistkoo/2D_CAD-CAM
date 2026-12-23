@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s ap 4 a přídavkem 0,3: zbytky na dně a čelní sjezd přes celý díl** (23. 12. 2026, průchod nožů: podélně ze 7 neoznačených porušení na 0, čelně ze 4 na 0).
+  - Uzavírací krok řetězu ramp od meze rozsahu ořízl dojezd po kontuře na výšku začátku rampy. Ta u kotvy z povrchu polotovaru leží ve vzduchu a nepatří žádné vrstvě, takže na stěně kapsy zůstal klín (úsek 9 DJ/VJ/TG: 1,26 mm). Dojezd teď vyjede k vrstvě nad ním (`roughLong.js`).
+  - Vrstva, která trefí dno osazení nejvýš o 0,005 mm pod jeho offsetem, dojede po dně až k mezi rozsahu. Dřív skončila u čela, protože booleovský zbytek čáru těsně pod dnem neprotnul. Celé dno nad ní pak zůstalo (úsek 6 DJ/VJ/TG: X 31,455 proti 31,456, zbytek 4 mm; `ops/long/intervalScan.js`).
+  - Čelně: sjezd po kolmé stěně se vydá jen vrstvě, která leží do jednoho ap od stěny. Dřív první vrstva úseku sjela po čele dílu daleko pod úsekem, přes celý díl (úsek 7 a 9, kulatá R5: tříska 33 mm; `ops/face/wallLayers.js`).
+  - Ten falešný sjezd dosud náhodou rušil dojezd první vrstvy úseku. Bez něj se ukázaly dvě vady, které teď řeší přímo hlídání dojezdu:
+    - Dojezd, který jede po stěně v hloubce vrstvy do pásu, kterým žádná vrstva neprojela, se po utnutí držákem zahodí celý (jako sjezd po stěně). Jinak z jeho konce vyjel rychloposuv polotovarem (úsek 6, R3: 4 mm²; `ops/face/holderGuard.js`).
+    - Dojezd první vrstvy úseku se posuzuje i podle nové plochy v polotovaru. Úsek delší než 3 mm celý nad polotovarem uprostřed dojezdu (po úseku, který řezal) dojezd ukončí (pravidlo 5). Dojezd zpět k mezi úseku jel po osazení, které už obrobil úsek 5, 4,2 mm vzduchem (úsek 8, R3; `ops/face/leadOutIdle.js`).
 - **Hrubování s ap 1: kolize, tříska navíc a posuv vzduchem** (23. 12. 2026, průchod nožů s ap 1: podélně z 23 neoznačených porušení a 2 kolizí na 0 a 0, čelně ze 17 na 0).
   - Mezikrok sjezdu (vrstva, která dojede jen k bodu dozanoření) vydal i svůj dojezd po kontuře. Z bodu dozanoření tak jel šikmo přes celou vrstvu a držák vjel do materiálu (úsek 6 DN: 29 mm, 33 mm²). Dojezd vezme vrstva pod ním (`roughEmit.js`).
   - Kontrola vynechané vrstvy přeskakovala průchody s nájezdem po kontuře. Dobrání kapsy pod vrstvou, kterou vynechal držák, tak sjelo po stěně 4,7 mm do materiálu (úsek 6 VJ). Teď se takový průchod vynechá a nahlásí (`ops/long/skippedLayerClip.js`).

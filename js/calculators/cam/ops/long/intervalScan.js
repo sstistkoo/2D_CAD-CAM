@@ -301,6 +301,7 @@ export function makeIntervalScan({
     _residualLoops = buildResidual(envelope, region);
     return _residualLoops;
   };
+  const FLOOR_SNAP = 0.005;
   const booleanScanIntervals = (X, zHiBound, zLoBound, mainScan = false) => {
     const residual = getResidualLoops();
     // Pojistka: bez zbytku (chybí polotovar/offset) zpět na scan-line.
@@ -347,9 +348,32 @@ export function makeIntervalScan({
       if (zLo > zLoBound + eps && blockedAt(X, zLo - dzScan) && !blockedAt(X, Math.min(zHi, zLo + dzScan))) {
         zLo = Math.max(zLoBound, refineEngageZ(X, Math.min(zHi, zLo + dzScan), zLo - dzScan));
       }
+      // VRSTVA NA DNĚ: offset dna leží 0…0,005 NAD hloubkou (mřížka trefila
+      // dno o tisícinu pod ním) → zbytek na X za čelem nic neprotne. Bez
+      // prodloužení vrstva skončila u čela a celé dno nad ní zůstalo stát (ap 4 +
+      // přídavek 0,3, u6-DJ: X 31,455 proti dnu 31,456, zbytek 4 mm v Z 204…206).
+      // Užší než mez `blockedAt` (0,01): vrstva o celou setinu pod dnem nechá dno
+      // vlastnímu průchodu, jinak by jela celou délku do přídavku
+      // (`cam-real-stock-layers`: X 6,09 proti dnu 6,1).
+      const onFloor = (z) => { const o = offsetXAt(z); return o === null || o <= X + FLOOR_SNAP; };
+      if (zLo > zLoBound + eps && onFloor(zLo - dzScan)) {
+        let z = zLo;
+        while (z > zLoBound + dzScan && onFloor(z - dzScan)) z -= dzScan;
+        // Dopřesnit na výšku dna u posledního otevřeného vzorku: přesný dotyk tam,
+        // kde dno není (stěna za vzduchem), jinak úroveň dna (u6-DJ +0,0015).
+        const oz = offsetXAt(z), tolF = oz === null ? 1e-6 : Math.max(1e-6, oz - X + 1e-6);
+        const zExt = z > zLoBound + dzScan ? refineEngageZ(X, z, z - dzScan, tolF) : zLoBound;
+        if (zExt < zLo - 0.05) zLo = zExt;   // jen skutečné dno, ne šum konce u stěny (0,002 mm)
+      }
       if (zHi - zLo < dzScan) continue;
       // blocked = levý konec bounduje kontura (nedosáhl spodní meze rozsahu) —
       // stejná sémantika jako u scan-line (jen poslední otevřený běh je false).
+      // Prodloužený konec (výš) může přejet začátek dalšího intervalu → sloučit.
+      const last = intervals[intervals.length - 1];
+      if (last && zHi > last.zEnd - 1e-6) {
+        if (zLo < last.zEnd) { last.zEnd = zLo; last.blocked = zLo > zLoBound + eps; }
+        continue;
+      }
       intervals.push({ zStart: zHi, zEnd: zLo, blocked: zLo > zLoBound + eps });
     }
     const firstOpen = !blockedAt(X, zHiBound);

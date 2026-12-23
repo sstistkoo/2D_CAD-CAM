@@ -1651,8 +1651,8 @@ export function genLongPasses(ctx) {
         // jen KONCOVÉ body segmentů, takže rozhoduje první koncový bod, a ten
         // musí ležet NAD hloubkou průchodu.
         if (prms.noStepRoughing) {
-          const lo = holderTrimLeadOut(
-            traceOffsetPath(bestCiv.zEnd, findLeadOutEndZ(bestCiv.zEnd, entryRampAnchor.x, -Infinity, traceFloorL)), true);
+          const loTopX = entryRampAnchor.first ? Math.max(entryRampAnchor.x, currentX + step) : entryRampAnchor.x, lo = holderTrimLeadOut(
+            traceOffsetPath(bestCiv.zEnd, findLeadOutEndZ(bestCiv.zEnd, loTopX, -Infinity, traceFloorL)), true);
           dropLeadOutHead(lo, bestX); capLeadOutDescent(lo, bestX - step);   // pravidlo 3: sestup nejvýš o ap (leadOutHead.js)
           // Průchod skončil o DRŽÁK, ne o konturu (okno z `scan`) → offset na
           // jeho konci leží POD hloubkou a dojezd by začínal pod ní. Emise jede
@@ -1662,7 +1662,7 @@ export function genLongPasses(ctx) {
           // hlídá `tests/cam-strategy-residual`).
           if (lo.length > 0 && lo[0].type === 'line' && lo[0].x1 < bestX - 0.02)
             lo[0] = { ...lo[0], x1: bestX, z1: bestCiv.zEnd };
-          clipLeadOutToDepth(lo, entryRampAnchor.x);
+          clipLeadOutToDepth(lo, loTopX);
           if (lo.length > 0) finalPass.contourLeadOut = lo;
         }
         // Uzavírací krok je MĚLČÍ než hloubka, na které se řetěz zavřel,

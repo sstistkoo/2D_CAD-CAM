@@ -25,8 +25,10 @@ const MIN_LEFT = 0.1;      // užší zbytek před stěnou než tohle se nedojí
  * @param offsetPath hrubovací offset (kontura + R + přídavek)
  * @param offsetXAt  (z) → max X offsetu v z, nebo null
  * @param sgn        směr postupu v Z (+1 / −1)
+ * @param step       ap — vrstva za stěnou dál než ap od ní není „vrstva před
+ *                   stěnou“ (stěna leží mimo rozsah, třeba čelo dílu za úsekem)
  */
-export function wallDescents(zList, offsetPath, offsetXAt, sgn) {
+export function wallDescents(zList, offsetPath, offsetXAt, sgn, step = Infinity) {
   const out = [];
   if (zList.length < 2) return out;
   for (const s of offsetPath) {
@@ -45,6 +47,10 @@ export function wallDescents(zList, offsetPath, offsetXAt, sgn) {
       if (d > 0 && (beyond === null || sgn * (z - beyond) < 0)) beyond = z;
     }
     if (beyond === null) continue;
+    // Stěna před PRVNÍ vrstvou dál než ap: není to stěna tohoto úseku (ap 4 +
+    // přídavek 0,3, čelně zleva R5, u7/u9: čelo dílu Z −5,5 pod úsekem Z 200…222
+    // → první vrstva Z 205 sjela po stěně přes celý díl, tříska 33 mm).
+    if (sgn * (beyond - zNew) > step + 1e-6) continue;
     if (prev !== null && sgn * (zNew - prev) < MIN_LEFT) continue;   // vrstva už u stěny je
     out.push({ zw, zNew, zBeyond: beyond });
   }

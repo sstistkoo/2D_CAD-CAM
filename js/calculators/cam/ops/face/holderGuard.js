@@ -274,6 +274,16 @@ const holderGuardFace = (report) => {
       // neprojela — utnutý by nechal destičku v materiálu a výjezd v X by jím
       // projel (průchod nožů čelně 14. 12. 2026, úzký držák R3: rychloposuv 5 mm²).
       if (p.wallDescent) { delete p.contourLeadOut; delete p.wallDescent; return true; }
+      // Totéž platí pro běžný dojezd, který po stěně V HLOUBCE vrstvy (konec
+      // pahýlu na xEnd) jede do pásu bez vrstvy — fakticky sjezd po stěně
+      // (průchod nožů čelně, úsek 6 R3: Z 144 → 142,5, výjezd rychloposuvem 4 mm²
+      // polotovarem). Pás je projetý, leží-li v něm jiná vrstva. Dojezd, který
+      // šplhá výš (u5 R3 ap 6: X 25,0 → 28,5), zůstává — bez něj vrstva skončí
+      // uprostřed materiálu.
+      const zLo = p.contourLeadOut[p.contourLeadOut.length - 1].z2;
+      const a0 = Math.min(p.z, zLo) - 0.05, a1 = Math.max(p.z, zLo) + 0.05;
+      const atDepth = keep.length > 0 && keep[keep.length - 1].x2 <= p.xEnd + 0.05;
+      if (atDepth && Math.abs(zLo - p.z) > 0.05 && !faceArr.some(q => q !== p && q.z > a0 && q.z < a1)) { delete p.contourLeadOut; return true; }
       if (keep.length > 0) p.contourLeadOut = keep; else delete p.contourLeadOut;
       return true;
     };
