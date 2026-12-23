@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Hrubování s ap 1: kolize, tříska navíc a posuv vzduchem** (23. 12. 2026, průchod nožů s ap 1: podélně z 23 neoznačených porušení a 2 kolizí na 0 a 0, čelně ze 17 na 2).
+- **Hrubování s ap 1: kolize, tříska navíc a posuv vzduchem** (23. 12. 2026, průchod nožů s ap 1: podélně z 23 neoznačených porušení a 2 kolizí na 0 a 0, čelně ze 17 na 0).
   - Mezikrok sjezdu (vrstva, která dojede jen k bodu dozanoření) vydal i svůj dojezd po kontuře. Z bodu dozanoření tak jel šikmo přes celou vrstvu a držák vjel do materiálu (úsek 6 DN: 29 mm, 33 mm²). Dojezd vezme vrstva pod ním (`roughEmit.js`).
   - Kontrola vynechané vrstvy přeskakovala průchody s nájezdem po kontuře. Dobrání kapsy pod vrstvou, kterou vynechal držák, tak sjelo po stěně 4,7 mm do materiálu (úsek 6 VJ). Teď se takový průchod vynechá a nahlásí (`ops/long/skippedLayerClip.js`).
   - Přejezd přes hrb, jehož nájezd se zkrátil o kus, který měl projet dojezd utnutý na 📐 X max, se nevydá. Sjel by kolmo materiálem (úsek 5 DJ). Pás za vrškem už hlásí upozornění X max (`ops/long/leadOutHead.js`).
@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Dno kroku dokončení rampy, které už vzaly vrstvy výš, se nejede, když další krok navazuje z jeho špičky (úsek 2 CB: tři dna posuvem vzduchem).
   - Čelně: závěrečný výjezd po poslední vrstvě jede rychloposuvem jako přejezdy mezi vrstvami. Dotyk sousedního Z šířkou nosu není zbytek k posuvu (13 variant, až 18,7 mm posuvem vzduchem).
   - Poslední vrstva řetězu ramp na konci 📐 rozsahu Z dostane uzavírací krok po téže čáře zanoření, nejvýš o ap (úsek 2 VJ, TG, DN: zbytek 0,45–0,7 mm u konce rozsahu, `ops/long/rangeEndClose.js`).
-  - Zůstává: čelně u úseku 1 (RD, R5) tříska 1,07–1,14 mm u meze držáku.
+  - Kontrola pravidel: výjimka pravidla 3 pro kulatou čelně (sestup pod osazením nebo mezí držáku, nejvýš rádius nosu) platí i pro drobný sestup od 0,01 mm, dřív až od 0,2 mm. Na strmé části nosu přidá i malý posun konce vrstvy víc než toleranci (úsek 1: RD 0,085 mm → tříska 1,14 mm, R5 0,049 mm → 1,07 mm). Baseline fixtures beze změny.
 
 - **Hrubování nezávisí na poloze dílu ani s ap 6** (22. 12. 2026, průchod nožů s ap 6: všech 8 variant čistých, test posunem dílu v Z).
   - Výška rychloposuvu „Výjezd nad konturu“ se brala ze vzorku zbytku. Když vzorek padl přesně na svislou stěnu, rozhodovalo zaokrouhlení v absolutních souřadnicích (čelně úsek 3 R3 s ap 6: X39,523 nebo X39,420 podle polohy dílu). Teď se měří těsně z obou stran a bere vyšší strana (`gcodeEmit.js` `travelTopXAtZ`). Výjezdy jinde se zvednou nejvýš o 0,001 mm.

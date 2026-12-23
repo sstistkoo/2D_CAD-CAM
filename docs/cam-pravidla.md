@@ -175,6 +175,9 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   (22. 12. 2026, ap 6 úsek 1 R3 pod sražením 45°: 6,42 mm → hustší pás).
   Zbytek nad vrstvou zkrácenou držákem, který by vzala horní půlka jejího
   nosu, leží v zóně varování držáku (ap 6 úsek 7 RD zleva: 5,06 mm).
+  Sestup je i drobný (od 0,01 mm, 23. 12. 2026): na strmé části nosu přidá
+  i malý posun konce víc než toleranci (ap 1 úsek 1: RD 0,085 mm pod mezí
+  držáku → 1,14 mm, R5 0,049 mm pod stěnou → 1,07 mm).
 - **Čep u osy (čelně):** vrstva nad vrškem dílu přejede osu, aby obrys
   destičky pokryl sloupec u osy celou výškou vrstvy; strop přejezdu
   max(2 × R, 3 mm) určil uživatel 18. 12. 2026. Čep, který strop nechá, se

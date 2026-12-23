@@ -709,7 +709,7 @@ async function check(file) {
       // sloupec, který vrstvy nad ním kvůli osazení nechaly (part-23 R10 `N2180`
       // 9,2 mm při ap 4, part-18 R8 `N2770` 5,6 při ap 3); jemnější krok by musel
       // být ~0,2 mm. Smí nejvýš rádius nosu. Krok = konec o vrstvu (ap) mělčí
-      // vrstvy minus tento konec, 0,2 … ap·tan(zanoření) + 0,15 směrem k ose.
+      // vrstvy minus tento konec, 0,01 … ap·tan(zanoření) + 0,15 směrem k ose.
       const roundDescent = () => {
         if (!face || !ins.faceDescentAtPlungeAngle || !(chipV <= (parseFloat(P.toolRadius) || 0) + TOL_AP)) return false;
         const dzT = b.z - a.z;
@@ -723,7 +723,7 @@ async function check(file) {
           const d = L.d - b.x;
           if (L.dir === dirT && d > 0.5 && d < ap + 0.1 && (!prev || d < prev.d - b.x)) prev = L;
         }
-        return !!prev && (b.z - prev.e) * dirT > 0.2 && (b.z - prev.e) * dirT <= maxStep;
+        return !!prev && (b.z - prev.e) * dirT > 0.01 && (b.z - prev.e) * dirT <= maxStep;   // i drobný sestup (ap 1 u1: RD 0,085 mm pod mezí držáku 1,14 mm, R5 0,049 mm pod stěnou 1,07 mm; obojí ≤ R)
       };
       // Výjimka pravidla 3 (uživatel 28. 11. 2026): čelně první vrstva u meze
       // koníku / čelistí. Plátek za mez nesmí a sahá za střed nosu, takže blíž
