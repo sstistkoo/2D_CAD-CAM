@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování nezávisí na poloze dílu ani s ap 6** (22. 12. 2026, průchod nožů s ap 6: všech 8 variant čistých, test posunem dílu v Z).
+  - Výška rychloposuvu „Výjezd nad konturu“ se brala ze vzorku zbytku. Když vzorek padl přesně na svislou stěnu, rozhodovalo zaokrouhlení v absolutních souřadnicích (čelně úsek 3 R3 s ap 6: X39,523 nebo X39,420 podle polohy dílu). Teď se měří těsně z obou stran a bere vyšší strana (`gcodeEmit.js` `travelTopXAtZ`). Výjezdy jinde se zvednou nejvýš o 0,001 mm.
+  - Hlídání držáku čelně: vzorek na konci čepele vyšel po sčítání kroků o bit za její délku a vypadl jen v některé poloze dílu (úsek 5 R3: dojezd do Z 91,30 nebo 91,35). Teď se vzorek ořízne na konec čepele (`ops/face/holderGuard.js`). U dílu face-parting-retract-holder držák zkrátí tři průchody o 0,6–0,9 mm (bezpečná strana).
+  - Průzkum posunem (−379 a 0,137 mm, 220 variant) pro výchozí projekt, ap 2,5 i ap 6: 0 rozdílů. Test `tests/cam-shift-invariance.test.js`.
+
 - **Hrubování s ap 6: poslední podélné posuvy vzduchem** (22. 12. 2026, průchod nožů s ap 6 a přídavkem 0,3, pravidlo 5).
   - Úvodní úsečka dojezdu jede rychloposuvem, když to, co nevezme, je pod prahem pravidla 5 (0,01 mm² na mm, dřív 0,005). Úsek 2 RD: výstup po stěně 6 mm posuvem vzduchem.
   - Sestup na hloubku před rampou se zapisuje do modelu zbytku emise. Úsek 8 R5 zleva: rampa za sestupem jela 3,7 mm vzduchem, model si myslel, že ubírá roh, který vzal už sestup.

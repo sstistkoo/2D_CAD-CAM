@@ -57,11 +57,15 @@ describe('program nezávisí na poloze dílu v Z', () => {
     [2, 'nR5', 'long', false, [0.0371]]];
   // Poslední prvek: projekt s ap 2,5 a přídavkem 0,5 (jako cam-sweep-ap25).
   cases.push([6, 'RD', 'long', false, [-379], true], [8, 'VJ', 'long', false, [-379], true], [3, 'SB', 'face', false, [-379], true]);
-  for (const [u, id, strat, mir, shifts = [-379, 100], ap25 = false] of cases) {
-    it(`úsek ${u} nožem ${id} ${strat === 'face' ? 'čelně' : 'podélně'}${mir ? ' z druhé strany' : ''}${ap25 ? ' (ap 2,5)' : ''}: posun ${shifts.join(' a ')} = týž program`, async () => {
+  // ap 6 + přídavek 0,3 (22. 12. 2026): výška „Výjezd nad konturu“ ze vzorku na svislé stěně
+  // zbytku (gcodeEmit travelTopXAtZ); vzorek držáku na konci čepele o bit za `reach` (holderGuard).
+  cases.push([3, 'nR3', 'face', false, [-379], [6, 0.3]], [5, 'nR3', 'face', false, [-379]]);
+  for (const [u, id, strat, mir, shifts = [-379, 100], apSet = false] of cases) {
+    const [ap, alw] = apSet === true ? [2.5, 0.5] : apSet || [];
+    it(`úsek ${u} nožem ${id} ${strat === 'face' ? 'čelně' : 'podélně'}${mir ? ' z druhé strany' : ''}${ap ? ` (ap ${String(ap).replace('.', ',')})` : ''}: posun ${shifts.join(' a ')} = týž program`, async () => {
       const toShifted = await shiftConverter(ROOT);
       const prog = JSON.parse(readFileSync(PROJ, 'utf8'));
-      if (ap25) for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: 2.5, allowanceX: 0.5, allowanceZ: 0.5 });
+      if (ap) for (const o of prog.opParts) Object.assign(o.params, { depthOfCut: ap, allowanceX: alw, allowanceZ: alw });
       let q = partProg(prog, u);
       const k = knife(id);
       q.params = { ...q.params, ...k.tool, toolName: k.name, ...(strat === 'face' ? { roughingStrategy: 'face' } : {}) };

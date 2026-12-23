@@ -333,7 +333,7 @@ function generateAutoGCodeRaw(S, calc) {
   };
   // Vyšší z obou stropů — tak vysoko musí přejezd, aby prošel proti obojmu.
   const travelTopXAtZ = (z) => {
-    const a = residualTopXAtZ(z), b = planResidualTopXAtZ(z);
+    const hi = (fn) => { const p = fn(z - 1e-4), q = fn(z + 1e-4); return p === null ? q : q === null ? p : Math.max(p, q); }, a = hi(residualTopXAtZ), b = hi(planResidualTopXAtZ);   // vzorek na svislé stěně → vyšší strana (posun −379, čelně u3 R3: 39,523 × 39,420)
     if (a === null) return b;
     if (b === null) return a;
     return Math.max(a, b);

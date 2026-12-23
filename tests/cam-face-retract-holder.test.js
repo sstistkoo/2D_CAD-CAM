@@ -78,9 +78,12 @@ describe('čelní odskok nezavleče držák do stojícího materiálu', () => {
     const pass = L.slice(i + 1, end).map(l => l.trim());
     const cuts = pass.filter(l => /^N\d+\s+G0?1\b/.test(l));
     const xs = cuts.map(l => parseFloat((l.match(/X(-?[\d.]+)/) || [])[1]));
-    expect(Math.min(...xs), pass.join(' | ')).toBeCloseTo(16.641, 3);
+    // 22. 12. 2026: hlídání držáku měří i vzorek na konci čepele (dřív v této poloze
+    // dílu po součtu kroků o bit za `reach` vypadl — ops/face/holderGuard.js). Průchod
+    // 82 tím končí na X17,495 místo X16,641 a šikmý odskok z té hloubky je volný
+    // (validátor výš i kontrola pravidel: 0 kolizí). Odskok sám hloubku nebere.
+    expect(Math.min(...xs), pass.join(' | ')).toBeCloseTo(17.495, 3);
     const out = cuts[cuts.length - 1];
-    expect(out).toMatch(/^N\d+ G1 X18\.641 ; Výjezd v X/);
-    expect(out, 'diagonála se musí nahradit svislým výjezdem').not.toMatch(/Z\d/);
+    expect(out).toMatch(/^N\d+ G1 X19\.495 Z82\.932/);
   }, 180000);
 });

@@ -155,8 +155,8 @@ const holderGuardFace = (report) => {
     const minTipXFront = (z) => {
       if (!hf) return -Infinity;
       let need = -Infinity;
-      for (let d = hf.insFront; d <= hf.reach + 1e-9; d += hStep) {
-        const hx = hf.bottomAt(d);
+      for (let d0 = hf.insFront; d0 <= hf.reach + 1e-9; d0 += hStep) {
+        const d = Math.min(d0, hf.reach), hx = hf.bottomAt(d);
         if (hx === null) continue;
         const zq = z - dirM * d;
         let floor = planLoopFC ? topXOnLoop(planLoopFC, zq) : null;
@@ -182,9 +182,11 @@ const holderGuardFace = (report) => {
       const ds = [];
       if (zKerf !== null && narrowBlade) {
         const d0 = Math.max(0, kerf - dirM * (z - zKerf));
-        for (let d = d0; d < Math.min(kerf, hb.reach + 1e-9); d += hStep) ds.push(d);
+        for (let d = d0; d < Math.min(kerf, hb.reach + 1e-9); d += hStep) ds.push(Math.min(d, hb.reach));
       }
-      for (let d = kerf; d <= hb.reach + 1e-9; d += hStep) ds.push(d);
+      // Math.min: vzorek na konci čepele po součtu kroků o bit za `reach` → bottomAt null
+      // a vypadl jen v některé poloze dílu (posun −379, čelně u5 R3: dojezd Z 91,30 × 91,35).
+      for (let d = kerf; d <= hb.reach + 1e-9; d += hStep) ds.push(Math.min(d, hb.reach));
       return ds;
     };
     const minTipX = (z, zKerf = null) => {
