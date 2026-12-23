@@ -37,14 +37,24 @@ const EDGE = 1e-6;
 const noseDepth = (d, R) => (d <= R + EDGE ? Math.sqrt(Math.max(0, R * R - d * d)) : null);
 /** Jak daleko pod/nad střed sahá nos (R) ve sloupci X = x u průchodu končícího na xEnd; null = nesahá. */
 const reach = (x, xEnd, R) => (x >= xEnd ? R : noseDepth(xEnd - x, R));
+/** Horní okraj stopy nástroje (`toolFootprint`, relativně k nosu) ve svislici xr; null = mimo. */
+function footTop(foot, xr) {
+  let hi = -Infinity;
+  for (let i = 0; i < foot.length; i++) {
+    const a = foot[i], b = foot[(i + 1) % foot.length];
+    if (a.x === b.x || (a.x - xr) * (b.x - xr) > 0) continue;
+    hi = Math.max(hi, a.z + (b.z - a.z) * (xr - a.x) / (b.x - a.x));
+  }
+  return hi > -Infinity ? hi : null;
+}
 
 /**
  * Pásy mřížky, kde kulatý nos pod osazením vezme víc než `lim` (zprava, march −Z).
  * @param {{passes:any[], from:number, step:number, rNose:number, stockLoop:{x:number,z:number}[]|null,
- *   partLoop?:{x:number,z:number}[]|null, lim:number}} o
+ *   partLoop?:{x:number,z:number}[]|null, lim:number, foot?:{x:number,z:number}[]|null}} o
  * @returns {{zA:number, zB:number, dz:number}[]}  formát `regridZones` (face/edgeChipLayers.js)
  */
-export function roundShoulderZones({ passes, from, step, rNose, stockLoop, partLoop = null, lim }) {
+export function roundShoulderZones({ passes, from, step, rNose, stockLoop, partLoop = null, lim, foot = null }) {
   const R = rNose;
   if (!(R > 0) || !stockLoop || stockLoop.length < 3) return [];
   const fp = passes.slice(from).filter(p => p.type === 'face' && !p.runOut);
@@ -63,12 +73,19 @@ export function roundShoulderZones({ passes, from, step, rNose, stockLoop, partL
       const m = Math.max(1, Math.ceil(Math.hypot(sg.x2 - sg.x1, sg.z2 - sg.z1) / 0.25 - 1e-9));
       for (let t = 0; t <= m; t++) leadPts.push({ x: sg.x1 + (sg.x2 - sg.x1) * t / m, z: sg.z1 + (sg.z2 - sg.z1) * t / m });
     }
-    const n = Math.max(2, Math.ceil(2 * R / 0.25 - 1e-9));
+    // Sloupce od nosu vrstvy až za konec předchozí (sražení 45° u1-nR3 ap 6:
+    // předchozí vrstva končí o 6 mm dál, tříska 6,42 mm v X 50,8–52,3 mimo ±R).
+    const xHiC = Math.max(q.xEnd + R, p.xEnd + R);
+    const n = Math.max(2, Math.ceil((xHiC - q.xEnd + R) / 0.25 - 1e-9));
     const cols = [];
     for (let k = 0; k <= n; k++) {
-      const x = q.xEnd - R + 2 * R * k / n;
+      const x = q.xEnd - R + (xHiC - q.xEnd + R) * k / n;
       const hq = reach(x, q.xEnd, R);
       if (hq === null) { cols.push(0); continue; }
+      // Vršek řezu = horní okraj STOPY (tělo nad nosem bere sloupec výš než
+      // kruh nosu; táž stopa jako model úběru a kontrola).
+      const ft = foot ? footTop(foot, x - q.xEnd) : null;
+      const tq = ft !== null ? Math.max(hq, ft) : hq;
       let prevLow = Infinity;                          // kam sahaly nosy předchozích vrstev
       for (const j of prev) {
         const hj = reach(x, j.xEnd, R);
@@ -81,12 +98,12 @@ export function roundShoulderZones({ passes, from, step, rNose, stockLoop, partL
       }
       // Materiál = polotovar BEZ dílu (smyčka polotovaru díl obsahuje).
       const mat = (z0, z1) => Math.max(0, stockLenBetween(stockLoop, x, z0, z1) - (partLoop ? stockLenBetween(partLoop, x, z0, z1) : 0));
-      const top = Math.min(prevLow, q.z + hq);
+      const top = Math.min(prevLow, q.z + tq);
       // Táž míra jako kontrola pravidel: tříska = o kolik klesne VRŠEK materiálu
       // ve sloupci. Zůstane-li nad nosem materiál (sloupec pod osazením výš než
       // nos), vršek se nehne a tloušťka se tu nepočítá (bez toho odhad bral celý
       // průřez nosu a hustil pásy, které výjimka pokrývá — part-23 R10).
-      if (prevLow > q.z + hq + 0.01 && mat(q.z + hq, Math.min(prevLow, q.z + hq + 50)) > 0.01) { cols.push(0); continue; }
+      if (prevLow > q.z + tq + 0.01 && mat(q.z + tq, Math.min(prevLow, q.z + tq + 50)) > 0.01) { cols.push(0); continue; }
       cols.push(top > q.z - hq ? mat(q.z - hq, top) : 0);
     }
     // Tříska = tloušťka, která vydrží aspoň přes dva sousední sloupce (jako kontrola).

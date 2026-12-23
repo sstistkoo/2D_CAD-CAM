@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Čelní hrubování s ap 6: čep u osy, posuv vzduchem na kuželu destičky, tříska pod sražením** (22. 12. 2026, průchod nožů čelně s ap 6 a přídavkem 0,3).
+  - Dojezd po čele, který končí na ose, přejede osu vodorovně o týž přejezd jako vrstvy nad dílem (pravidlo 3). Úsek 1 DJ/TG nechal nad kuželovým čelem čep 3,2 mm. Čep, který nechá strop přejezdu 3 mm (VJ s ap 6 by potřeboval ~4,7 mm), se hlásí varováním „Čep u osy“ (`ops/face/axisOvertravel.js`).
+  - Úvodní úsečka dojezdu na kuželu destičky, kterou hrana vybrala už při řezu, jede rychloposuvem i u stěny stoupající od osy: `G0 X` po vybrané vrstvě, `G0 Z`, zbytek posuvem (pravidlo 5). Úsek 1 SB, úsek 2 CL/WL, úsek 5 SB: 3,8–4,2 mm posuvem vzduchem.
+  - Kulatá pod sražením: odhad třísky pro hustší vrstvy měří i sloupce za koncem nové vrstvy a vršek řezu podle stopy nástroje (pravidlo 3). Úsek 1 R3: 6,42 mm při ap 6.
+  - Zóna varování držáku u kulaté sahá o rádius nosu na neobrobenou stranu (úsek 7 RD zleva: zbytek 5,06 mm pod převisem). Kontrola pravidel uznává rovnoměrně dělený pás nad čelem i ze tří a více vrstev (úsek 1 DN).
+  - Test `tests/cam-sweep-ap6-face.test.js`.
+
 - **Hrubování s ap 6: podélné zbytky a posuv vzduchem** (22. 12. 2026, průchod nožů s ap 6 a přídavkem 0,3).
   - Axiální úsek dojezdu po už vybraném materiálu jede rychloposuvem (pravidlo 5): úsek 5 DN jel 33,7 mm posuvem údolím, které vybrala vrstva nad ním po obrysu.
   - První hloubka oblasti bez vrstvy nad sebou dojede kapsu po obrysu o ap nahoru (pravidlo 3): úsek 9 DN zleva nechal na stěně údolí 3,25 mm.

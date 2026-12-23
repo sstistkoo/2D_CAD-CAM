@@ -156,7 +156,8 @@ tenčí, je ta poslední — a ta se udělá vždy.**
 - **Výjimka — čelní hrubování (uživatel 23. 11. 2026):** pás nad čelem mezi
   offsetovou čarou polotovaru (pravidlo 9) a první vrstvou mřížky se dělí
   rovnoměrně (face-cylinder Z51 → 49,5 → 48 po 1,5 při ap 2), ne na plnou
-  vrstvu a tenký zbytek.
+  vrstvu a tenký zbytek. Platí i pro víc vrstev po téže rozteči (22. 12. 2026,
+  ap 6 úsek 1 DN: pás 8,9 mm na 2 × 4,45 pod vrstvou na mezi).
 - **Výjimka — kulatá čelně pod osazením (uživatel 26. 11. 2026):** první
   kroky sestupu pod úhlem zanoření (pravidlo 6) hned pod osazením smí vzít
   víc než ap, nejvýš rádius nosu. Vrstvy nad nimi kvůli osazení nedojely
@@ -169,6 +170,19 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   zkrácené držákem nedojely a poslední vrstva u konce 📐 rozsahu, před kterou
   už materiál není, jede hlouběji (odlitek úsek 1, RD R6: 2 mm níž, 5,01 mm
   při ap 4). Mělčí vrstva je ta nejbližší nad ní, i když leží blíž než ap.
+  Odhad třísky pro hustší pás měří sloupce až za konec předchozí vrstvy
+  a vršek řezu bere ze stopy nástroje (tělo nad nosem), jako model úběru
+  (22. 12. 2026, ap 6 úsek 1 R3 pod sražením 45°: 6,42 mm → hustší pás).
+  Zbytek nad vrstvou zkrácenou držákem, který by vzala horní půlka jejího
+  nosu, leží v zóně varování držáku (ap 6 úsek 7 RD zleva: 5,06 mm).
+- **Čep u osy (čelně):** vrstva nad vrškem dílu přejede osu, aby obrys
+  destičky pokryl sloupec u osy celou výškou vrstvy; strop přejezdu
+  max(2 × R, 3 mm) určil uživatel 18. 12. 2026. Čep, který strop nechá, se
+  hlásí („Čep u osy: …“, zóna). Dojezd po čele, který končí na ose, přejede osu
+  vodorovně o týž přejezd, když čelo v pásu přejezdu nesahá nad konec dojezdu
+  (22. 12. 2026, ap 6 úsek 1 DJ/TG: čep 3,2 mm nad kuželovým čelem). Po zrcadle
+  kuželového čela ne: klesá strměji, než smí vedlejší břit (pravidlo 6).
+  `ops/face/axisOvertravel.js`.
 - **Výjimka — první čelní vrstva u meze koníku / čelistí (uživatel 28. 11. 2026):**
   plátek nesmí za mez a obrys sahá za střed nosu, takže blíž k čelu se vrstva
   postavit nedá a první vrstva vezme víc než ap (round-r10-face-small-fillet
@@ -198,6 +212,12 @@ obrobené místo se jede rychloposuvem nad materiálem.**
   (dynamický zbytek plnou stopou destičky, práh 0,01 mm²), jede `G0 Z` —
   geometrie se nemění (22. 12. 2026, ap 6 úsek 5 DN: 33,7 mm údolím, které
   vybrala vrstva nad ním po obrysu; `gcodeEmit.js` `emitLeadOutLine`).
+- Čelně: úvodní úsečka dojezdu na kuželu destičky (vybrala ji hrana už při
+  řezu vrstvy) jede `G0`. Když stěna stoupá od osy a `G0 Z` v X konce řezu by
+  vjel do dílu, jede se nejdřív `G0 X` zpět po vybrané vrstvě na X konce úsečky,
+  pak `G0 Z` o 0,5 před její konec a zbytek posuvem. Obě rychlé dráhy se měří
+  rozdílově skutečným obrysem destičky proti oběma zbytkům (22. 12. 2026, ap 6
+  čelně úsek 1 SB: 3,8 mm; `ops/roughEmit.js` `emitFaceLeadOutHeadRapid`).
 
 ## Pravidlo 6 — Zanoření do plného materiálu ✅ schváleno
 

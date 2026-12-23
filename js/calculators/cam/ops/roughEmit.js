@@ -226,7 +226,13 @@ export function emitRoughing(E) {
     if (dirZ * (zs - cur.z) < 0.5) return false;
     if (xBody0 - cur.x > 1e-6) noteCutMove(xBody0, cur.z, cur.x, cur.z);
     if (planCutsAlong(cur.x, cur.z, seg.x2, seg.z2, airPerMm)) return false;
-    if (rapidHitsPlan(cur.x, cur.z, cur.x, zs) || planCutsAlong(cur.x, cur.z, cur.x, zs, airPerMm)) return false;
+    // Stěna stoupá od osy (ap 6 čelně u1-SB `N1480`, kužel SB): G0 Z v X konce řezu
+    // vjede do dílu → nejdřív G0 X po vybrané vrstvě na X konce úsečky, pak G0 Z.
+    // Klín pod kuželem vzala hlavní hrana, plánovací zbytek ho nezná (ubírá
+    // stadionem nosu) → oba zbytky se měří rozdílově obrysem destičky níž.
+    const xFirst = seg.x2 > cur.x + 0.05 && rapidHitsPlan(cur.x, cur.z, cur.x, zs) && !planCutsAlong(cur.x, cur.z, seg.x2, cur.z, airPerMm);
+    const xr = xFirst ? seg.x2 : cur.x;
+    if ((!xFirst && rapidHitsPlan(cur.x, cur.z, cur.x, zs)) || planCutsAlong(xr, cur.z, xr, zs, airPerMm)) return false;
     // Syrový zbytek se ubírá jen stadionem kolem nosu (`toolFootprint`) — klín,
     // který vzala hlavní hrana, v něm stojí dál a `rapidHitsStock` by tu hlásil
     // dotyk vždy (0,8 mm²/mm pásem pod nosem). Rychloposuv je proto bezpečný,
@@ -235,10 +241,11 @@ export function emitRoughing(E) {
     if (!rapidStock) return false;
     try {
       visFoot = visFoot || toolFootprintVisual(prms);
-      const at = (pts) => Math.abs(polyArea(rapidStock.collide(toolSweep(visFoot, pts))));
-      const p0 = { x: cur.x, z: cur.z };
-      if (at([p0, { x: cur.x, z: zs }]) - at([p0, { x: cur.x, z: cur.z + dirZ * 1e-3 }]) > 0.05) return false;
+      const p0 = { x: cur.x, z: cur.z }, path = [p0, ...(xFirst ? [{ x: xr, z: cur.z }] : []), { x: xr, z: zs }];
+      const extra = (st) => Math.abs(polyArea(st.collide(toolSweep(visFoot, path)))) - Math.abs(polyArea(st.collide(toolSweep(visFoot, [p0, { x: cur.x, z: cur.z + dirZ * 1e-3 }]))));
+      if (extra(rapidStock) > 0.05 || (xFirst && rapidStockPlan && extra(rapidStockPlan) > 0.05)) return false;
     } catch { return false; }
+    if (xFirst) { simCounter += 1; addN(`G0 X${xDia(xr)}`, simCounter); setPos(xr, cur.z); }
     simCounter += 1; addN(`G0 Z${zs.toFixed(3)}`, simCounter); setPos(cur.x, zs);
     const fx = cur.x, fz = cur.z;
     simCounter += 1; addN(`G1 X${xDia(seg.x2)} Z${seg.z2.toFixed(3)} F${prms.feed}`, simCounter); setPos(seg.x2, seg.z2);

@@ -116,7 +116,8 @@ describe('průchod nožů ap 2,5 + přídavek 0,5: úsek 1 čelně, vypuklé roh
   it('nR5: 45° mezní čára u rohu X 50,081 zůstává (nezaobluje se)', async () => {
     const r = await runCamProg(part(1, 'nR5', true));
     const L = String(r.gcode).split('\n').map(l => l.replace(/^N\d+\s*/, '').trim());
-    expect(L.some(l => /^G1 X55\.781 Z218\.774/.test(l))).toBe(true);
+    // 22. 12. 2026: pás hustších vrstev podle stopy nástroje (roundShoulderLayers.js) — rozteč 2,188, dřív 2,143.
+    expect(L.some(l => /^G1 X53\.752 Z216\.745/.test(l))).toBe(true);
   }, 120000);
 });
 

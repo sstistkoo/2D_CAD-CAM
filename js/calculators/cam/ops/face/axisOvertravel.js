@@ -51,6 +51,26 @@ export function faceAxisOvertravel(prms, step) {
 }
 
 /**
+ * Poloměr čepu, který u osy zůstane i s přejezdem `e` (22. 12. 2026, ap 6 VJ:
+ * potřebuje ~4,7 mm, strop 3 mm). Pro hlášení: uživatel strop určil, čep se
+ * ohlásí. 0 = sloupce u osy pokryje každá vrstva.
+ * @param {object} prms
+ * @param {number} step
+ * @param {number} e  přejezd z faceAxisOvertravel
+ */
+export function faceAxisStubR(prms, step, e) {
+  const loop = insertWorldLoop(prms, false);
+  const R = Math.max(parseFloat(prms.toolRadius) || 0, 0);
+  if (!loop || loop.length < 3 || !(step > 0)) return 0;
+  let stub = 0;
+  for (let r = 0; r <= R + 3; r += 0.02) {
+    const s = Math.max(spanAt(loop, r + e), e > r ? spanAt(loop, e - r) : -1);
+    if (s < step - 1e-6) stub = r;
+  }
+  return stub > 1e-6 ? Math.round(stub * 100) / 100 : 0;
+}
+
+/**
  * Pokryje vrstva sama stěnu rovnoběžnou s osou až k předchozí vrstvě? Sloupce
  * mezi stěnou a středem nosu (relativní x ∈ ⟨−R, 0⟩) bere jen obrys nad a pod
  * nosem; výška obrysu tam musí být aspoň krok. U CB / SB ne (hrana k obrobené
@@ -63,4 +83,29 @@ export function faceWallCovered(prms, step) {
   if (!loop || loop.length < 3) return true;
   for (let x = -R + 0.05; x <= 1e-9; x += 0.05) if (spanAt(loop, x) < step - 1e-6) return false;
   return true;
+}
+
+/**
+ * Dojezd po kontuře, který končí NA OSE, přejede za osu o `e` VODOROVNĚ
+ * (22. 12. 2026, ap 6 úsek 1 DJ/TG: poslední vrstva dojela po kuželovém čele
+ * na X0 a čep nad čelem — poloměr 0,3–0,5, 3,2 mm — zůstal; vrstvy nad vrškem
+ * dílu za osu přejíždějí, tahle ne). Po zrcadle čela ne: kužel klesá pod 6°
+ * a vedlejší břit smí 3° (pravidlo 6). Vodorovně jen když čelo v pásu
+ * přejezdu (plus rádius) nikde nesahá nad konec dojezdu — díl tam leží pod
+ * (zprava, `sF` +1) / nad (zleva, −1) dráhou.
+ * @param {Array<object>} lead  úseky dojezdu (mění se na místě)
+ * @param {number} e  přejezd z faceAxisOvertravel
+ * @param {number} sF  +1 čelně zprava, −1 zleva
+ * @param {number} R  rádius nosu
+ */
+export function leadOutPastAxis(lead, e, sF, R) {
+  if (!(e > 0) || !lead.length) return;
+  const last = lead[lead.length - 1];
+  if (Math.abs(last.x2) > 1e-3) return;
+  const z = last.z2, reach = e + R;
+  for (const sg of lead) {
+    if (sg.type !== 'line') { if (Math.min(sg.x1, sg.x2) <= reach) return; continue; }
+    for (const [x, zz] of [[sg.x1, sg.z1], [sg.x2, sg.z2]]) if (x <= reach && sF * (zz - z) > 1e-6) return;
+  }
+  lead.push({ type: 'line', x1: 0, z1: z, x2: -e, z2: z });
 }

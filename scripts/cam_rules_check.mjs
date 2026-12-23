@@ -1025,8 +1025,12 @@ async function check(file) {
     const over = hRuns.filter((o) => o.last < q.run.i && o.x > q.run.x + 0.05 && o.cut > 0.05
       && o.z0 < q.run.z1 && o.z1 > q.run.z0);
     if (!over.length) return false;
-    const up = over.reduce((a, b) => (b.x < a.x ? b : a));
-    return Math.abs(up.x - q.run.x - q.v) < 0.2 && !over.some((o) => o.x > up.x + 0.05);
+    // Řetěz (22. 12. 2026, ap 6 úsek 1 DN: pás 8,9 mm nad čelem na 2 × 4,45 pod
+    // vrstvou na mezi koníku): vrstvy nad ní po téže rozteči, žádná mezi nimi.
+    const xs = [...new Set(over.map((o) => Math.round(o.x * 1000) / 1000))].sort((u, v) => u - v);
+    let prev = q.run.x;
+    for (const x of xs) { if (Math.abs(x - prev - q.v) >= 0.2) return false; prev = x; }
+    return true;
   };
   // Čelně v pásu „hustších vrstev“ (pravidlo 3, výjimka 16. 12. 2026): vrstvy
   // tam smí být tenčí — generátor je značí `edgeChipBand` (ops/roughFace.js).

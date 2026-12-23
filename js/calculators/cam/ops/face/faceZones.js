@@ -36,8 +36,9 @@ const WARN_OF = {
  * @param {Array<object>} passes  pole průchodů generátoru (mutuje se hlídáním)
  * @param {boolean} faceLeft
  * @param {number} step           krok vrstev (ap)
+ * @param {number} [noseUp]       kulatá: rádius nosu — o tolik sahá zkrácená vrstva na NEOBROBENOU stranu
  */
-export function makeFaceZones(passes, faceLeft, step) {
+export function makeFaceZones(passes, faceLeft, step, noseUp = 0) {
   const dirM = faceLeft ? -1 : 1;
   const zones = { insert: [], depth: [], descent: [], holder: [] };
   const faces = () => passes.filter(p => p && p.type === 'face' && Number.isFinite(p.z));
@@ -65,7 +66,11 @@ export function makeFaceZones(passes, faceLeft, step) {
     for (const b of before) {
       const gone = !alive.has(b.p);
       if (!gone && !(b.p.xEnd > b.xEnd + 0.05)) continue;
-      const [z1, z2] = bandOf(b.p.z, zs);
+      let [z1, z2] = bandOf(b.p.z, zs);
+      // DRŽÁK u kulaté (22. 12. 2026, ap 6 zleva u7-RD): horní půlka nosu zkrácené
+      // vrstvy brala i pás nad ní (pod převisem, kam další vrstva nedojede) — zbytek
+      // „X 40,8–42,8, 5,06 mm“ ležel nad pásem zóny a kontrola ho nespárovala.
+      if (key === 'holder' && noseUp > 0) z1 = b.p.z - dirM * noseUp;
       const xA = b.xEnd, xB = gone ? b.p.xStart : b.p.xEnd;
       if (!Number.isFinite(xA) || !Number.isFinite(xB)) continue;
       zones[key].push({ ...zoneOf(z1, z2, gone ? null : b.p.xEnd), xLo: r3(Math.min(xA, xB)), xHi: r3(Math.max(xA, xB)) });

@@ -15,7 +15,7 @@ import { faceZs, dropLeadOutOverGap } from './face/leadOutOverGap.js';
 import { trimIdleLeadOuts } from './face/leadOutIdle.js';
 import { lowerFaceRapidStarts } from './face/rapidStartLower.js';
 import { makeEdgeTouchAt } from './face/edgeTouch.js';
-import { faceAxisOvertravel, faceWallCovered } from './face/axisOvertravel.js';
+import { faceAxisOvertravel, faceAxisStubR, faceWallCovered, leadOutPastAxis } from './face/axisOvertravel.js';
 import { marchEdgeSlope, edgeChipZones, regridZones, syncGrid } from './face/edgeChipLayers.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 import { warnRangeStartBite } from './face/rangeStartBite.js';
@@ -45,6 +45,7 @@ export function genFacePasses(ctx) {
     rNose: Math.max(parseFloat(ctx.prms.toolRadius) || 0, 0),
     stockLoop: (ctx.stockWorldPoints || []).length > 2 ? ctx.stockWorldPoints.map(p => ({ x: p.xReal, z: p.zReal })) : null,
     partLoop: (ctx.worldPoints || []).length > 2 ? ctx.worldPoints.map(p => ({ x: p.xReal, z: p.zReal })) : null,
+    foot: toolFootprint(ctx.prms),   // vršek řezu tělem nad nosem (jako model úběru)
   } : null;
   if (!insW.faceLayerEdgeLead && !shoulder) return;
   const slope = insW.faceLayerEdgeLead ? marchEdgeSlope(ctx.prms) : null;
@@ -542,6 +543,15 @@ function genFacePassesOnce(ctx) {
   // po offsetu nahoru, jinak by jeho krok nad ním zůstal neobrobený).
   const marchStartZ = zList.length ? zList[0] : faceStartZ;
   const axisPastF = ins.facePastAxis ? faceAxisOvertravel(prms, step) : 0;
+  // Čep u osy, který nechá strop přejezdu (face/axisOvertravel.js) → hlášení se zónou.
+  const axisStubR = ins.facePastAxis ? faceAxisStubR(prms, step, axisPastF) : 0;
+  const axisLayers = axisStubR > 0 ? zList.filter(z => z > maxOZ + 0.01) : [];
+  const axisStubWarn = () => {
+    if (!axisLayers.length) return;
+    const zs = [maxOZ, ...axisLayers];
+    foundErrors.push({ type: 'warning', msg: `Čep u osy: přejezd za osu je omezen na ${axisPastF.toFixed(2)} mm, destička tam s ap ${step} neobsáhne celou vrstvu — u osy zůstane čep do poloměru ${axisStubR.toFixed(2)} mm (Z ${Math.min(...zs).toFixed(1)}–${Math.max(...zs).toFixed(1)}).`,
+      zones: [{ zLo: Math.min(...zs), zHi: Math.max(...zs), xLo: 0, xHi: axisStubR }] });
+  };
   // Otočení trasy kontury (pro jízdu opačným směrem): obrátí pořadí, koncové
   // body i směr oblouku.
   const reverseTrace = (segs) => segs.slice().reverse().map(s => s.type === 'line'
@@ -712,7 +722,7 @@ function genFacePassesOnce(ctx) {
     sgnF, rNose: Math.max(parseFloat(prms.toolRadius) || 0, 0), step, foundErrors });
   const zsBeforeGuards = faceZs(passes);
   // Zóny zkrácených/vynechaných průchodů k varováním hlídání (ops/face/faceZones.js).
-  const fz = makeFaceZones(passes, faceLeft, step), errFrom = foundErrors.length;
+  const fz = makeFaceZones(passes, faceLeft, step, ins.shape === 'round' ? rTipFC : 0), errFrom = foundErrors.length;
   // Hlídání geometrie DESTIČKY (čelně) — viz ops/face/insertGuard.js.
   fz.watch('insert', () => guardInsertFace({
     prms, ins, passes, foundErrors, faceLeft, step, offsetXAt, xTouchAt, planTouchAt: planTouchAtE, castingOuterAtZ, rapidStartXAt }));
@@ -870,6 +880,10 @@ function genFacePassesOnce(ctx) {
   // Konec dojezdu, který nic neodebere (schod vzal už nos předchozího průchodu) — pravidlo 5.
   trimIdleLeadOuts({ passes, foot: toolFootprintVisual(prms) || toolFootprint(prms), faceLeft, step, stockLoop: planLoopFC, bodyWide: !!ins.faceLeadIdleByFresh });   // skutečný tvar destičky (vedlejší břit CL 5° schod sebere)
   if (ins.faceRapidOverRest) lowerFaceRapidStarts({ passes, foot: toolFootprintVisual(prms), stockLoop: planLoopFC, gap: feedGapFC });   // nájezd nad zbylým polotovarem (pravidlo 5)
+  // Dojezd, který i po úklidu končí na ose, přejede osu (face/axisOvertravel.js) — až tady:
+  // nečinný konec po kuželu destičky (CB) se odstřihne a za osu se nejede.
+  for (const p of passes) if (p.type === 'face' && p.contourLeadOut) leadOutPastAxis(p.contourLeadOut, axisPastF, faceLeft ? -1 : 1, rTipFC);
+  axisStubWarn();   // čep u osy až za hlášeními držáku (kontrola páruje zónu s prvním hlášením)
 }
 
 // PODÉLNÉ HRUBOVÁNÍ (RIGHT → LEFT, standardní soustružení).
