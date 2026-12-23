@@ -50,15 +50,20 @@ export function closePocketsAtRangeEnd(passes, { zLo, offsetXAt, step, plungeTan
   for (let i = 0; i < passes.length; i++) {
     const p = passes[i];
     const zRun = runToEnd(p);
-    if (zRun === null && (!atEnd(p) || p.ramp || p.contourLeadOut || !(p.zStart - p.zEnd > 0))) continue;
+    // Poslední vrstva ŘETĚZU RAMP na konci rozsahu (ap 1, u2-VJ 23. 12. 2026:
+    // X26,23 rampou na Z108,47, další hloubka už se k mezi nevejde) — začíná na
+    // čáře zanoření, ne na hranici; uzavře ji kratší krok po téže čáře.
+    const chainP = zRun === null && atEnd(p) && !!p.ramp && !p.contourLeadOut && p.zStart - p.zEnd > 0;
+    if (zRun === null && !chainP && (!atEnd(p) || p.ramp || p.contourLeadOut || !(p.zStart - p.zEnd > 0))) continue;
     const zA = zRun ?? p.zStart;   // začátek vrstvy v kapse = kotva rampy
     // Hloubší vrstva u konce rozsahu už je → tahle není poslední.
     if (passes.some(q => (atEnd(q) || runToEnd(q) !== null) && q.x < p.x - TOL)) continue;
     // Vrstva začíná na hranici (kapsa) a hranice na konci rozsahu leží níž.
     const oS = offsetXAt(zA), oE = offsetXAt(zLo + TOL);
-    if (oS === null || oE === null || Math.abs(oS - p.x) > 0.05 || !(oE < p.x - 0.05)) continue;
+    if (oS === null || oE === null || (!chainP && Math.abs(oS - p.x) > 0.05) || !(oE < p.x - 0.05)) continue;
     const zS = zLo + MIN_BODY;
-    const xc = offsetXAt(zS);
+    const xc0 = offsetXAt(zS);
+    const xc = chainP && xc0 !== null ? Math.max(xc0, p.x - step, p.x - (zA - zS) * plungeTan) : xc0;   // řetěz: nejvýš o ap a pod úhlem zanoření
     if (xc === null || !(xc < p.x - 0.05) || p.x - xc > step + TOL) continue;
     // Hranice pod vrstvou (konec rozsahu … zS) nesmí vystoupit nad ni.
     let clear = true;

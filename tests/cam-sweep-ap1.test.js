@@ -12,6 +12,8 @@
 // staré špičce kolmo. Úsek 6 nR3: odstup nájezdu stál ve zbytku stínu držáku.
 // Úsek 9 DN: vrstva projetá krokem po svahu a uzavíracím krokem (slopeTail.js).
 // Úsek 2 CB: dna kroků dokončení ramp pod vrstvami výš posuvem vzduchem.
+// Úsek 2 VJ: poslední vrstva řetězu ramp u konce rozsahu bez uzavíracího kroku
+// (zbytek 0,58 mm; ops/long/rangeEndClose.js).
 // Čelně úsek 4 CB: závěrečný výjezd „materiálem posuvem“ po dotyku šířkou nosu.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -81,6 +83,13 @@ describe('průchod nožů ap 1', () => {
     const i = L.findIndex(l => /^G1 X39\.091 Z118\.678/.test(l));
     expect(i).toBeGreaterThan(0);
     expect(L[i + 1]).toMatch(/^G1 X38\.091 Z116\.533/);
+  }, 120000);
+
+  it('úsek 2 VJ: poslední vrstvu řetězu u konce rozsahu uzavře kratší krok', async () => {
+    const L = lines(await runCamProg(part(2, 'VJ'))).filter(l => !l.startsWith(';'));
+    const i = L.findIndex(l => /^G1 X25\.753 Z108\.095/.test(l));
+    expect(i).toBeGreaterThan(0);
+    expect(L[i + 1]).toMatch(/^G1 Z108\.035/);
   }, 120000);
 
   it('čelně úsek 4 CB: závěrečný výjezd jede rychloposuvem', async () => {
