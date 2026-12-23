@@ -47,6 +47,14 @@ export function clipUnderSkipped(D, opts = {}) {
     const p = passes[i];
     const mine = !opts.only || opts.only(p);
     const rampOk = !p || !p.ramp || (opts.ramps && Number.isFinite(p.ramp.x0) && Number.isFinite(p.ramp.z0));
+    // Nájezd po kontuře (dobrání kapsy `pocketClean`, ap 1, u6-VJ 23. 12. 2026):
+    // pod vynechanou vrstvou sjel po stěně 4,7 mm do plného materiálu. Začátek
+    // dráhy zkrátit nejde (je to vjezd) → průchod se vynechá.
+    if (mine && opts.ramps && p && p.type === 'long' && Array.isArray(p.contourLeadIn) && p.contourLeadIn.length
+        && p.contourLeadIn.some(g => { const n = Math.max(2, Math.ceil(Math.hypot(g.x2 - g.x1, g.z2 - g.z1) / T.DZ_CAP - 1e-9));
+          for (let j = 0; j <= n; j++) { const q = sampleX(g, j / n); if (over(q.z, q.x)) return true; } return false; })) {
+      passes.splice(i, 1); i--; if (opts.onDrop) opts.onDrop(p); continue;
+    }
     if (mine && p && p.type === 'long' && Number.isFinite(p.x) && Number.isFinite(p.zStart) && Number.isFinite(p.zEnd)
         && rampOk && !(p.contourLeadIn && p.contourLeadIn.length)) {
       if (p.ramp) {
@@ -112,6 +120,7 @@ export function underSkippedZone(zones) {
   return (p) => {
     if (!p || p.type !== 'long' || !Number.isFinite(p.x)) return false;
     const zs = [p.zStart, p.zEnd]; if (p.ramp && Number.isFinite(p.ramp.z0)) zs.push(p.ramp.z0);
+    for (const g of p.contourLeadIn || []) zs.push(g.z1, g.z2);
     const lo = Math.min(...zs), hi = Math.max(...zs);
     return zones.some(z => z.x > p.x + 0.05 && Math.min(hi, z.zHi) - Math.max(lo, z.zLo) > 0.5);
   };

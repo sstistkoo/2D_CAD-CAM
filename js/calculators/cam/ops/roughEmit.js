@@ -74,6 +74,10 @@ export function emitRoughing(E) {
       return Math.abs(polyArea(rapidStockPlan.collide(toolSweep(visFoot, [{ x: x1, z: z1 }, { x: x2, z: z2 }]))));
     } catch { return null; }
   };
+  const realCutArea = (x1, z1, x2, z2) => {   // totéž proti skutečnému zbytku; null = nelze změřit → Infinity
+    if (!rapidStock) return Infinity;
+    try { visFoot = visFoot || toolFootprintVisual(prms); return Math.abs(polyArea(rapidStock.collide(toolSweep(visFoot, [{ x: x1, z: z1 }, { x: x2, z: z2 }])))); } catch { return Infinity; }
+  };
   const planCutsAlong = (x1, z1, x2, z2, perMm) => {
     const a = planCutArea(x1, z1, x2, z2);
     return a === null || a >= perMm * Math.hypot(x2 - x1, z2 - z1);   // nelze změřit = řez (dojezd zůstane)
@@ -173,6 +177,7 @@ export function emitRoughing(E) {
   // destičkou z plánovacího zbytku neubere víc než 0,1 mm²; dosednutí musí
   // zůstat aspoň 1 mm před koncem těla. Klín, ke kterému se nesmí, zůstane
   // stát (jako stín čáry zanoření). Jen polygon. Vrací true = posunuto.
+  const shiftedTips = [];   // posunuté rampy: na jejich špičku navazuje další krok řetězu (rampFeedFrom níž)
   const shiftRampOffWedge = (pass, zDir) => {
     if (insGc.shape !== 'polygon' || !rapidStockPlan) return false;
     const r = pass.ramp;
@@ -203,6 +208,7 @@ export function emitRoughing(E) {
       if (prev - a < 0.01) {
         if (a0 - a < 0.5) return false;
         pass.ramp = { ...r, z0: r.z0 - dz };
+        shiftedTips.push({ x: pass.x, z0: pass.zStart, z1: zl });
         pass.zStart = zl;
         return true;
       }
@@ -556,6 +562,14 @@ calc.passes.forEach((pass, i) => {
     // pokracovat - nuz tam stoji, takze zadny najezd. Ciste emisni znacka,
     // plan ji nezna (viz roughLong.js, uzaviraci krok).
     if (pass.emitChainFrom) { entry.x = cur.x; entry.z = cur.z; }
+    // Krok řetězu za průchodem, jehož rampu emise posunula z klínu
+    // (`shiftRampOffWedge`), navazuje na NOVOU špičku — ke staré by sjel kolmo
+    // nevybraným klínem (ap 1, úsek 8, VJ: `G1 X8.739` 90°, tříska 3,9 mm).
+    const tipMoved = pass.rampFeedFrom && pass.ramp && shiftedTips.find(t => Math.abs(t.x - pass.rampFeedFrom.x) < 1e-3 && Math.abs(t.z0 - pass.rampFeedFrom.z) < 1e-3);
+    if (tipMoved && zDir * (pass.zEnd - pass.zStart - (tipMoved.z1 - tipMoved.z0)) > 1) {
+      const d = tipMoved.z1 - tipMoved.z0;
+      pass.rampFeedFrom = { ...pass.rampFeedFrom, z: tipMoved.z1 }; pass.ramp = { ...pass.ramp, z0: pass.ramp.z0 + d }; pass.zStart += d; entry.z += d;
+    }
     if (pass.pocketReposition) {
       // Dobrat kapsu najednou — návrat v kapse na pokračování rampy:
       //   1) ODSKOK pod 45° pryč od kontury o vzdálenost Odskok (stejně
@@ -566,6 +580,7 @@ calc.passes.forEach((pass, i) => {
       // a odtud pracovní rampa řeže jen nový úsek pod ním. Žádný výjezd
       // nad polotovar ani na roh (ten by jel skrz boss nad zápichem).
       const tgt = pass.rampFeedFrom || entry;
+      if (Math.hypot(cur.x - tgt.x, cur.z - tgt.z) > 1e-3) {   // stojí-li nástroj na pokračování (dno kroku vynecháno níž), nikam se nejede
       const odskokZ = clipZGc(cur.z - zDir * rDistZ);
       simCounter += 1; addN(`G1 X${xDia(cur.x + rDist)} Z${odskokZ.toFixed(3)}`, simCounter); setPos(cur.x + rDist, odskokZ);
       // Odskok o „Odskok" (rDist) NEMUSÍ nástroj dostat nad materiál: při
@@ -601,6 +616,7 @@ calc.passes.forEach((pass, i) => {
       emitDescendX(cur.x, tgt.x, tgt.z, true,
         wStop === null ? rapidStopX : Math.min(rapidStopX, Math.max(wStop - tgt.x, 0)));
       setPos(tgt.x, tgt.z);
+      }
     } else if (pass.pocketClean) {
       const needMove = Math.abs(cur.x - entry.x) > 1e-6 || Math.abs(cur.z - entry.z) > 1e-6;
       if (pass.cleanApproach && needMove) {
@@ -870,6 +886,13 @@ calc.passes.forEach((pass, i) => {
       // až na čelo polotovaru). Krok končí na hraně materiálu — přesněji
       // na vůlí-posunuté siluetě, kam ho dotáhne airSplitAxial.
       while (rampBody.length > 1 && rampBody[rampBody.length - 1].kind === 'G0') rampBody.pop();
+      // Dno kroku dokončení rampy, které už vzaly vrstvy výš (ap 1, úsek 2, CB:
+      // X 39,091 pod vrstvou X 39,230 — 7,6 mm posuvem vzduchem): navazuje-li
+      // další krok z jeho špičky, nástroj na ní zůstane a dno se nejede.
+      const nextP = calc.passes[i + 1], lenB = Math.abs(rampEndZ - cur.z);
+      if (pass.rampCompletion && !pass.contourLeadOut && nextP && nextP.rampFeedFrom && lenB > 0.05
+          && Math.abs(nextP.rampFeedFrom.x - bodyX) < 1e-3 && Math.abs(nextP.rampFeedFrom.z - cur.z) < 1e-3
+          && (planCutArea(bodyX, cur.z, bodyX, rampEndZ) ?? Infinity) < 0.01 * lenB && realCutArea(bodyX, cur.z, bodyX, rampEndZ) - realCutArea(bodyX, rampEndZ, bodyX, rampEndZ + 1e-4) < 0.01 * lenB) rampBody.length = 0;   // dotyk stěny na konci vezme další krok
       for (const s of rampBody) {
         simCounter += 1;
         // Táž pojistka jako u těla otevřeného průchodu níž: „vzduch" podle
@@ -891,7 +914,11 @@ calc.passes.forEach((pass, i) => {
         noteCutMove(bodyX, zFrom, bodyX, s.z);
       }
     }
-    if (pass.contourLeadOut) {
+    // Mezikrok sjezdu (`emitZEnd`) na konec vrstvy nedojede, takže ani jeho
+    // dojezd po kontuře se nevydá: z bodu dozanoření by vedl šikmo přes celou
+    // vrstvu (ap 1, u6-DN: G1 o 29 mm, držák v materiálu). Konec vrstvy
+    // i s dojezdem obrobí vrstva pod ním.
+    if (pass.contourLeadOut && !Number.isFinite(pass.emitZEnd)) {
       // Bez schodků / dobrání kapsy: po dně dál po kontuře (G1/G2/G3)
       // místo odskoku — druhá stěna se obrobí přímo po obrysu. Ořez na
       // hranu materiálu (`trimLeadOutToStock`) je tu ze stejného důvodu
@@ -1011,6 +1038,14 @@ calc.passes.forEach((pass, i) => {
       if (inWall(zApproachVal)) {
         let lo = 0, hi = 1;
         for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (inWall(firstCutZ + (zApproachVal - firstCutZ) * m)) hi = m; else lo = m; }
+        zApproachVal = clipZGc(firstCutZ + (zApproachVal - firstCutZ) * lo);
+      }
+      // Ani ve ZBYTKU, který vrstvy výš nechaly stát (stín držáku; ap 1, úsek 6,
+      // nR3: `G1 X15.852` 8 mm svisle do zbytku Z 140–150, tříska 3,8 mm).
+      const inResid = (z) => { try { visFoot = visFoot || toolFootprintVisual(prms); return !!rapidStock && Math.abs(polyArea(rapidStock.collide(toolSweep(visFoot, [{ x: Math.max(cur.x, pass.x + 1), z }, { x: pass.x, z }])))) > 0.05; } catch { return false; } };
+      if (inResid(zApproachVal) && !inResid(firstCutZ)) {
+        let lo = 0, hi = 1;
+        for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (inResid(firstCutZ + (zApproachVal - firstCutZ) * m)) hi = m; else lo = m; }
         zApproachVal = clipZGc(firstCutZ + (zApproachVal - firstCutZ) * lo);
       }
     }
@@ -1452,8 +1487,10 @@ calc.passes.forEach((pass, i) => {
 // jen tam, kde v tu chvíli nic nestojí, ale odjezd z dílu je poslední pohyb
 // programu a šikmý pohyb přes celý díl je zbytečné riziko (upnutí, zbytek
 // po předchozí operaci, ruční zásah). Cena je jeden řádek navíc.
+// Po čelní vrstvě jako přejezdy mezi nimi (níž): dotyk sousedního Z šířkou nosu není zbytek k posuvu (ap 1 čelně: `G1 X40.450` 8,7 mm vzduchem).
+const lastFace = calc.passes.length > 0 && calc.passes[calc.passes.length - 1].type === 'face';
 safeRapidTo((parseFloat(prms.safeX) || 0) / (prms.mode === 'DIAMON' ? 2 : 1),
-  parseFloat(prms.safeZ) || 0, false, true);
+  parseFloat(prms.safeZ) || 0, false, true, !lastFace);
   if (feedTrack) feedTrack.tag = null;   // dokončování a dál bez ladění zanoření
   return { simCounter, holderShallowBodies };
 }

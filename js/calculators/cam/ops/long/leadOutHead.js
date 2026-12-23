@@ -160,6 +160,14 @@ export function capLeadOutsAtXMax(passes, machiningRangeX, noseLift = 0, foundEr
       if (zone && zone.zHi - zone.zLo > 0.05) zones.push(zone);
     }
   }
+  // Přejezd přes hrb (`humpCrossing`, pocketHumpSplit.js), jehož nájezd se
+  // zkrátil o kus, který měl projet teď utnutý dojezd, začíná v pásu za
+  // vrškem — sjel by k němu kolmo materiálem (ap 1, úsek 5, DJ: `G1 X26.498`
+  // 90°, tříska 2,66 mm). Pás zůstává (hlášení výš), přejezd se nevydá.
+  for (let i = passes.length - 1; i >= 0 && zones.length; i--) {
+    const p = passes[i], g = p && p.humpCrossing && Array.isArray(p.contourLeadIn) ? p.contourLeadIn[0] : null;
+    if (g && g.x1 < xMax - 0.05 && zones.some(z => g.z1 >= z.zLo - 0.05 && g.z1 <= z.zHi + 0.05)) passes.splice(i, 1);
+  }
   if (zones.length && Array.isArray(foundErrors)) {
     foundErrors.push({
       type: 'warning', zones,

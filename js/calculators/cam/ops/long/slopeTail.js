@@ -125,8 +125,25 @@ function dropSameDepthLayers(passes, from) {
     const cover = passes.slice(0, i).some(c => c && c.slopeTail && Math.abs(c.x - q.x) < 1e-3
       && Math.sign(c.zEnd - c.zStart) === dq
       && Math.min(c.zStart, c.zEnd) <= qLo + 0.5 && Math.max(c.zStart, c.zEnd) >= qHi - 0.5);
-    if (cover) passes.splice(i, 1);
+    if (cover || coveredByUnion(passes.slice(0, i), q, qLo, qHi)) passes.splice(i, 1);
   }
+}
+
+/**
+ * Vrstvu projel krok po svahu SPOLU s dřívějším průchodem téže hloubky
+ * (± 0,1 mm, ne hlubším — tam by zůstal schod): ap 1, úsek 9, DN 23. 12. 2026 —
+ * krok X 20,640 Z 35,0…39,3 a uzavírací krok X 20,690 Z 31,0…39,7, za nimi
+ * vrstva X 20,640 Z 30,7…39,5 posuvem vzduchem 8,8 mm. Sjednocení jejich
+ * rozsahů musí pokrýt vrstvu (± 0,5 mm) a aspoň jeden je krok po svahu.
+ */
+function coveredByUnion(prev, q, qLo, qHi) {
+  const cs = prev.filter(c => c && c.type === 'long' && Number.isFinite(c.x) && c.x >= q.x - 1e-3 && c.x - q.x <= 0.1
+    && Number.isFinite(c.zStart) && Number.isFinite(c.zEnd));
+  if (!cs.some(c => c.slopeTail)) return false;
+  const iv = cs.map(c => [Math.min(c.zStart, c.zEnd), Math.max(c.zStart, c.zEnd)]).sort((a, b) => a[0] - b[0]);
+  let reach = qLo + 0.5;
+  for (const [lo, hi] of iv) { if (lo > reach) break; reach = Math.max(reach, hi); }
+  return reach >= qHi - 0.5;
 }
 
 /**

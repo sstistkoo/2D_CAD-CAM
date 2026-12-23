@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s ap 1: kolize, tříska navíc a posuv vzduchem** (23. 12. 2026, průchod nožů s ap 1: podélně z 23 neoznačených porušení a 2 kolizí na 3 a 0, čelně ze 17 na 2).
+  - Mezikrok sjezdu (vrstva, která dojede jen k bodu dozanoření) vydal i svůj dojezd po kontuře. Z bodu dozanoření tak jel šikmo přes celou vrstvu a držák vjel do materiálu (úsek 6 DN: 29 mm, 33 mm²). Dojezd vezme vrstva pod ním (`roughEmit.js`).
+  - Kontrola vynechané vrstvy přeskakovala průchody s nájezdem po kontuře. Dobrání kapsy pod vrstvou, kterou vynechal držák, tak sjelo po stěně 4,7 mm do materiálu (úsek 6 VJ). Teď se takový průchod vynechá a nahlásí (`ops/long/skippedLayerClip.js`).
+  - Přejezd přes hrb, jehož nájezd se zkrátil o kus, který měl projet dojezd utnutý na 📐 X max, se nevydá. Sjel by kolmo materiálem (úsek 5 DJ). Pás za vrškem už hlásí upozornění X max (`ops/long/leadOutHead.js`).
+  - Řetěz ramp za vzduchem nad údolím odlitku nechával u stěny strmější než úhel zanoření klín. Ten rostl s každou vrstvou a první vrstva z údolí ho vzala celý (úsek 5 DN: 3,4 mm). Vrstva teď začne u stěny, když tam svislý sjezd vzduchem projde přísným hlídáním držáku (`ops/long/openPass.js`).
+  - Když emise posune rampu z klínu u stěny, posune o stejný kus i krok řetězu, který na její špičku navazuje. Dřív sjel ke staré špičce kolmo (úsek 8 VJ: 3,9 mm, `roughEmit.js`).
+  - Odstup nájezdu nestojí ve zbytku, který vrstvy výš nechaly ve stínu držáku. Zkrátí se k materiálu (úsek 6 R3: 8 mm svisle do zbytku).
+  - Vrstva, kterou projel krok po svahu spolu s uzavíracím krokem téže hloubky, se nevydá (úsek 9 DN: 8,8 mm posuvem vzduchem, `ops/long/slopeTail.js`).
+  - Dno kroku dokončení rampy, které už vzaly vrstvy výš, se nejede, když další krok navazuje z jeho špičky (úsek 2 CB: tři dna posuvem vzduchem).
+  - Čelně: závěrečný výjezd po poslední vrstvě jede rychloposuvem jako přejezdy mezi vrstvami. Dotyk sousedního Z šířkou nosu není zbytek k posuvu (13 variant, až 18,7 mm posuvem vzduchem).
+  - Zůstává: u konce rozsahu úseku 2 (VJ, TG, DN) zbytek 0,45–0,7 mm, kam řetěz ramp nedosáhne. Čelně u úseku 1 (RD, R5) tříska 1,07–1,14 mm u meze držáku.
+
 - **Hrubování nezávisí na poloze dílu ani s ap 6** (22. 12. 2026, průchod nožů s ap 6: všech 8 variant čistých, test posunem dílu v Z).
   - Výška rychloposuvu „Výjezd nad konturu“ se brala ze vzorku zbytku. Když vzorek padl přesně na svislou stěnu, rozhodovalo zaokrouhlení v absolutních souřadnicích (čelně úsek 3 R3 s ap 6: X39,523 nebo X39,420 podle polohy dílu). Teď se měří těsně z obou stran a bere vyšší strana (`gcodeEmit.js` `travelTopXAtZ`). Výjezdy jinde se zvednou nejvýš o 0,001 mm.
   - Hlídání držáku čelně: vzorek na konci čepele vyšel po sčítání kroků o bit za její délku a vypadl jen v některé poloze dílu (úsek 5 R3: dojezd do Z 91,30 nebo 91,35). Teď se vzorek ořízne na konec čepele (`ops/face/holderGuard.js`). U dílu face-parting-retract-holder držák zkrátí tři průchody o 0,6–0,9 mm (bezpečná strana).

@@ -367,6 +367,27 @@ export function emitOpenInterval(D) {
         rampOk = true;
       }
     }
+    // ŘETĚZ RAMP ZA VZDUCHEM NAD ÚDOLÍM (ap 1, úsek 5 odlitku, DN, 23. 12. 2026).
+    // Rampa řetězu začíná až za vzduchem nad údolím polotovaru, na stěně
+    // strmější než úhel zanoření — mezi stěnou a přímkou řetězu zůstává
+    // klín, který s každou vrstvou roste, a první vrstva, která na stěnu
+    // vjede vodorovně z údolí, ho vzala celý (`G1 Z76.321`, tříska 3,4 mm).
+    // Do údolí se dá sjet svisle vzduchem: vrstva proto začne u stěny,
+    // když tam svislý sjezd projde přísným hlídáním (táž míra jako níž).
+    if (rampOk && passObj.ramp && !passObj.pocketReposition) {
+      const zAirC = airGapAfterWedge({ x: currentX, zStart: iv.zStart, zEnd: iv.zEnd }, offsetStockTopXAtZ, noseLiftX || 0);
+      const dirI = iv.zEnd > iv.zStart ? 1 : -1;
+      const alt = zAirC === null ? null : { x: currentX, zStart: zAirC, zEnd: iv.zEnd };
+      if (alt && (passObj.ramp.z0 - zAirC) * dirI > 0 && trimAirStart(alt, offsetStockTopXAtZ, noseLiftX || 0)
+          && (passObj.zStart - alt.zStart) * dirI > 0.5) {
+        const z0 = alt.zStart + entryApproachDz(prms), top = offsetStockTopXAtZ(z0 + 0.01);
+        if (!(top !== null && top + (anchorLiftX || 0) > currentX + 0.01)
+            && residEntryArea({ x: currentX, zStart: z0, zEnd: z0, ramp: { x0: currentX, z0 } }, [], Infinity) <= 0.01) {
+          passObj.zStart = alt.zStart;
+          delete passObj.ramp; delete passObj.entryRangeRamp;
+        }
+      }
+    }
     if (!rampOk) {
       // Rampa (ani zřetězená, ani nová) se sem nevejde nebo se
       // nenašla — NEPOKRAČOVAT běžným vjezdem: ten by hledal
