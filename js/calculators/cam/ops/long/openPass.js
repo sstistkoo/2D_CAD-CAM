@@ -10,6 +10,7 @@
 
 import { isFaceLeadOut, startLeadOutAtDepth, traceIfContinuous } from './segUtils.js';
 import { ENTRY_FIT_TOL, HOLDER_FIT_TOL, clipLeadOutToDepth, cutLeadOutAtDepth, segPeakX } from '../shared.js';
+import { chainFromLayerAbove } from './chainFromLayerAbove.js';
 import { entryApproachDz, plungeDisabled } from '../../camMath.js';
 import { trimAirStart, airGapAfterWedge } from './airStart.js';
 import { boundaryClearZ } from './boundaryAnchor.js';
@@ -404,9 +405,16 @@ export function emitOpenInterval(D) {
       // Za klínem u hranice ale může interval vést VZDUCHEM k dalšímu
       // materiálu: vynechá se jen klín a vrstva začne ve vzduchu (airStart.js).
       const zAir = airGapAfterWedge({ x: currentX, zStart: iv.zStart, zEnd: iv.zEnd }, offsetStockTopXAtZ, noseLiftX || 0);
-      skipCounters.zones?.push({ kind: 'noRamp', zLo: Math.min(zAir ?? iv.zEnd, iv.zStart), zHi: Math.max(zAir ?? iv.zEnd, iv.zStart), x: currentX });
-      if (zAir === null) return;
-      passObj.zStart = zAir;
+      // Pojistka před vynecháním celé vrstvy: navázat na začátek průchodu o vrstvu výš (chainFromLayerAbove.js).
+      const ch = zAir === null ? chainFromLayerAbove({ passes, currentX, iv, step, plungeTan: effPlungeTanL, holderAlong: holderFitAreaAlong, residEntry: residEntryArea, entryTol: ENTRY_FIT_TOL }) : null;
+      if (ch) {
+        passObj.ramp = ch.ramp; passObj.zStart = ch.zStart; passObj.entryRangeRamp = true;
+        rampSt.anchor = { x: currentX, z: ch.zStart, first: false }; rampSt.closed = false;
+      } else {
+        skipCounters.zones?.push({ kind: 'noRamp', zLo: Math.min(zAir ?? iv.zEnd, iv.zStart), zHi: Math.max(zAir ?? iv.zEnd, iv.zStart), x: currentX });
+        if (zAir === null) return;
+        passObj.zStart = zAir;
+      }
     }
   }
   // Otevřený řez VŽDY dojíždí svůj vlastní schod po obrysu (níž), i

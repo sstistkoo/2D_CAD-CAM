@@ -19,6 +19,7 @@ import { faceAxisOvertravel, faceAxisStubR, faceWallCovered, leadOutPastAxis } f
 import { marchEdgeSlope, edgeChipZones, regridZones, syncGrid } from './face/edgeChipLayers.js';
 import { wallDescents, attachWallDescents } from './face/wallLayers.js';
 import { warnRangeStartBite } from './face/rangeStartBite.js';
+import { clipFaceLeadOutAtRangeStart } from './face/leadOutRangeStart.js';
 import { roundShoulderZones } from './face/roundShoulderLayers.js';
 import { roundConvexCorners } from './face/convexCorners.js';
 import { makePassHelpers } from '../passHelpers.js';
@@ -479,6 +480,7 @@ function genFacePassesOnce(ctx) {
   // obsáhne — typicky ten uložený s výkresem — tím pádem nemění nic; na tom
   // stojí stabilita čelních snapshotů (táž logika jako `faceRetractCapZ` níž).
   let rangeStartLimit = null;   // první vrstva slitá na mez startu rozsahu (face/rangeStartBite.js)
+  let leadOutZLim = null;       // dojezd po stěně nesmí za start rozsahu (face/leadOutRangeStart.js)
   if (machiningRange && zList.length > 0) {
     const rNose = Math.max(parseFloat(prms.toolRadius) || 0.8, 0.05);
     const lead = Math.max(rNose, extF.zNeg);           // plátek před programovaným bodem
@@ -496,6 +498,7 @@ function genFacePassesOnce(ctx) {
     if (startBites && endClips && (machiningRange.zHi - machiningRange.zLo) < lead + trail - 1e-6)
       foundErrors.push({ type: 'warning', msg: `Rozsah obrábění Z (${machiningRange.zLo}–${machiningRange.zHi} mm) je užší než stopa destičky (${(lead + trail).toFixed(2)} mm) — řez přesáhne za hranici pásu.` });
     if (startBites && zList.some(z => sgnF * (z - zStartLim) < 0)) rangeStartLimit = { z: zStartLim, bnd: bndStart };
+    if (startBites) leadOutZLim = bndStart + sgnF * rNose;   // nos destičky nejvýš na mez
     const clamped = zList.map(z => {
       if (startBites && sgnF * (z - zStartLim) < 0) z = zStartLim;
       if (endClips && sgnF * (zEndLim - z) < 0) z = zEndLim;
@@ -713,6 +716,7 @@ function genFacePassesOnce(ctx) {
         }
         leadOut.splice(0, leadOut.length, ...keep);
       }
+      if (leadOutZLim !== null) leadOut.splice(0, leadOut.length, ...clipFaceLeadOutAtRangeStart(leadOut, leadOutZLim, sgnF));
       if (leadOut.length > 0) pass.contourLeadOut = leadOut;
     }
   }

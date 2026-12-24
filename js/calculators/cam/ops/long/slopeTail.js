@@ -43,9 +43,11 @@ const H = 0.25;
  *   (`pocketHolder` z pocketPass.js) — tam se uzavírací krok nevkládá
  * @param {boolean} [o.leadOut]  bez schodků: krok, který skončí o stoupající offset,
  *   dojede po něm nahoru na hladinu vrstvy (`wallLeadOut`)
+ * @param {number} [o.minX]  dno pásu 📐 X min v soustavě průchodů (mez + plátek pod dráhou):
+ *   krok pod ním se nevkládá (u4-CL, ap 5: krok X 28,821 pod dnem 29,499)
  * @returns {number} počet vložených průchodů
  */
-export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, stockTopAt = null, clearOf, holderBad, avoidZones = [], leadOut = false }) {
+export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, stockTopAt = null, clearOf, holderBad, avoidZones = [], leadOut = false, minX = -Infinity }) {
   if (!(step > 0) || !(plungeTan > 0) || typeof offsetXAt !== 'function') return 0;
   // Tolerance sklonu: svah přesně pod úhlem zanoření (kužel 15° při 15°).
   const tanMax = Math.tan(Math.atan(plungeTan) + 0.25 * Math.PI / 180);
@@ -71,7 +73,7 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
       const add = [];
       for (const run of runs) {
         const c = tailCandidate(p.x, run, { passes, step, plungeTan, tanMax, offsetXAt, stockTopAt, clearOf, beyond, leadOut });
-        if (c && !holderBad(c) && !inAvoid(c, avoidZones, step)) add.push(c);
+        if (c && !holderBad(c) && !inAvoid(c, avoidZones, step) && !layerBetween(c, p, passes) && !(c.x < minX - 0.005)) add.push(c);
       }
       if (add.length === 0) continue;
       // KROK POD KROKEM (11. 12. 2026): vložený krok, pod jehož tělem vznikl
@@ -100,6 +102,22 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
   }
   if (added > 0) dropSameDepthLayers(passes, from);
   return added;
+}
+
+/**
+ * Mezi vrstvou a krokem pod ní leží jiná vrstva (ne krok po svahu), která
+ * projede většinu rozsahu kroku (ap 5 + přídavek X 0,1, u4-CL, 24. 12. 2026:
+ * krok X 29,716 → 29,016 po svahu Z 21…17 a za ním vrstva X 29,499 u 📐 X min
+ * Z 28,8…16,3 jela 0,14 mm nad vybraným — tenká vrstva uprostřed, pravidlo 3).
+ * Klín mezi vrstvami vezme ta vrstva, zbytek pod ní krok pod ní.
+ */
+function layerBetween(c, p, passes) {
+  const cLo = Math.min(c.zStart, c.zEnd), cHi = Math.max(c.zStart, c.zEnd), len = cHi - cLo;
+  if (!(len > 1e-6)) return false;
+  return passes.some(q => q && q !== p && q.type === 'long' && !q.slopeTail && Number.isFinite(q.x)
+    && Number.isFinite(q.zStart) && Number.isFinite(q.zEnd)
+    && q.x > c.x + 0.1 && q.x < p.x - 0.05   // vrstva o ≤ 0,1 výš = táž hloubka (ap 1, u9 DN: 0,05)
+    && Math.min(cHi, Math.max(q.zStart, q.zEnd)) - Math.max(cLo, Math.min(q.zStart, q.zEnd)) >= 0.5 * len);
 }
 
 /**

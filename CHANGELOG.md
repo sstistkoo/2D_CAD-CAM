@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s přídavkem X 0,1 / Z 0,5 a ap 5: vynechaná vrstva v drážce, krok po svahu pod X min, dojezd přes hrb a čelní dojezd za startem rozsahu** (24. 12. 2026, průchod nožů: podélně ze 4 neoznačených porušení na 0, čelně ze 2 neoznačených a 2 kolizí na 0).
+  - Vrstva, která by se celá vynechala (rampa se nevejde a za klínem není vzduch), naváže rampou na začátek průchodu o vrstvu výš, když rampa dosedne v intervalu a projde hlídáním držáku i zbytku. Dřív vrstva 9,23 v drážce úseku 2 (DN) vypadla a dno zůstalo 3,95 mm bez varování (`ops/long/chainFromLayerAbove.js`, `openPass.js`). Start vrstvy ve vzduchu za klínem má přednost.
+  - Krok po svahu (slopeTail) nejde pod mez X min a nevydá se pod vrstvu, která v témž rozsahu Z už jela (víc než 0,1 mm nad krokem; vrstva těsně nad ním je táž hloubka). Dřív úsek 4 (CL, WL) jel tenkou vrstvu 0,14 mm a krok 28,821 pod dnem X min 29,499 (`ops/long/slopeTail.js`).
+  - Dojezd „bez schodků“ přes hrb (vyšší než půl kroku nad vrstvou) se za ním vrátí na hloubku vrstvy, když by jinak projel celé údolí až na protější stěnu, aniž narazí na hlubší vrstvu. Dřív sjel obloukem do údolí až na X 20,3 s třískou 7,8 mm (úsek 5 VJ; `passHelpers.js` `findLeadOutEndZ`). Narazí-li na hlubší vrstvu, končí jako dřív (emise z toho udělá rampu zpět na vrstvu). Platí jen s hlubší vrstvou; částečný krok řetězu dál dojíždí po stěně nahoru.
+  - Čelní dojezd se ořízne tam, kde by nos destičky přejel start rozsahu Z, když start rozsahu omezuje vrstvy. Dřív dojezd prvního průchodu jel po stěně za start rozsahu a držák narazil (úsek 5, kulatá R3 a R5; `ops/face/leadOutRangeStart.js`, `roughFace.js`).
+  - Test `tests/cam-sweep-ap5zx.test.js`.
+
 - **Hrubování s nesouměrným přídavkem (X 0,5 / Z 0,1, ap 3): dna těsně nad vrstvou, zdvojená a tenká vrstva** (24. 12. 2026, průchod nožů: podélně z 15 neoznačených porušení na 0, čelně 0).
   - Dno 0,01–0,02 mm nad hloubkou vrstvy už dojezd nezahodí jako „dip“. Vrstva o takové dno skončí (mez 0,01), a dojezd je jediné, co ho vezme. Dřív zůstalo celé dno krčku (úsek 2 VJ/DN: X 10,243 pod vrstvou 10,230, 26 mm s 2,9 mm; `ops/long/segUtils.js`, `openPass.js`).
   - Dno za stěnou, za kterým kontura propadá ve směru řezu, dostane vrstvu na dně i tam, kde předchozí hloubka nad ním řezala. Hlubší vrstva jede od něj pryč a nikdo jiný ho nevezme (úsek 6 DN zleva: krček před drážkou; `ops/long/floorLayers.js`). Platí jen pro dno víc než půl kroku pod předchozí hloubkou. Dno 0,98 mm pod ní při kroku 4 (karusel k ose, obrábění zleva) by dostalo vrstvu navíc a v kontrole pravidel přibyly zbytky i posuv vzduchem.

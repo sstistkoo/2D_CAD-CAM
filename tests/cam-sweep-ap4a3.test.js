@@ -62,10 +62,10 @@ describe('průchod nožů ap 4 + přídavek 0,3', () => {
     expect(L.some(l => /^G1 X24\.534 Z76\.674/.test(l))).toBe(false);
   }, 120000);
 
-  it('čelně úsek 5 R3 (ap 6, přídavek 0,3): dojezd první vrstvy, který šplhá výš, zůstává', async () => {
+  it('čelně úsek 5 R3 (ap 6, přídavek 0,3): dojezd první vrstvy, který šplhá výš, zůstává (oříznutý, než nos přejede start rozsahu)', async () => {
     const L = lines(await runCamProg(part(5, 'nR3', true, 0.3, 6)));
     const i = L.findIndex(l => /^G1 X24\.975 F/.test(l));
     expect(i).toBeGreaterThan(0);
-    expect(L[i + 1]).toMatch(/^G1 X28\.469 Z104\.730/);
+    expect(L[i + 1]).toMatch(/^G1 X27\.975 Z104\.236/);
   }, 120000);
 });

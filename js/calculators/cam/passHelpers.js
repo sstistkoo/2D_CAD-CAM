@@ -218,16 +218,31 @@ export function makePassHelpers(offsetPath) {
   const findLeadOutEndZ = (zFrom, prevX, nextX, zFloor) => {
     const h = 0.05;
     let z = zFrom;
+    // Přes nízký hrb (pod mělčí hloubkou) do údolí: za vrškem offset klesne
+    // zpátky na hloubku vrstvy — údolí pod ní patří dalšímu intervalu téže
+    // vrstvy a je ještě celé. Dál by dojezd sjel do plného materiálu (ap 5 +
+    // přídavek X 0,1, u5-VJ, 24. 12. 2026: hrb X 28,16, údolí R 24,5 až na
+    // X 20,3 pod vrstvou 24,566 — tříska 7,8 mm).
+    // Jen s hlubší vrstvou (nextX konečné) — částečný krok řetězu (nextX −∞) má dojet po stěně až nahoru.
+    // Bod za hrbem (vyšším než půl kroku; prevX bývá stlačené na X max) platí jen,
+    // když dojezd za ním na hlubší vrstvu nenarazí a dojel by po dně údolí až na
+    // protější stěnu nebo konec. Narazí-li na ni, končí jako dřív: emise z toho udělá rampu zpět na
+    // vrstvu a kapsa naváže na její konec (ap 6 u5-CB, ap 2,5 u5-TG, ap 1 u2-CB).
+    const x0 = Number.isFinite(nextX) ? offsetXAt(zFrom) : null;
+    const halfStep = x0 === null ? 0 : Math.max(0.5, (x0 - nextX) / 2);
+    let climbed = false, zBack = null;
     for (let i = 0; i < 8000; i++) {
       const zNext = z - h;
       if (zNext < zFloor - 1e-6) break;
       const x = offsetXAt(zNext);
       if (x === null) break;                                  // konec kontury
+      if (x0 !== null && x > x0 + halfStep) climbed = true;
+      else if (climbed && zBack === null && x <= x0 + 1e-6) zBack = zNext;   // za hrbem zpět na hloubku vrstvy
       if (x <= nextX + 1e-6) return zNext;                    // klesla na hlubší zaber
-      if (prevX !== null && x >= prevX - 1e-6) return zNext;   // stoupla na vršek schodu
+      if (prevX !== null && x >= prevX - 1e-6) return zBack ?? zNext;   // stoupla na vršek schodu (za údolím: zpět za hrbem)
       z = zNext;
     }
-    return z;
+    return zBack ?? z;
   };
 
   return { offsetXAt, traceOffsetPath, findPocketExitZ, findLeadOutEndZ };
