@@ -130,8 +130,25 @@ export function plateauFloors(floors, { currentX, sz, regZLo, regZHi, offsetXAt,
     }
     return false;
   };
+  // Dno pod předchozí hloubkou (ta tam řezala, polotovar je o víc než 0,5 nad
+  // dnem): hlubší vrstva jede od dna pryč do propadu a dno nevezme nikdo.
+  // Souvislý kus aspoň 2 mm, kde se držák se špičkou na dně vejde (ap 3 +
+  // přídavek X 0,5, u6-DN zleva: krček X 10,243 za osazením, 2,45 mm pod X 12,714).
+  // Dno do půlky kroku pod předchozí hloubkou ne: `stockTopAt` je původní polotovar,
+  // tenký zbytek tam vrstvu nepotřebuje (carousel-center-axis, lathe-left-*: 0,98 mm
+  // pod hloubkou při kroku 4 → vrstva navíc přidala zbytky a vzduch).
+  const floorUnderPrev = (w, F) => {
+    if (!Number.isFinite(prevX) || !(prevX - F > Math.max(0.5, 0.5 * (prevX - currentX)))) return false;
+    let run = 0;
+    for (let z = w.lo; z <= w.hi; z += 0.25) {
+      const t = stockTopAt ? stockTopAt(z) : null;
+      run = Number.isFinite(t) && t > F + 0.5 && (!fits || fits(z, F)) ? run + 0.25 : 0;
+      if (run >= 2) return true;
+    }
+    return false;
+  };
   return floors
-    .map(f => ({ F: f.F, wins: f.wins.filter(w => (startEdge <= w.hi + dzScan ? !w.hiWall : w.hiWall && stockUnderPrev(w, f.F)) && partGoesOn(w.lo)).map(w => {
+    .map(f => ({ F: f.F, wins: f.wins.filter(w => (startEdge <= w.hi + dzScan ? !w.hiWall : w.hiWall && (stockUnderPrev(w, f.F) || floorUnderPrev(w, f.F))) && partGoesOn(w.lo)).map(w => {
       // Konec jen kousek za plošinou (offset o 0,1 pod ní): dál po spádu
       // kontury vrstva neřeže nic, jen by skončila uprostřed materiálu,
       // který bere tahle hloubka (pravidlo 4). Zbytek dojede sjezd po kontuře

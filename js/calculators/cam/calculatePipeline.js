@@ -6,6 +6,7 @@
 // V camSimulator.js zůstává tenký wrapper calculate() → computeCalculation(S).
 
 import { bridge } from '../../bridge.js';
+import { zoneOf } from './ops/long/skipZones.js';
 import { topXOnLoop, _locateOnContour, dropTinyArcs, fitArcsToPolyline, getArcParams, getNormal, intersectSegAtZ, samplePartingEnvelope, segEndPoint, segStartPoint, syncArcEndpoints } from './camMath.js';
 import { getEffectivePlungeAngle, wallPlungeOn } from './camMath.js';
 import { buildMachinableContour, extendOffsetStartToAxis, machinableRangeOf, foldContourToMachiningSide, getPlungeGuardRange, getToolClearanceRange, markDominatedGuides, normalizeContourDirection, removeContourSelfIntersections, resolveOuterProfile, resolvePointsToAbsolute, segInterferesWithTool, spliceBridgeSegments, trimAndRemoveLoops } from './contourBuild.js';
@@ -533,7 +534,10 @@ export function computeCalculation(S, lightOnly = false, skipRoughing = false) {
     foundErrors.push({ type: 'warning', msg: `POZNÁMKA: V ${incompleteMachiningCount} místech nedojde ke kompletnímu obrobení.` });
 
   if (interferenceSegments.length > 0)
-    foundErrors.push({ type: 'warning', msg: `Tvar destičky (vrchol ${prms.toolTipAngle}°, natočení ${prms.toolAngle}°) nedosáhne na ${interferenceSegments.length} úsek(ů) kontury (viz zvýrazněná místa na výkrese).` });
+    // `zones` (rozsah Z úseků) — kontrola pravidel podle nich označí zbytek, který
+    // destička tvarem nevezme (scripts/cam_rules_check.mjs, značka „tvar destičky“).
+    foundErrors.push({ type: 'warning', msg: `Tvar destičky (vrchol ${prms.toolTipAngle}°, natočení ${prms.toolAngle}°) nedosáhne na ${interferenceSegments.length} úsek(ů) kontury (viz zvýrazněná místa na výkrese).`,
+      zones: interferenceSegments.map(g => zoneOf(g.p1.z, g.p2.z, null)) });
   if (flankSegments.length > 0)
     foundErrors.push({ type: 'warning', msg: `Hřbet destičky (α=${prms.toolClearanceAngle}°): ${flankSegments.length} úsek(ů) je dostupných jen díky vůli hřbetu — hřbet bude v kontaktu s materiálem, riziko otěru (viz oranžové zvýraznění).` });
 

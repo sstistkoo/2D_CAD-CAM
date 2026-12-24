@@ -779,10 +779,21 @@ export function genRule7Layers(D) {
         for (const fl of flatsIn(zA, zB, d, lastD)) {
           if (crossed.some(h => fl.z0 <= h.z0 + 1e-6 && fl.z1 >= h.z1 - 1e-6)) continue;
           const dF = fl.F + 0.02;
-          const wA = Math.min(zA, fl.z0 + noseR + 1), wB = Math.max(zB, fl.z1 - WALL_IN);
-          const runsF = floorWindowRuns(dF, wA, wB, zA, zB, Math.min(lastD, dF + step));
-          if (!runsF.some(r => !r.above)) continue;
-          if (emitLayer(dF, runsF, Math.min(lastD, dF + step), chain) !== null) {
+          // Za koncem plošiny jen po místo, kde offset klesne do půli k hloubce `d`
+          // (oblouk pod tím vyšplhá dojezd hlubší vrstvy). Dál by vrstva na dně jela
+          // tence nad hlubší vrstvou (ap 3 + přídavek
+          // X 0,5, u2 RD: 0,77 mm nad drážkou, rampa začala 8,7 mm za krčkem).
+          let zW = fl.z0;
+          while (zW < fl.z0 + noseR + 1) { const o = O(zW + 0.05); if (!Number.isFinite(o) || o <= d + 0.5 * (fl.F - d)) break; zW += 0.05; }
+          // Nenajde-li úzké okno materiál (kulatá R10, dno drážky X 19,243: řetěz ramp
+          // vjíždí z povrchu za plošinou), platí původní okno.
+          const wB = Math.max(zB, fl.z1 - WALL_IN), lowF = Math.min(lastD, dF + step);
+          // (emitLayer bez materiálu vrací null dřív, než cokoli zapíše).
+          const wideF = () => floorWindowRuns(dF, Math.min(zA, fl.z0 + noseR + 1), wB, zA, zB, lowF);
+          const runsN = floorWindowRuns(dF, Math.min(zA, zW + 0.05), wB, zA, zB, lowF);
+          let got = runsN.some(r => !r.above) ? emitLayer(dF, runsN, lowF, chain) : null;
+          if (got === null) { const runsW = wideF(); if (runsW.some(r => !r.above)) got = emitLayer(dF, runsW, lowF, chain); }
+          if (got !== null) {
             floorLevels.add(dF.toFixed(3));
             floorPass = passes[passes.length - 1];
           }
@@ -838,7 +849,9 @@ export function genRule7Layers(D) {
     const n = Math.max(1, Math.ceil((zA - zB) / H - 1e-9));
     for (let k = 0; k <= n; k++) { const v = O(zA - (zA - zB) * k / n); if (v < fMin) fMin = v; }
     if (Number.isFinite(fMin) && Number.isFinite(lastD) && fMin + 0.02 < lastD - 0.05
-        && !floorLevels.has((fMin + 0.02).toFixed(3))) {
+        // Blízkost, ne shoda textu: plošina 11,299 a minimum vzorkované 11,298 jsou
+        // tatáž vrstva (ap 3 + přídavek X 0,5, u5 R3/R5: druhá jízda vzduchem).
+        && ![...floorLevels].some(v => Math.abs(+v - (fMin + 0.02)) < 0.01)) {
       const dB = fMin + 0.02;
       const runs = runsAt(dB, zA, zB);
       const got = runs.some(r => !r.above) ? emitLayer(dB, runs, Math.min(lastD, dB + step), chain) : null;

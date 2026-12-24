@@ -103,7 +103,10 @@ export const isFaceLeadOut = (segs) => {
 // úsek zleva Z 222…200: polička X30,16 pod kuželem zůstala 2,8 mm nad přídavkem.
 export const startLeadOutAtDepth = (segs, X) => {
   let i = 0;
-  while (i < segs.length && segs[i].type === 'line' && Math.max(segs[i].x1, segs[i].x2) <= X + 0.02) i++;
+  // Vodorovné DNO nad mezí `blockedAt` (0,01) pod hloubkou není: vrstva o něj
+  // skončila a vezme ho jen dojezd (ap 3 + přídavek X 0,5, u2-VJ: krček +0,013).
+  const floorAbove = (g) => Math.abs(g.x1 - g.x2) < 1e-6 && Math.abs(g.z1 - g.z2) > 0.2 && g.x1 > X + 0.01;
+  while (i < segs.length && segs[i].type === 'line' && Math.max(segs[i].x1, segs[i].x2) <= X + 0.02 && !floorAbove(segs[i])) i++;
   if (i === 0 || i >= segs.length) return segs;
   const out = segs.slice(i);
   const s = out[0];

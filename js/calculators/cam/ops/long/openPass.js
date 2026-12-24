@@ -563,7 +563,12 @@ export function emitOpenInterval(D) {
     // 35,059. Podle konce se vzal za „dip", zahodil se a s ním celý dojezd;
     // vrstva skončila u hrbu a za hrb se vrátila až o 9 průchodů později
     // (P7 „vrstva přes hrb vcelku"). Úsečka se dál měří koncem (`segPeakX`).
-    while (leadOut.length > 0 && segPeakX(leadOut[0]) <= currentX + 0.02) leadOut.shift();
+    // DNO nad mezí `blockedAt` (0,01) dip není: vrstva o něj skončila a dojezd
+    // je jediné, co ho vezme (ap 3 + přídavek X 0,5, u2-VJ: krček X 10,243 pod
+    // vrstvou 10,230 — dojezd vypadl celý a vrstva skončila v materiálu).
+    const blockedFloor = (g) => g.type === 'line' && Math.abs(g.x1 - g.x2) < 1e-6
+      && Math.abs(g.z1 - g.z2) > dzScan && g.x1 > currentX + 0.01;
+    while (leadOut.length > 0 && segPeakX(leadOut[0]) <= currentX + 0.02 && !blockedFloor(leadOut[0])) leadOut.shift();
     // ── DOJEZD ODTRŽENÝ OD KONCE TĚLA (audit 21. 11. 2026) ─────────────
     // Tělo zkrácené držákem (`holderClamped`) končí uprostřed kuželu NAD
     // konturou; kontura pod ním leží pod hloubkou vrstvy, takže smyčka výš

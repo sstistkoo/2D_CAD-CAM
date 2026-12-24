@@ -89,12 +89,14 @@ export function pocketPathBuried(passes, segs, step, newCutArea) {
  * až za tím místem, tam nechaly materiál pod mezní čarou zanoření (pravidlo 6)
  * a sjezd do něj řezal kolmo (odlitek, úsek 6, nůž VJ, ap 2,5: `G1 X10.243`
  * 13 mm dolů, 26 mm², a držák v kolizi se zbytkem u meze rozsahu).
- * Body nájezdu, kde by svislý sjezd o ap ubral víc než 0,5 mm² (práh P6
- * kontroly pravidel), se vynechají; nájezd začne prvním volným bodem.
+ * Body nájezdu, kde by svislý sjezd o ap ubral víc než 0,1 mm², se vynechají;
+ * nájezd začne prvním volným bodem. Práh P6 kontroly (0,5 mm²) byl moc volný:
+ * klín 1,7 mm pod rampou vrstvy na dně vyšel na 0,45 mm² (úsek 6 VJ, ap 2,5,
+ * 24. 12. 2026) a sjezd do něj řezal kolmo.
  * @param {Array} segs  nájezd (úsečky jemně rozdělené, viz subdivideLineSegs)
  * @returns {Array|null} zbytek nájezdu; null = volný bod není (dobrání nevydat)
  */
-export const ENTRY_DROP_MAX_CUT = 0.5;
+export const ENTRY_DROP_MAX_CUT = 0.1;
 export function dropBuriedEntryPrefix(segs, newCutArea, step) {
   if (!Array.isArray(segs) || segs.length === 0 || typeof newCutArea !== 'function') return segs;
   const ap = Number(step) || 0;

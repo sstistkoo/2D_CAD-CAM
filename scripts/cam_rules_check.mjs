@@ -1343,6 +1343,7 @@ async function check(file) {
     const tag = /držák/i.test(e.msg) ? 'držák' : /^Hlídání (destičky|upichováku)/.test(e.msg) ? 'destička'
       : /^(Začátek 📐 rozsahu [XZ] \(pravidlo 11\)|Konec 📐 rozsahu Z \(pravidlo 16\))/.test(e.msg) ? 'hranice'
       : /^📐 [XZ] max \(pravidlo 12\)/.test(e.msg) ? 'za X max'
+      : /^Tvar destičky/.test(e.msg) ? 'tvar destičky'
       : /rampa|vjezd|zanoř/i.test(e.msg) ? 'bez vjezdu' : /📐 X min/.test(e.msg) ? 'mez X min' : 'vynecháno';
     for (const z of e.zones) {
       if (face) {
@@ -1352,6 +1353,9 @@ async function check(file) {
       } else if (!Number.isFinite(z.xLo)) warnZones.push({ zLo: z.zLo - 2, zHi: z.zHi + 2, tag });
     }
   }
+  // „Tvar destičky“ pokrývá celé úseky kontury: při překryvu má přednost
+  // přesnější značka (hranice, držák…), proto až na konec.
+  warnZones.sort((a, b) => (a.tag === 'tvar destičky') - (b.tag === 'tvar destičky'));
   // KONEC VRSTVY ZKRÁCENÉ DRŽÁKEM (pravidlo 2, rozšířeno 11. 12. 2026 o přední
   // část držáku): „dráha skončí dřív a zbytek se nahlásí“ — konec uvnitř zóny
   // varování držáku je vědomý, ne chyba pravidla 4 (ops/long/frontHolderEnd.js).
@@ -1419,8 +1423,9 @@ async function check(file) {
           if (aIn !== null && aEnd <= 0.05 && aIn - aEnd >= 1 && f.max <= lim) f.axisCorner = true;
         }
       }
-      // Osamělý vzorek u kraje hranice hrubování (viz výš u `unNear`).
-      if (!hit && !f.faceStair && !f.axisCorner && f.un.length === 1 && f.unNear === 1) f.maxPL = TOL_FLOOR;
+      // Osamělý vzorek u kraje hranice hrubování (viz výš u `unNear`); široká zóna
+      // „tvar destičky“ (celé úseky kontury) ho nepřebije.
+      if ((!hit || hit.tag === 'tvar destičky') && !f.faceStair && !f.axisCorner && f.un.length === 1 && f.unNear === 1) f.maxPL = TOL_FLOOR;
       continue;
     }
     // Mez čelistí / koníku (pravidlo 16, výjimka pravidla 3 `limitFirst`):
