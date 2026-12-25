@@ -144,7 +144,7 @@ function parse(text) {
     let m;
     if (/^CELKEM porušení/.test(l)) { cur = null; continue; }
     if ((m = /^ {2}✗ (.*): (\d+)/.exec(l))) { cur.tot += +m[2]; cur.cats.push(`${m[1]}: ${m[2]}`); if (/^P2 /.test(m[1])) cur.p2 += +m[2]; }
-    else if (/^ {6}\S/.test(l)) { if (/\[/.test(l)) cur.expl++; else cur.unmarked++; }
+    else if (/^ {6}\S/.test(l)) { if (/\[(?!úběr)/.test(l)) cur.expl++;   /* [úběr …] u P6 je údaj, ne vysvětlení */ else cur.unmarked++; }
     else if (/chyba|Error/i.test(l) && !/^ {2}/.test(l)) cur.err = l.trim();
   }
   return res;

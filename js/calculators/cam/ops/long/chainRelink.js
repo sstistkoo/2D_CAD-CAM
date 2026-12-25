@@ -143,7 +143,8 @@ export function unpairOrphanChainSplits(passes) {
 
 /**
  * Leží bod (x0, z0) pod rampou některého dřívějšího průchodu, aniž by tam
- * jiný dojel tělem na x0 nebo hloub?
+ * jiný dojel tělem na x0 nebo hloub? Kudy nejel nikdo, tam vyčištěno není
+ * (ap 1, úsek 6 TG: začátek 0,03 mm před rampou vrstvy nad ním, 90°).
  */
 function rampAboveStart(passes, i, x0, z0) {
   let low = Infinity;
@@ -157,7 +158,7 @@ function rampAboveStart(passes, i, x0, z0) {
       low = Math.min(low, q.x + (r.x0 - q.x) * (z0 - q.zStart) / (r.z0 - q.zStart));
     }
   }
-  return Number.isFinite(low) && low > x0 + 0.05;
+  return low > x0 + 0.05;
 }
 
 /**

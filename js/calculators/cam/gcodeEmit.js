@@ -1238,7 +1238,7 @@ function generateAutoGCodeRaw(S, calc) {
     holderHitsStock, holderPlanAreaAt,
     noteCutMove, noteCutArc, noteCutPass, residualTopXAtZ, liftHitsStock: lift.hits, liftTopXAtZ: lift.top, liftClear: lift.clear,
     entryAngleDegGc, stepGc, tipRGc, rDist, rDistZ,
-    simCounter, holderShallowBodies, feedTrack, setPartingSide: (d) => { partingSideZDir = d; }, setLiftClearLine: (v) => { liftClearLine = v; },
+    genNotes: S.genNotes, simCounter, holderShallowBodies, feedTrack, setPartingSide: (d) => { partingSideZDir = d; }, setLiftClearLine: (v) => { liftClearLine = v; },
   };
   ({ simCounter, holderShallowBodies } = emitRoughing(_E)); partingSideZDir = 0;
 

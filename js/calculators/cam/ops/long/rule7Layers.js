@@ -32,6 +32,7 @@
 import { topXOnLoop, topXOnLoopFn } from '../../camMath.js';
 import { polyOffset } from '../../../../geom/geomCore.js';
 import { segAt, subSeg } from './segUtils.js';
+import { arcTooSteep, flattenLeadIn } from './leadOutHead.js';
 import { joinFloorToLayer, floorShadowedByLayer } from './rule7FloorJoin.js';
 import { zoneOf } from './skipZones.js';
 
@@ -403,8 +404,8 @@ export function genRule7Layers(D) {
       }
       return true;
     };
-    const steepLi = (li) => li.some(sg => sg.type === 'line' && sg.x1 - sg.x2 > 0.05
-      && (sg.x1 - sg.x2) > plungeTan * Math.abs(sg.z2 - sg.z1) * 1.02);
+    const steepLi = (li) => li.some(sg => (sg.type === 'line' ? sg.x1 - sg.x2 > 0.05
+      && (sg.x1 - sg.x2) > plungeTan * Math.abs(sg.z2 - sg.z1) * 1.02 : arcTooSteep(sg, plungeTan)));
     // SJEZD ZA HRBEM STRMĚJI NEŽ ÚHEL ZANOŘENÍ (pravidlo 6): z vrcholu, kde
     // nástroj po přejezdu stojí, rampou pod úhlem zanoření.
     for (const o of out.slice(1)) {
@@ -481,6 +482,12 @@ export function genRule7Layers(D) {
         && chain.z < f.leadIn[0].z1 - 0.01 && f.leadIn[0].z1 - chain.z < 0.5;
       if (f.leadIn && !liSliver && (!liSteep || wallPlunge) && dropClear(f.leadIn[0].x1, f.leadIn[0].z1) && !outsideTouch(f.leadIn)) {
         const c = { x: d, zStart: f.zStart, zEnd: f.zEnd, leadIn: f.leadIn, wallPlunge: liSteep };
+        if (fits(c)) entry = c;
+      }
+      // Oblouk nájezdu ke konci strmější než úhel zanoření → od toho místa přímkou pod ním.
+      const flat = !entry && liSteep && !wallPlunge && !liSliver ? flattenLeadIn(f.leadIn, d, plungeTan) : null;
+      if (flat && flat.zStart > f.zEnd + 0.05 && !steepLi(flat.li) && dropClear(flat.li[0].x1, flat.li[0].z1) && !outsideTouch(flat.li)) {
+        const c = { x: d, zStart: flat.zStart, zEnd: f.zEnd, leadIn: flat.li };
         if (fits(c)) entry = c;
       }
       // „Ze vzduchu" = celá kružnice nosu těsně PŘED začátkem (proti směru

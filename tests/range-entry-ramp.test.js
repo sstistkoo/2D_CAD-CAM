@@ -183,12 +183,16 @@ describe('zanoření za odlitkovým hrbem', () => {
     // zapnutým clampem je fixture dál čistá (asserty výš), takže clamp pořád
     // odstraňuje těch zbylých pět — vacuum to není. Práh je proto 2, ne 10:
     // hlídá, že scénář vůbec něco produkuje, ne konkrétní historické číslo.
+    // 25. 12. 2026: ty průchody sjížděly kolmo do materiálu a zastaví je i kontrola
+    // vjezdu (`ops/long/buriedEntry.js`) — vypíná se proto taky.
     globalThis.__DISABLE_HOLDER_CLAMP__ = true;
+    globalThis.__DISABLE_BURIED_ENTRY__ = true;
     try {
       const { issues } = await runAndValidate();
       expect(issues.filter(i => i.kind === 'holder').length).toBeGreaterThan(2);
     } finally {
       delete globalThis.__DISABLE_HOLDER_CLAMP__;
+      delete globalThis.__DISABLE_BURIED_ENTRY__;
     }
   }, 60000);
 });

@@ -19,7 +19,7 @@ import { pointInLoop, polyIntersect, polyOffset } from '../../../geom/geomCore.j
 import { HOLDER_CLAMP_MARGIN, insertReachZ } from '../toolEnvelope.js';
 import { makeAlreadyCut } from './long/alreadyCut.js';
 import { makeLeadInChain } from './long/leadInChain.js';
-import { genRule7Layers } from './long/rule7Layers.js'; import { clampFrontHolderEnds } from './long/frontHolderEnd.js';
+import { genRule7Layers } from './long/rule7Layers.js'; import { clampFrontHolderEnds } from './long/frontHolderEnd.js'; import { fixBuriedEntries } from './long/buriedEntry.js';
 import { HOLDER_ENTRY_STOCK_GAP, HOLDER_FIT_TOL, ENTRY_SHIFT_MAX, ENTRY_FIT_TOL, SKIM_MIN_LAYER, clipLeadOutToDepth } from './shared.js';
 import { depthKey, subdivideLineSegs, mergeCollinearSegs, traceIfContinuous, isFaceLeadOut, segAt, subSeg } from './long/segUtils.js';
 import { makeDepthTabs } from './long/depthTabs.js';
@@ -1835,7 +1835,7 @@ export function genLongPasses(ctx) {
         continue;
       }
     }
-    if (fWins) attachPlateauDescent(passes, passMark, currentX, fWins, traceOffsetPath);
+    if (fWins) attachPlateauDescent(passes, passMark, currentX, fWins, traceOffsetPath, offsetXAt);
     if (passes.length > passMark) lastDepthWithPasses = currentX;
     // Zanoření se stropem držáku (entryZ posunutý doleva, viz výš) bere
     // MENŠÍ průměr, než na jaký v tomhle Z-okně dosáhly ostatní regiony —
@@ -2978,7 +2978,7 @@ export function genLongPasses(ctx) {
   // měření (test potřebuje stav „po všech průchodech"). V produkci by to byla
   // druhá, zahozená stavba téhož — a od zapnutí `orderAwareHolder` výchozí
   // by běžela při každém přepočtu.
-  if (!plungeDisabled(prms) && !isParting) addSlopeTails({ passes, from: passesAtStart, step, plungeTan: effPlungeTanL, offsetXAt, minX: machiningRangeX && machiningRangeX.xLo > 0 ? machiningRangeX.xLo + extL.down : -Infinity, stockTopAt: offsetStockTopXAtZ, clearOf: rampClearOfContour, avoidZones: skipZones.filter(z => z.kind === 'pocketHolder'), leadOut: !!prms.noStepRoughing, holderBad: (q) => holderFitAreaAlong(q) > HOLDER_FIT_TOL || holderFitArea(q.zStart, q.x, 0, ownCutOf(q, [])) > HOLDER_FIT_TOL || (orderAware && residEntryArea(q, [], RESIDUAL_FIT_TOL) > RESIDUAL_FIT_TOL) });   // tenká poslední vrstva po svahu (ops/long/slopeTail.js)
+  const passHolderBad = (q) => holderFitAreaAlong(q) > HOLDER_FIT_TOL || holderFitArea(q.zStart, q.x, 0, ownCutOf(q, [])) > HOLDER_FIT_TOL || (orderAware && residEntryArea(q, [], RESIDUAL_FIT_TOL) > RESIDUAL_FIT_TOL), canPlunge = !plungeDisabled(prms) && !isParting; if (canPlunge) addSlopeTails({ passes, from: passesAtStart, step, plungeTan: effPlungeTanL, offsetXAt, minX: machiningRangeX && machiningRangeX.xLo > 0 ? machiningRangeX.xLo + extL.down : -Infinity, stockTopAt: offsetStockTopXAtZ, clearOf: rampClearOfContour, avoidZones: skipZones.filter(z => z.kind === 'pocketHolder'), leadOut: !!prms.noStepRoughing, holderBad: passHolderBad });   // tenká poslední vrstva po svahu (ops/long/slopeTail.js)
   // Vrstva pokračuje přes nízký hrb — viz ops/long/humpMerge.js.
   const hummockMerges = mergeLayersOverHump(passes, ins, offsetXAt, dzScan, DZ_CAP);
 
@@ -3013,7 +3013,7 @@ export function genLongPasses(ctx) {
   // tady, nad konečným pořadím a tvarem průchodů (ops/long/rampOverCut.js).
   trimChainRampsOverCut(passes, {
     T, noseLiftX: noseLiftL, plungeTan: effPlungeTanL, stockTopAt: offsetStockTopXAtZ,
-  }); closePocketsAtRangeEnd(passes, { zLo: rangeZLoL, offsetXAt, step, plungeTan: effPlungeTanL }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
+  }); closePocketsAtRangeEnd(passes, { zLo: rangeZLoL, offsetXAt, step, plungeTan: effPlungeTanL }); if (canPlunge && ins.hasFlankGeometry) fixBuriedEntries({ prms, offsetXAt, passes, from: passesAtStart, stockPathSegments, noseR: ins.cornerR || 0, step, plungeTan: effPlungeTanL, zHi: machiningRange ? machiningRange.zHi : Infinity, clearOf: rampClearOfContour, holderBad: passHolderBad, foundErrors }); clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop: stockLoopOffsetFullL, foundErrors });   // přední část držáku na konci vrstvy (pravidlo 2)
 
   if (globalThis.__RESIDUAL_TRACKER_DUMP__) {
     const tracker = new ResidualTracker(prms, stockPathSegments, {

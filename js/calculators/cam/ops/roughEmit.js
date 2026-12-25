@@ -18,15 +18,16 @@
 
 import { segmentHitsPath } from '../contourBuild.js';
 import { polyArea, toolSweep } from '../../../geom/geomCore.js';
-import { toolFootprintVisual, toolFootprint } from '../materialRemoval.js';
+import { toolFootprintVisual } from '../materialRemoval.js';
 import { getInsert } from '../inserts/index.js';
-import { rapidFeedGap } from '../camMath.js';
+import { rapidFeedGap, getEffectivePlungeAngle } from '../camMath.js';
 import { makeFaceTransitGuard } from '../faceTransitGuard.js';
 import { emitZigzagPass } from './zigzagEmit.js';
 import { arcFeedFactor } from '../arcFeedComp.js';
 import { arcSignedR } from '../arcSign.js';
 import { passDepth, chipThinActive, chipRatio, chipMargin } from '../feedTuning.js';
 import { shiftApproachOffFlank } from './approachFlank.js';
+import { makeRampWedgeShift } from './shiftRampOffWedge.js';
 
 /**
  * @param E  sdílené emisní prostředí z `generateAutoGCode()`
@@ -167,55 +168,8 @@ export function emitRoughing(E) {
     noteCutMove(fx, fz, seg.x2, seg.z2);
     return true;
   };
-  // SJEZD NA ZAČÁTEK RAMPY BOKEM DO KLÍNU (audit CAM 25. 11. 2026, pravidlo 6):
-  // začátek rampy leží nad zbytkem jen pod NOSEM — plán i emise měří stopou
-  // nosu. Spodní hrana polygonu sahá za špičkou proti směru řezu a při svislém
-  // sjezdu zabere do klínu odlitku u stěny (pocket-wall-at-plunge-angle
-  // `N2440`: vrstva X16,978, sjezd na Z209,927, klín odlitku Z214–219,
-  // 4,32 mm² proti syrovému odlitku, pod nosem nic). Celá rampa se proto
-  // posune po směru řezu (po 0,25 mm), až sjezd (4 mm nad začátek rampy) celou
-  // destičkou z plánovacího zbytku neubere víc než 0,1 mm²; dosednutí musí
-  // zůstat aspoň 1 mm před koncem těla. Klín, ke kterému se nesmí, zůstane
-  // stát (jako stín čáry zanoření). Jen polygon. Vrací true = posunuto.
-  const shiftedTips = [];   // posunuté rampy: na jejich špičku navazuje další krok řetězu (rampFeedFrom níž)
-  const shiftRampOffWedge = (pass, zDir) => {
-    if (insGc.shape !== 'polygon' || !rapidStockPlan) return false;
-    const r = pass.ramp;
-    if (!r || !Number.isFinite(r.x0) || !Number.isFinite(r.z0)) return false;
-    // Jen to, co ubere destička MIMO stopu nosu (nos sjíždí na začátek rampy
-    // podle plánu — i do pásu přídavku polotovaru, pravidlo 9).
-    let noseFoot = null;
-    const hit = (z) => {
-      const a = planCutArea(r.x0 + 4, z, r.x0, z);
-      if (a === null) return null;
-      try {
-        noseFoot = noseFoot || toolFootprint(prms);
-        return a - Math.abs(polyArea(rapidStockPlan.collide(toolSweep(noseFoot, [{ x: r.x0 + 4, z }, { x: r.x0, z }]))));
-      } catch { return null; }
-    };
-    // Záběr mimo nos klesá, jak se sjezd vzdaluje od klínu; posune se tam,
-    // kde už neklesá (zbyde jen stálý dotek pásu přídavku, pocket-wall 0,83),
-    // a jen když tím klesne aspoň o 0,5 mm² (tolerance doteku bokem, P6).
-    const a0 = hit(r.z0);
-    if (a0 === null || a0 <= 0.5) return false;
-    let prev = a0;
-    for (let k = 1; k <= 200; k++) {
-      const dz = -zDir * 0.25 * k;   // po směru řezu (zprava: −Z)
-      const zl = pass.zStart - dz;
-      if (zDir * (zl - pass.zEnd) > -1) return false;
-      const a = hit(r.z0 - dz);
-      if (a === null) return false;
-      if (prev - a < 0.01) {
-        if (a0 - a < 0.5) return false;
-        pass.ramp = { ...r, z0: r.z0 - dz };
-        shiftedTips.push({ x: pass.x, z0: pass.zStart, z1: zl });
-        pass.zStart = zl;
-        return true;
-      }
-      prev = a;
-    }
-    return false;
-  };
+  // Sjezd na začátek rampy bokem do klínu (ops/shiftRampOffWedge.js, pravidlo 6).
+  const { followShiftedTip, chainStepLost, settleRampStart } = makeRampWedgeShift({ prms, notes: E.genNotes, shape: insGc.shape, planStock: rapidStockPlan, realStock: rapidStock, plungeTan: Math.tan(getEffectivePlungeAngle(prms) * Math.PI / 180), planCutArea });
   // ÚVODNÍ VZDUCH ČELNÍHO DOJEZDU POLYGONU (audit CAM 25. 11. 2026, pravidlo 5):
   // hlavní hrana natočené destičky (PSKNR −15°) vezme při čelním řezu schod
   // u stěny rovnoběžné s ní celý — dojezd po té stěně o vrstvu nahoru pak jede
@@ -527,7 +481,7 @@ export function emitRoughing(E) {
 // faceTransitGuard.js. Jednou pro celou emisi (obrysy těl se staví jen jednou).
 const transitHitsPlan = makeFaceTransitGuard(prms, rapidStockPlan);
 calc.passes.forEach((pass, i) => {
-  if (facePassInAir(pass)) return;
+  if (facePassInAir(pass) || chainStepLost(pass, calc.passes[i - 1])) return;
   // Dojezd „bez schodků" tohoto průchodu (čelní, který nic neubere, odpadne).
   const leadOutNow = (pass.type === 'face' && pass.contourLeadOut
     && (!faceLeadOutCuts(pass) || faceLeadOutUnderFlat(pass)))
@@ -562,14 +516,8 @@ calc.passes.forEach((pass, i) => {
     // pokracovat - nuz tam stoji, takze zadny najezd. Ciste emisni znacka,
     // plan ji nezna (viz roughLong.js, uzaviraci krok).
     if (pass.emitChainFrom) { entry.x = cur.x; entry.z = cur.z; }
-    // Krok řetězu za průchodem, jehož rampu emise posunula z klínu
-    // (`shiftRampOffWedge`), navazuje na NOVOU špičku — ke staré by sjel kolmo
-    // nevybraným klínem (ap 1, úsek 8, VJ: `G1 X8.739` 90°, tříska 3,9 mm).
-    const tipMoved = pass.rampFeedFrom && pass.ramp && shiftedTips.find(t => Math.abs(t.x - pass.rampFeedFrom.x) < 1e-3 && Math.abs(t.z0 - pass.rampFeedFrom.z) < 1e-3);
-    if (tipMoved && zDir * (pass.zEnd - pass.zStart - (tipMoved.z1 - tipMoved.z0)) > 1) {
-      const d = tipMoved.z1 - tipMoved.z0;
-      pass.rampFeedFrom = { ...pass.rampFeedFrom, z: tipMoved.z1 }; pass.ramp = { ...pass.ramp, z0: pass.ramp.z0 + d }; pass.zStart += d; entry.z += d;
-    }
+    // Krok řetězu za posunutou rampou navazuje na NOVOU špičku (ops/shiftRampOffWedge.js).
+    entry.z += followShiftedTip(pass, zDir);
     if (pass.pocketReposition) {
       // Dobrat kapsu najednou — návrat v kapse na pokračování rampy:
       //   1) ODSKOK pod 45° pryč od kontury o vzdálenost Odskok (stejně
@@ -665,7 +613,7 @@ calc.passes.forEach((pass, i) => {
       // A u nájezdu prodlouženého dozadu do vzduchu (`leadInExtended`,
       // ops/long/leadInChain.js): začíná tam, kam celá kružnice nosu
       // na polotovar nedosáhne (úsek 1 dílu 29. 9. 2026: 5 mm posuvem na Z −20).
-      if (li.length === 0 && pass.ramp && !pass.emitChainFrom && shiftRampOffWedge(pass, zDir)) { entry.x = pass.ramp.x0; entry.z = pass.ramp.z0; }
+      if (li.length === 0 && pass.ramp && !pass.emitChainFrom && settleRampStart(pass, zDir)) { entry.x = pass.ramp.x0; entry.z = pass.ramp.z0; }
       let stop = ((pass.rampEntryClear && pass.ramp) || pass.leadInTrimmed || pass.leadInExtended) && typeof rapidStopXAt === 'function'
         ? rapidStopXAt(entry.z) : null;
       // Pod kružnicí nosu není vůbec nic (celá leží za polotovarem) — sjede
@@ -673,6 +621,8 @@ calc.passes.forEach((pass, i) => {
       if (stop === null && pass.leadInExtended) stop = entry.x + rapidFeedGap(prms);
       safeRapidTo(entry.x, entry.z, true, false, true,
         stop === null ? null : Math.min(rapidStopX, Math.max(stop - entry.x, 0)));
+      // Přejezd zvednutý nad konturu končí výš než začátek nájezdu; první úsečka by odtud klesala strměji (kulatá, ap 2 úsek 4: 57° místo 45°, pravidlo 6).
+      if (li.length > 0 && cur.x > entry.x + 0.05 && Math.abs(cur.z - entry.z) < 1e-6) safeRapidTo(entry.x, entry.z, true, false, true, stop === null ? null : Math.min(rapidStopX, Math.max(stop - entry.x, 0)));
     }
     for (const [k, seg] of li.entries()) {
       if (k === 0 && li.length > 1 && !pass.wallPlunge && emitLeadInHeadRapid(seg)) continue;

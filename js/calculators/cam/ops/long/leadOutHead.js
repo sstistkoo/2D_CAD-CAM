@@ -14,6 +14,8 @@
 // (26. 9. 2026): dlouhý úsek dna, který leží celý NAD hloubkou − tolerance,
 // je trasa, po které vrstva dojede rovně ke stěně.
 
+import { startLeadOutAtDepth } from './segUtils.js';
+
 const TOL = 0.02;
 const MIN_FLOOR = 0.05;
 
@@ -39,6 +41,79 @@ export function dropLeadOutHead(lo, x) {
   if (k === old || !lo.slice(k, old).every(atDepth)) k = old;
   lo.splice(0, k);
   return lo;
+}
+
+/**
+ * SESTUPNÝ DOJEZD ZAČÍNAJÍCÍ POD VRSTVOU (25. 12. 2026, pravidlo 6). Vrstva na
+ * dně osazení skončila o kousek ZA jeho hranou, dojezd po šikmé čáře pod
+ * úhlem zanoření tam už leží níž a emise ho spojí s koncem vrstvy strměji
+ * (odlitek, úsek 1 DN, ap 4: X 31,176 → čára od X 31,06, 63,9° místo 62,5°).
+ * Vrstva proto skončí tam, kde čára protíná její hloubku — jen když čára
+ * v prodloužení nejde pod offset dílu.
+ * @param {any} pass vrstva s `contourLeadOut` (mění se na místě)
+ * @param {(z:number)=>number|null} offsetXAt offset dílu
+ */
+export function alignDescendingHead(pass, offsetXAt) {
+  const s = pass.contourLeadOut && pass.contourLeadOut[0];
+  if (!s || s.type !== 'line' || typeof offsetXAt !== 'function') return;
+  const dz = s.z2 - s.z1, drop = pass.x - s.x1;
+  if (!(drop > TOL) || !(s.x1 - s.x2 > TOL) || Math.abs(dz) < 1e-6 || Math.abs(s.z1 - pass.zEnd) > TOL) return;
+  const zNew = s.z1 - dz * drop / (s.x1 - s.x2);
+  if ((pass.zStart - zNew) * (pass.zStart - pass.zEnd) <= 0) return;   // delší než vrstva
+  // `offsetXAt` bere sousední svislici do 0,01 mm (schod offsetu) → o tolik na svahu výš.
+  const tol = 0.01 + 0.011 * Math.abs((s.x1 - s.x2) / dz);
+  for (let k = 0; k <= 8; k++) {
+    const o = offsetXAt(s.z1 + (zNew - s.z1) * k / 8);
+    if (o === null || o > s.x1 + drop * k / 8 + tol) return;
+  }
+  pass.zEnd = zNew;
+  pass.contourLeadOut[0] = { ...s, x1: pass.x, z1: zNew };
+}
+
+/**
+ * SESTUPNÝ DOJEZD POD DALŠÍ VRSTVU (25. 12. 2026, pravidlo 3). Vrstva vložená na
+ * dno osazení je mělčí než ap, její dojezd ale sjel až pod hloubku další vrstvy
+ * a pod vrstvou nad ní vzal víc než ap (odlitek, úsek 1 VJ, ap 2,5: vrstva
+ * X31,676 mezi 33,045 a 30,545, dojezd na X30,376 — tříska 2,61 mm). Utne se na
+ * hloubce další vrstvy, jen když tím místem hned jede ona a sjíždí tam po
+ * kontuře shora.
+ */
+function capDescentAtNextLayer(passes, i, step) {
+  const p = passes[i], q = passes[i + 1], lo = p.contourLeadOut;
+  if (!(step > 0) || !lo || !lo.length || p.noRetract || !q || q.type !== 'long' || !(q.x < p.x - TOL)) return;
+  const end = lo[lo.length - 1];
+  if (!(end.x2 < q.x - TOL) || lo.some(s => s.x2 > s.x1 + 1e-6)) return;   // jen klesající
+  const li = q.contourLeadIn && q.contourLeadIn[0];
+  if (!li || li.x1 < p.x - TOL) return;
+  const zs = [q.zEnd, q.zStart, li.z1];
+  if (end.z2 < Math.min(...zs) || end.z2 > Math.max(...zs)) return;
+  // Vrstva nad: nejhlubší dřívější, která tím místem projela.
+  let above = Infinity;
+  for (let k = 0; k < i; k++) {
+    const u = passes[k];
+    if (u && u.type === 'long' && end.z2 >= Math.min(u.zStart, u.zEnd) && end.z2 <= Math.max(u.zStart, u.zEnd)) above = Math.min(above, u.x);
+  }
+  if (!(above - end.x2 > step + TOL)) return;
+  // Pozdější vrstva smí začínat rampou v kousku, který by se utnul (úsek 1 DN: X29,403).
+  const startsHere = passes.slice(i + 2).some(u => u && u.type === 'long' && u.ramp
+    && u.ramp.x0 < q.x - TOL && u.ramp.x0 > end.x2 - 0.3 && Math.abs(u.ramp.z0 - end.z2) < 0.5);
+  if (!startsHere) capLeadOutDescent(lo, q.x);
+}
+
+/**
+ * Hlavy dojezdů všech vrstev polygonu nad KONEČNÝM pořadím: sestupný začíná na
+ * hloubce vrstvy (`alignDescendingHead`; úsek 1 VJ, ap 1,5 a 2: dojezd zapsaný
+ * jinde než u poličky, 60° místo 52°) a stoupající od paty stěny pod vrstvou
+ * se utne na její hloubce (úsek 6 VJ, ap 3: `G1 X8.244 Z203.909` 87°).
+ */
+export function alignLeadOutHeads(passes, from, offsetXAt, step) {
+  for (let i = from; i < passes.length; i++) {
+    const p = passes[i], lo = p && p.type === 'long' && p.contourLeadOut;
+    if (!lo || !lo.length || Math.abs(p.zStart - p.zEnd) < 1e-6) continue;
+    alignDescendingHead(p, offsetXAt);
+    if (lo[0].x1 < p.x - TOL) p.contourLeadOut = startLeadOutAtDepth(p.contourLeadOut, p.x);
+    capDescentAtNextLayer(passes, i, step);
+  }
 }
 
 /**
@@ -176,3 +251,47 @@ export function capLeadOutsAtXMax(passes, machiningRangeX, noseLift = 0, foundEr
   }
   return n;
 }
+
+/**
+ * Nájezd po kontuře, jehož oblouk ke konci klesá strměji než úhel zanoření:
+ * od místa, kde na něj sklon dosáhne, pokračuje přímkou pod tímto úhlem na
+ * hloubku `d` (odchyluje se od kontury ven, do dílu nejede). Klín pod ní
+ * vezmou hlubší vrstvy nebo dokončení. null = není co narovnat.
+ * @param {Array<any>} li nájezd
+ * @param {number} d hloubka vrstvy
+ * @param {number} plungeTan tan úhlu zanoření
+ * @returns {{li: Array<any>, zStart: number}|null}
+ */
+export function flattenLeadIn(li, d, plungeTan) {
+  const i = li.findIndex(s => arcTooSteep(s, plungeTan));
+  if (i < 0) return null;
+  const s = li[i], N = 64;
+  let k = 0;
+  for (let a = segAt(s, 0); k < N; k++) {
+    const b = segAt(s, (k + 1) / N);
+    if (a.x - b.x > plungeTan * Math.abs(b.z - a.z)) break;
+    a = b;
+  }
+  const p = segAt(s, k / N), out = li.slice(0, i);
+  if (k > 0) out.push({ ...s, x2: p.x, z2: p.z, ...(p.a !== undefined ? { endAngle: p.a } : {}) });
+  if (!(p.x > d + 0.02)) return null;
+  const zStart = p.z + Math.sign(s.z2 - s.z1) * (p.x - d) / plungeTan;
+  out.push({ type: 'line', x1: p.x, z1: p.z, x2: d, z2: zStart });
+  return { li: out, zStart };
+}
+
+/**
+ * Klesá oblouk k ose někde strměji než úhel zanoření (+ 1°, tolerance kontroly
+ * pravidla 6)? Tětiva nestačí: kulatá ap 5, úsek 2 — tětiva 40°, konec 56°.
+ */
+export const arcTooSteep = (s, plungeTan) => {
+  if (s.type !== 'arc' || !(s.x1 - s.x2 > 0.05)) return false;
+  const lim = Math.tan(Math.min(89, Math.atan(plungeTan) * 180 / Math.PI + 1) * Math.PI / 180);
+  let a = segAt(s, 0);
+  for (let k = 1; k <= 12; k++) {
+    const b = segAt(s, k / 12);
+    if (a.x - b.x > 0.02 && a.x - b.x > lim * Math.abs(b.z - a.z)) return true;
+    a = b;
+  }
+  return false;
+};

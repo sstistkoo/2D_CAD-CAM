@@ -2,6 +2,8 @@
 // 25. 11. 2026 — zákaz růstu obřích souborů). Pravidlo 3: poslední vrstva se
 // udělá vždy, na dně ani na schodu nesmí zůstat víc než přídavek.
 
+import { alignDescendingHead } from './leadOutHead.js';
+
 // Dna mezi hloubkou `currentX` a poslední vrstvou (`lastDepthWithPasses`),
 // která leží pod průchody té vrstvy: VODOROVNÉ úseky offsetové dráhy
 // a nejnižší body vydutých oblouků. Hloubka jde o 0,02 mm nad dno: přesně
@@ -163,13 +165,13 @@ export function plateauFloors(floors, { currentX, sz, regZLo, regZHi, offsetXAt,
 // Uzavírací vrstva plošiny končí sjezdem po kontuře na hloubku pod sebou:
 // rovně by skončila uprostřed materiálu, který bere ta hloubka (pravidlo 4),
 // po kontuře jí předá vrstvu po stěně (pravidlo 10, bod 1).
-export function attachPlateauDescent(passes, passMark, currentX, fWins, traceOffsetPath) {
+export function attachPlateauDescent(passes, passMark, currentX, fWins, traceOffsetPath, offsetXAt) {
   for (let i = passMark; i < passes.length; i++) {
     const q = passes[i];
     if (!q || q.type !== 'long' || Math.abs(q.x - currentX) > 1e-6 || q.contourLeadOut || !Number.isFinite(q.zEnd)) continue;
     const w = fWins.find(v => Number.isFinite(v.dropTo) && Math.abs(q.zEnd - v.lo) < 0.06 && v.lo - v.dropTo > 0.05);
     if (!w) continue;
     const lo = traceOffsetPath(q.zEnd, w.dropTo);
-    if (lo && lo.length > 0) { q.contourLeadOut = lo; q.blocked = true; }
+    if (lo && lo.length > 0) { q.contourLeadOut = lo; q.blocked = true; alignDescendingHead(q, offsetXAt); }
   }
 }

@@ -67,7 +67,10 @@ describe('průchod nožů ap 6 + přídavek 0,3', () => {
     const L = lines(r);
     const i = L.findIndex(l => /^G1 X10\.063 Z15\d\.\d+/.test(l));
     expect(i, 'rampa na poličku').toBeGreaterThan(0);
-    expect(L[i + 1]).toMatch(/^G1 Z164\.5\d+/);
+    // Konec na hraně poličky, kde sestup po kontuře začíná na hloubce vrstvy (alignDescendingHead).
+    expect(L[i + 1]).toMatch(/^G1 Z164\.46\d*/);
+    const p = r.calc.passes.find(q => q.type === 'long' && Math.abs(q.x - 10.063) < 0.01);
+    expect(p.contourLeadOut[0].x1).toBeCloseTo(p.x, 3);
     const issues = validateToolpath(r.calcSim.simPath, r.params, r.calcSim.stockPathSegments, { backside: true });
     expect(issues.filter(q => q.kind === 'holder' || q.kind === 'rapid')).toEqual([]);
   }, 120000);
