@@ -64,6 +64,24 @@ export function entryCutOverXMax(p, stockSegs, xHi, noseLift = 0) {
 }
 
 /**
+ * Nájezd po obrysu, který začíná pod stropem (X max + zdvih nosu) a vystoupá
+ * posuvem nad něj — přes límec, jehož offset s přídavkem leží nad X max
+ * (odlitek ap 2, přídavek 1, úsek 5: kapsa za límcem X29,056 při X max 28,702;
+ * uživatel 12. 12. 2026: „každý řezný pohyb nad stropem kromě odskoku").
+ * Snížit ho na strop nejde, nos by vjel do přídavku; začít na vrcholu taky ne
+ * (na límci leží materiál, sjezd by byl svislý). Sestupný nájezd shora (přes
+ * hrb při „Nepřejíždět mezi hrby") se nepočítá. Vrací potřebné X max, jinak null.
+ */
+function leadInClimbsOverCeiling(p, ceil, noseLift) {
+  if (!Array.isArray(p.contourLeadIn) || !p.contourLeadIn.length) return null;
+  const pts = entryPoints({ contourLeadIn: p.contourLeadIn });
+  if (!pts.length || pts[0].x > ceil + TOL) return null;
+  let top = null;
+  for (const q of pts) if (q.x > ceil + TOL) top = top === null ? q.x : Math.max(top, q.x);
+  return top === null ? null : top - noseLift;
+}
+
+/**
  * Rampa, která začíná nad stropem (X max + zdvih nosu) a polotovar nad X max
  * neřeže (jede vzduchem, jinak by se průchod nevydal), začne až na stropu —
  * na téže přímce, takže řez se nemění; nad stropem nejede posuv (pravidlo 12).
@@ -88,7 +106,7 @@ function capRampAtCeiling(p, ceil, noseLift, stockSegs) {
 export function dropEntriesOverXMax(passes, { machiningRangeX, noseLift = 0, stockPathSegments, foundErrors = null }) {
   const xHi = machiningRangeX && machiningRangeX.xHi;
   if (!Number.isFinite(xHi) || !Array.isArray(passes) || !Array.isArray(stockPathSegments) || !stockPathSegments.length) return 0;
-  let top = null, dropped = 0, chain = false;
+  let top = null, dropped = 0, chain = false, anyCut = false;
   const zones = [], landed = [];   // landed: kde by vynechané průchody stály
   // Průchod navazuje na vynechaný, když na něj jede řetězem (`emitChainFrom`,
   // `pocketReposition`) nebo když jeho rampa začíná tam, kde vynechaný
@@ -101,13 +119,25 @@ export function dropEntriesOverXMax(passes, { machiningRangeX, noseLift = 0, sto
     const x = Number.isFinite(r.x0) ? r.x0 : r.x, z = Number.isFinite(r.z0) ? r.z0 : r.z;
     return landed.some(a => near(a, x, z));
   };
+  // Hlubší vrstva v kapse za límcem, k níž vedl jen vynechaný nájezd nad stropem
+  // (`tAir`), se tam bez něj nedostane — zanořila by se z výšky (ap 2, přídavek 1, u5-DJ: 6,9 mm).
+  const airPockets = [];
+  const inAirPocket = (p) => Number.isFinite(p.zStart) && Number.isFinite(p.zEnd) && airPockets.some(a => {
+    if (!(p.x < a.x - 0.01)) return false;
+    const lo = Math.min(p.zStart, p.zEnd), hi = Math.max(p.zStart, p.zEnd);
+    return (lo >= a.zLo - 0.05 && hi <= a.zHi + 0.05) || Math.min(hi, a.zHi) - Math.max(lo, a.zLo) >= 0.5 * (hi - lo);
+  });
   for (let k = 0; k < passes.length; k++) {
     const p = passes[k];
     if (!p || p.type !== 'long') { chain = false; continue; }
-    const t = (p.contourLeadIn || p.ramp) ? entryCutOverXMax(p, stockPathSegments, xHi, noseLift) : null;
-    const follows = (chain && (p.emitChainFrom || p.pocketReposition)) || fromDropped(p);
+    const tCut = (p.contourLeadIn || p.ramp) ? entryCutOverXMax(p, stockPathSegments, xHi, noseLift) : null;
+    const tAir = tCut === null ? leadInClimbsOverCeiling(p, xHi + noseLift, noseLift) : null;
+    const t = tCut ?? tAir;
+    if (tCut !== null) anyCut = true;
+    const follows = (chain && (p.emitChainFrom || p.pocketReposition)) || fromDropped(p) || inAirPocket(p);
     if (t === null && !follows) { chain = false; capRampAtCeiling(p, xHi + noseLift, noseLift, stockPathSegments); continue; }
     if (t !== null) top = top === null ? t : Math.max(top, t);
+    if ((tAir !== null || inAirPocket(p)) && Number.isFinite(p.zStart) && Number.isFinite(p.zEnd)) airPockets.push({ x: p.x, zLo: Math.min(p.zStart, p.zEnd), zHi: Math.max(p.zStart, p.zEnd) });
     if (Number.isFinite(p.zStart) && Number.isFinite(p.zEnd)) {
       zones.push({ zLo: Math.min(p.zStart, p.zEnd), zHi: Math.max(p.zStart, p.zEnd) });
       landed.push({ x: p.x, z: p.zStart }, { x: p.x, z: p.zEnd });
@@ -118,7 +148,7 @@ export function dropEntriesOverXMax(passes, { machiningRangeX, noseLift = 0, sto
     const raise = Math.ceil(top * 100 - 1e-7) / 100;
     foundErrors.push({
       type: 'warning', zones, raiseXMax: raise,
-      msg: `📐 X max (pravidlo 12): nájezd na ${dropped === 1 ? 'vrstvu' : `${dropped} vrstvy`} by řezal polotovar nad nastaveným X max ${+xHi.toFixed(3)} (zbytek až X${raise.toFixed(2)}, Ø${(2 * raise).toFixed(2)}) — překročil by nastavení, ${dropped === 1 ? 'vrstva se nevydala' : 'vrstvy se nevydaly'}. Zvednout X max na ${raise.toFixed(2)}?`,
+      msg: `📐 X max (pravidlo 12): nájezd na ${dropped === 1 ? 'vrstvu' : `${dropped} vrstvy`} by ${anyCut ? 'řezal polotovar' : 'jel po obrysu s přídavkem'} nad nastaveným X max ${+xHi.toFixed(3)} (${anyCut ? 'zbytek' : 'nájezd'} až X${raise.toFixed(2)}, Ø${(2 * raise).toFixed(2)}) — překročil by nastavení, ${dropped === 1 ? 'vrstva se nevydala' : 'vrstvy se nevydaly'}. Zvednout X max na ${raise.toFixed(2)}?`,
     });
   }
   return dropped;

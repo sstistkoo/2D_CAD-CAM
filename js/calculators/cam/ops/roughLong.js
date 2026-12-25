@@ -36,7 +36,7 @@ import { emitPocketInterval } from './long/pocketPass.js';
 import { depthCutClampZ, makeChainRegistry } from './long/cutRegistry.js';
 import { relinkOrphanChainSteps } from './long/chainRelink.js';
 import { makeRealStock, passPath, pathLen } from './long/realStock.js';
-import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js'; import { boundaryClearZ } from './long/boundaryAnchor.js';
+import { collectFloorsAt, plateauFloors, attachPlateauDescent } from './long/floorLayers.js'; import { addSlopeTails } from './long/slopeTail.js'; import { boundaryClearZ } from './long/boundaryAnchor.js'; import { closeStepWindowLayered } from './long/closeStepCovered.js';
 import { splitDeferred } from './long/deferSplit.js';
 import { uncoveredHolderZones, zoneOf, BlockedDepths, rampSkipWarnings, capStripZone, clampedEndWarning, noteEntryShiftStrip } from './long/skipZones.js';
 
@@ -1619,7 +1619,7 @@ export function genLongPasses(ctx) {
       const winCovered = bestCiv && passes.slice(regionMark).some(q => q && q.type === 'long'
         && Math.abs(q.x - bestX) < 0.02 && Number.isFinite(q.zStart) && Number.isFinite(q.zEnd)
         && Math.max(q.zStart, q.zEnd) >= Math.max(zS2c, bestCiv.zEnd) - 0.05 - dzScan
-        && Math.min(q.zStart, q.zEnd) <= Math.min(zS2c, bestCiv.zEnd) + 0.05 + dzScan);
+        && Math.min(q.zStart, q.zEnd) <= Math.min(zS2c, bestCiv.zEnd) + 0.05 + dzScan) || (bestCiv && closeStepWindowLayered(passes.slice(regionMark), bestX, zS2c, bestCiv.zEnd, step, dzScan));   // projedou ho běžné vrstvy (closeStepCovered.js)
       const closeRamp = bestCiv && { x: bestX, zStart: zS2c, zEnd: bestCiv.zEnd, ramp: { x0: entryRampAnchor.x, z0: entryRampAnchor.z } };   // držák na rampě do SKUTEČNÉHO polotovaru (ap 6 u9 WL: kolize 11,3 mm²; residualGuard.js)
       if (bestCiv && entryRampAnchor.x - bestX > 0.05 && !winCovered && !(machiningRangeX && bestX > machiningRangeX.xHi + noseLiftL + 0.005) && residEntryArea(closeRamp, [], RESIDUAL_FIT_TOL, stockLoopFullL) <= RESIDUAL_FIT_TOL) {   // nad 📐 X max se nevydává (pravidlo 12)
         const zS2 = zS2c;
@@ -2369,7 +2369,7 @@ export function genLongPasses(ctx) {
     // Dojezd z kapsy nepřejíždí hrb dřív, než je údolí hotové —
     // ops/long/pocketHumpSplit.js.
     const ordered = orderByHumps(splitPocketLeadOutsOverHumps(passes.slice(regionMark), step), offsetXAt,
-      { tailStep: noseLiftL > 0 ? step : 0 });
+      { tailStep: noseLiftL > 0 ? step : 0, step, plungeTan: effPlungeTanL });
     passes.length = regionMark;
     // DRŽÁK PO PŘEŘAZENÍ. Průchod odsunutý za hrb jede po jiném materiálu,
     // než s jakým ho hlídání držáku plánovalo (v původním pořadí). Prověří se

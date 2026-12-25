@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s přídavkem 1 mm a ap 2: kapsa za límcem nad X max, uzavírací kroky vzduchem a tenký uzavírací krok** (24. 12. 2026, průchod nožů: podélně z 61 neoznačených porušení na 0, čelně 0).
+  - Nájezd po obrysu, který začíná pod stropem X max a vystoupá posuvem nad něj (offset límce s přídavkem leží nad X max), se nedá snížit — nos by vjel do přídavku — ani začít na vrcholu (na límci leží materiál, sjezd by byl svislý). Sestupný nájezd shora přes hrb („Nepřejíždět mezi hrby“) zůstává. Vrstva se proto nevydá spolu s hlubšími vrstvami téže kapsy a upozornění nabídne zvednutí X max (úsek 5, límec X 29,056 při X max 28,702; `ops/long/xMaxEntry.js`). Dřív jel nájezd 0,35 mm nad stropem (P12) a po jeho vynechání by hlubší vrstva v kapse zanořila z výšky.
+  - Uzavírací krok řetězu ramp se nevydá, když jeho klín v každé výšce už vzalo zanoření nebo rampa vrstvy nejvýš o Hloubku pod ní. Řetěz vzniká dřív, než přeřazení přes hrb nahradí nájezd vrstvy zanořením po téže přímce (úsek 2 DJ/TG: kroky X 38,299 a 36,299 vzduchem; `ops/long/completionCovered.js`, volá `humpOrder.js`).
+  - Rampa od povrchu, která začíná pod podlahou vrstvy o patro výš a v Z pod ní nebo její rampou, ustoupí navázání na začátek té vrstvy. Rampy podél mezní čáry (63,4°) při úhlu zanoření 62,5° nejsou na jedné přímce a k začátku se sjíždělo svisle 0,08 mm do klínu (úsek 5 DN; `ops/long/openPass.js`).
+  - Uzavírací krok řetězu ramp mimo mřížku vrstev se nevydá, když jeho okno projede běžná vrstva nejvýš o Hloubku pod ním a nad ní vrstva po ap (zleva úsek 6 DJ/TG: krok X 15,993 mezi 17,455 a 15,455, tenká vrstva 1,46 mm; `ops/long/closeStepCovered.js`).
+  - Test `tests/cam-sweep-ap2a1.test.js`.
+
 - **Hrubování s přídavkem X 0,1 / Z 0,5 a ap 5: vynechaná vrstva v drážce, krok po svahu pod X min, dojezd přes hrb a čelní dojezd za startem rozsahu** (24. 12. 2026, průchod nožů: podélně ze 4 neoznačených porušení na 0, čelně ze 2 neoznačených a 2 kolizí na 0).
   - Vrstva, která by se celá vynechala (rampa se nevejde a za klínem není vzduch), naváže rampou na začátek průchodu o vrstvu výš, když rampa dosedne v intervalu a projde hlídáním držáku i zbytku. Dřív vrstva 9,23 v drážce úseku 2 (DN) vypadla a dno zůstalo 3,95 mm bez varování (`ops/long/chainFromLayerAbove.js`, `openPass.js`). Start vrstvy ve vzduchu za klínem má přednost.
   - Krok po svahu (slopeTail) nejde pod mez X min a nevydá se pod vrstvu, která v témž rozsahu Z už jela (víc než 0,1 mm nad krokem; vrstva těsně nad ním je táž hloubka). Dřív úsek 4 (CL, WL) jel tenkou vrstvu 0,14 mm a krok 28,821 pod dnem X min 29,499 (`ops/long/slopeTail.js`).

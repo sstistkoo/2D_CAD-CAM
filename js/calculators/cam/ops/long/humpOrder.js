@@ -21,6 +21,8 @@
 // Souřadnice: vnitřní svět strategie (obrábí se od vysokého Z k nízkému;
 // zleva je svět zrcadlený).
 
+import { dropCompletionCoveredByPlunge } from './completionCovered.js';
+
 const DZ = 0.25;
 const HUMP_MIN = 1;
 const TOL = 0.1;
@@ -214,6 +216,8 @@ export function orderByHumps(list, offsetXAt, opts = {}) {
     delete e.p.contourLeadIn;
     e.p.leadInDropped = true;
   }
+  // Uzavírací kroky, jejichž klín vzalo zanoření vrstvy po téže přímce (completionCovered.js).
+  dropCompletionCoveredByPlunge(out, opts);
   return out;
 }
 

@@ -197,7 +197,7 @@ export function emitOpenInterval(D) {
       // o 1 mm) — držák se hlídá podél celé rampy níž.
       const zC = q.zStart - (q.x - currentX) / effPlungeTanL;
       if (!(q.zStart > iv.zEnd + 0.05 && zC <= iv.zStart + 1e-6 && zC > iv.zEnd + 0.05)) continue;
-      if (!candC || q.x < candC.ramp.x0) candC = { x: currentX, zStart: zC, zEnd: iv.zEnd, ramp: { x0: q.x, z0: q.zStart } };
+      if (!candC || q.x < candC.ramp.x0) candC = { x: currentX, zStart: zC, zEnd: iv.zEnd, ramp: { x0: q.x, z0: q.zStart }, src: q };
     }
     // DRŽÁK NA RAMPĚ POSUNUTÉHO VJEZDU PŘÍSNĚ (25. 9. 2026): „držák do
     // polotovaru ani o kousek". Obecná HOLDER_FIT_TOL (2 mm²) pustila rampu,
@@ -221,7 +221,16 @@ export function emitOpenInterval(D) {
         if (holderFitAreaAlong(c) <= RAMP_FIT_TOL && residEntryArea(c, [], ENTRY_FIT_TOL) <= ENTRY_FIT_TOL) { candSh = c; break; }
       }
     }
-    if (er && er.x0 > currentX + 0.05 && (er.surfX ?? er.x0) - currentX <= step + 0.05
+    // Rampa od povrchu, která začíná pod podlahou vrstvy o patro výš (tolerance
+    // povrchu zbytku 0,02), leží pod její rampou — rampy podél mezní čáry nejsou
+    // na jedné přímce a k začátku se sjíždí svisle do klínu (ap 2 + přídavek 1,
+    // u5-DN: 0,08 mm, 90°). Pak přednost navázání na začátek té vrstvy (candC).
+    // Jen když start leží v Z pod tou vrstvou nebo její rampou (pocket-wall: start
+    // od povrchu před ní je ve vzduchu nad ní).
+    const inPassSpan = (q, z) => { const zs = [q.zStart, q.zEnd, q.ramp && q.ramp.z0].filter(Number.isFinite); return z >= Math.min(...zs) - 1e-6 && z <= Math.max(...zs) + 1e-6; };
+    const erBuried = er && candC && er.x0 < candC.ramp.x0 - 0.005 && inPassSpan(candC.src, er.z0)
+      && holderFitAreaAlong(candC) <= RAMP_FIT_TOL && residEntryArea(candC, [], ENTRY_FIT_TOL) <= ENTRY_FIT_TOL;
+    if (er && !erBuried && er.x0 > currentX + 0.05 && (er.surfX ?? er.x0) - currentX <= step + 0.05
         && holderFitAreaAlong(cand) <= RAMP_FIT_TOL
         && residEntryArea(cand, [], ENTRY_FIT_TOL) <= ENTRY_FIT_TOL) {
       passObj.ramp = { x0: er.x0, z0: er.z0 };

@@ -80,9 +80,11 @@ describe('průchod nožů ap 1', () => {
 
   it('úsek 2 CB: kroky dokončení ramp nejedou dno vzduchem', async () => {
     const L = lines(await runCamProg(part(2, 'CB'))).filter(l => !l.startsWith(';'));
-    const i = L.findIndex(l => /^G1 X39\.091 Z118\.678/.test(l));
+    // Kroky X39,091 a 38,091 vzaly rampy vrstev po téže přímce (completionCovered.js, ap 2 + přídavek 1).
+    expect(L.some(l => /^G1 X(39\.091 Z118\.678|38\.091 Z116\.533)/.test(l))).toBe(false);
+    const i = L.findIndex(l => /^G1 X36\.091 Z112\.244/.test(l));
     expect(i).toBeGreaterThan(0);
-    expect(L[i + 1]).toMatch(/^G1 X38\.091 Z116\.533/);
+    expect(L[i + 1]).toMatch(/^G1 Z111\.101/);
   }, 120000);
 
   it('úsek 2 VJ: poslední vrstvu řetězu u konce rozsahu uzavře kratší krok', async () => {
