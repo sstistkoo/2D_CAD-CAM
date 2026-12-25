@@ -461,6 +461,14 @@ nedotkne — ani podjetím pod něj.**
   X21,566 pod límcem, tříska 8,36 mm). Rampa, která začíná nad stropem
   a polotovar nad X max neřeže (jede vzduchem), začne až na stropu na téže
   přímce — nad stropem nejede posuv (kotva od hranice na šikmém čele X34,887).
+  Totéž platí pro nájezd po obrysu, který začíná pod stropem a posuvem
+  vystoupá nad něj, protože offset límce s přídavkem leží nad X max
+  (uživatel 25. 12. 2026). Nájezd se nedá snížit (nos by vjel do přídavku)
+  ani začít na vrcholu límce (sjezd by byl svislý do materiálu). Kapsa za
+  límcem se proto nevydá a nabídne se zvednutí X max. Vrstva se vynechá, jen
+  když v kapse leží celá. Delší vrstva dosažitelná z volného konce zůstane.
+  Sestupný nájezd shora přes hrb („Nepřejíždět mezi hrby“) se nevynechává
+  (ap 2 + přídavek 1, úsek 5: límec X 29,056 při X max 28,702).
 - Kontrola (`cam_rules_check`, „P12 řez nad X max“, `scripts/lib/camRuleXMax.mjs`):
   porušení je každý pohyb posuvem se středem nosu nad stropem. Výjimkou je
   odskok a přísun v X na strop. Platí i pro úsek „po předchozím“: jeho
