@@ -31,10 +31,11 @@ function lineZAt(q, h, dir, plungeTan) {
 /**
  * Vynechá (na místě) uzavírací kroky, jejichž klín už vzalo zanoření hlubší vrstvy.
  * @param {Array} list průchody v pořadí jízdy
- * @param {{step?:number, plungeTan?:number}} [o] Hloubka (ap) a tan úhlu zanoření
+ * @param {{step?:number, plungeTan?:number, stockTopAt?:((z:number)=>number|null)|null}} [o] Hloubka (ap),
+ *   tan úhlu zanoření a vršek polotovaru (offsetová čára; nad ním je vzduch)
  * @returns {number} počet vynechaných kroků
  */
-export function dropCompletionCoveredByPlunge(list, { step, plungeTan } = {}) {
+export function dropCompletionCoveredByPlunge(list, { step, plungeTan, stockTopAt = null } = {}) {
   if (!Array.isArray(list) || !(step > 0) || !(plungeTan > 0)) return 0;
   let dropped = 0;
   for (let n = 0; n < list.length; n++) {
@@ -46,11 +47,14 @@ export function dropCompletionCoveredByPlunge(list, { step, plungeTan } = {}) {
     // aspoň tam, kam krok; výš kterákoli vrstva nejvýš o Hloubku pod danou výškou,
     // jejíž vjezd v té výšce leží na rampě kroku nebo před ní.
     const zs = (h) => s.zStart + (s.ramp.z0 - s.zStart) * (h - s.x) / (s.ramp.x0 - s.x);
-    const cutAt = (h, bottom) => list.some((q, m) => {
+    // Nad polotovarem (začátek rampy kroku ve vzduchu) není co brát (u2-TG: rampa od X42,5).
+    const air = (h) => { if (typeof stockTopAt !== 'function') return false; const t = stockTopAt(zs(h)); return t === null || h >= t - 0.01; };
+    const cutAt = (h, bottom) => (!bottom && air(h)) || list.some((q, m) => {
       if (!(m < n && q && q.type === 'long' && !q.rampCompletion && Number.isFinite(q.x)
         && Number.isFinite(q.zStart) && Number.isFinite(q.zEnd))) return false;
-      if (bottom ? !(q.x < s.x - 1e-6 && (q.zEnd - s.zEnd) * dir >= -TOL) : !(q.x <= h + 1e-6)) return false;
-      if (q.x < h - step - TOL) return false;
+      // Výš musí vrstva dojet aspoň za rampu kroku v té výšce (krátká vrstva před krokem klín nevezme).
+      if (bottom ? !(q.x < s.x - 1e-6 && (q.zEnd - s.zEnd) * dir >= -TOL) : !(q.x <= h + 1e-6 && (q.zEnd - zs(h)) * dir >= -TOL)) return false;
+      if (!(q.leadInDropped && !q.ramp) && q.x < h - step - TOL) return false;   // zanoření shora jede po přímce od povrchu
       const zAt = lineZAt(q, h, dir, plungeTan);
       return zAt !== null && (zAt - zs(h)) * dir <= TOL;
     });

@@ -19,7 +19,7 @@ const spans = (q, zLo, zHi, dz) => q && q.type === 'long' && Number.isFinite(q.x
  * Projedou okno kroku X `x` v Z `zA…zB` běžné vrstvy pod ním a nad ním po ap?
  * @param {Array} passes průchody úseku
  * @param {number} x hloubka kroku
- * @param {number} zA začátek okna
+ * @param {number} zA začátek okna (Z kotvy rampy — i pás pod rampou)
  * @param {number} zB konec okna
  * @param {number} step Hloubka (ap)
  * @param {number} [dz] krok skenu

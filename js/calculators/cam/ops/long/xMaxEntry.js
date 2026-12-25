@@ -125,7 +125,7 @@ export function dropEntriesOverXMax(passes, { machiningRangeX, noseLift = 0, sto
   const inAirPocket = (p) => Number.isFinite(p.zStart) && Number.isFinite(p.zEnd) && airPockets.some(a => {
     if (!(p.x < a.x - 0.01)) return false;
     const lo = Math.min(p.zStart, p.zEnd), hi = Math.max(p.zStart, p.zEnd);
-    return (lo >= a.zLo - 0.05 && hi <= a.zHi + 0.05) || Math.min(hi, a.zHi) - Math.max(lo, a.zLo) >= 0.5 * (hi - lo);
+    return lo >= a.zLo - 0.05 && hi <= a.zHi + 0.05;   // celá v kapse (vrstva přes kapsu z volného konce se nevynechá)
   });
   for (let k = 0; k < passes.length; k++) {
     const p = passes[k];
