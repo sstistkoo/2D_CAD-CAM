@@ -142,6 +142,25 @@ export function unpairOrphanChainSplits(passes) {
 }
 
 /**
+ * Leží bod (x0, z0) pod rampou některého dřívějšího průchodu, aniž by tam
+ * jiný dojel tělem na x0 nebo hloub?
+ */
+function rampAboveStart(passes, i, x0, z0) {
+  let low = Infinity;
+  for (let k = 0; k < i; k++) {
+    const q = passes[k];
+    if (!q || q.type !== 'long' || !Number.isFinite(q.x)) continue;
+    if (z0 >= Math.min(q.zStart, q.zEnd) && z0 <= Math.max(q.zStart, q.zEnd)) low = Math.min(low, q.x);
+    const r = q.ramp;
+    if (r && Number.isFinite(r.x0) && Number.isFinite(r.z0) && Math.abs(r.z0 - q.zStart) > 1e-6
+        && z0 >= Math.min(r.z0, q.zStart) && z0 <= Math.max(r.z0, q.zStart)) {
+      low = Math.min(low, q.x + (r.x0 - q.x) * (z0 - q.zStart) / (r.z0 - q.zStart));
+    }
+  }
+  return Number.isFinite(low) && low > x0 + 0.05;
+}
+
+/**
  * Zkrátí RAMPU, která vede vyčištěným prostorem.
  *
  * Nález uživatele 17. 9. 2026: `N1670 G1 X60.471 Z215.239 ; Rampa 45.0°`
@@ -187,6 +206,11 @@ export function capRampsThroughAir(passes, { step, plungeTan }) {
     }
     const x0 = Math.max(p.x + step, cut);
     if (!(x0 < p.ramp.x0 - 0.05)) continue;    // není co zkracovat
+    // Nad novým začátkem vedla mělčí vrstva jen svou RAMPOU, a ta je tu výš
+    // (25. 12. 2026, pravidlo 6; ap 1,5 + přídavek 0,2, úsek 5 SB: rampa z X 17,95
+    // zkrácená na 17,44 u Z 81,6, kde rampa vrstvy X 17,066 vede v X 17,79 →
+    // `G1 X17.440` 90°, 0,35 mm do zbytku). Rampa se nechá od povrchu.
+    if (rampAboveStart(passes, i, x0, p.zStart + (x0 - p.x) / plungeTan * (p.ramp.z0 < p.zStart ? -1 : 1))) continue;
     p.ramp = { x0, z0: p.zStart + (x0 - p.x) / plungeTan };
     fixed++;
   }

@@ -24,6 +24,11 @@ import { polyIntersect } from '../../../../geom/geomCore.js';
 import { zoneOf } from './skipZones.js';
 import { toolFootprintVisual } from '../../materialRemoval.js';
 
+// Těsně POD mezí validátoru (0,5 mm²): konec vrstvy zastavený přesně na ní
+// (ap 1,5 + přídavek 0,2, úsek 6 DN: 0,500013 mm²) by validátor nad modelem
+// s jinak zaokrouhlenými vrcholy hlásil jako kolizi.
+const FRONT_FIT_TOL = RESIDUAL_FIT_TOL - 0.01;
+
 /**
  * @param {object} o
  * @param {Array} o.passes konečné pořadí průchodů (mění se na místě)
@@ -35,7 +40,7 @@ import { toolFootprintVisual } from '../../materialRemoval.js';
  * @param {number} [o.tol] dovolená plocha držáku v materiálu [mm²]
  * @returns {number} počet zkrácených vrstev
  */
-export function clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop, foundErrors = null, dz = 0.25, tol = RESIDUAL_FIT_TOL }) {
+export function clampFrontHolderEnds({ passes, prms, stockPathSegments, seedLoop, foundErrors = null, dz = 0.25, tol = FRONT_FIT_TOL }) {
   if (!prms || !prms.respectInsertGeometry || globalThis.__DISABLE_HOLDER_CLAMP__) return 0;
   if (!Array.isArray(passes) || passes.length === 0) return 0;
   const hl = residualHolderLoop(prms, false);

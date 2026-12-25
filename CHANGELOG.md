@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Hrubování s ap 1,5 a přídavkem 0,2: držák na mezi, dvakrát projeté dno, krok předjetý vrstvou a zkrácená rampa** (25. 12. 2026, průchod nožů: podélně ze 6 neoznačených porušení a 2 kolizí na 0, čelně z 1 na 0).
+  - Konec vrstvy, který krátí přední část držáku, končí 0,01 mm² pod mezí validátoru. Dřív se zastavil přesně na ní a validátor hlásil kolizi 0,500013 mm² (úsek 6 DN; `ops/long/frontHolderEnd.js`).
+  - Uzavírací krok po svahu se nevydá, když na téže hloubce jede po něm běžná vrstva s nájezdem po stěně, který leží na jeho rampě nebo pod ní. Dřív jela vrstva celé dno znovu vzduchem, 23,6 mm (úsek 6 DN; `ops/long/slopeTail.js`).
+  - Odložený uzavírací krok řetězu ramp se nevydá, když celé jeho okno projede vrstva před ním dojezdem přes nízký hrb. Dřív jel 53 mm vzduchem (úsek 5 SB; `ops/long/deferSplit.js`).
+  - Rampa se nezkrátí na jednu Hloubku, když by začala pod rampou mělčí vrstvy. Dřív k ní nástroj sjel kolmo 0,35 mm do zbytku (úsek 5 SB; `ops/long/chainRelink.js`).
+  - Čelně: začátek vrstvy zkrácené držákem se sníží i tehdy, když destička řeže až na jejím konci. Dřív jela 7,3 mm vzduchem posuvem (úsek 8 DN; `ops/face/rapidStartLower.js`).
+  - Kontrola pravidel: tolerance první vrstvy (ap + rádius nosu) platí i na šikmém dojezdu, kde kus polotovaru ubrala o chvíli dřív táž vrstva (`scripts/cam_rules_check.mjs`).
+  - Kontrola pravidel: mez pro roh čela u osy u kulaté destičky je nejméně 1,25 mm (dřív 1 mm). Úsek 1, R5: hrot 1,22 mm, další vrstva by ubrala jen 0,21 mm², bere ho dokončení (výjimka v pravidle 3).
+  - Test `tests/cam-sweep-ap15a2.test.js`.
+
 - **Hrubování s přídavkem 1 mm a ap 2: kapsa za límcem nad X max, uzavírací kroky vzduchem a tenký uzavírací krok** (24. 12. 2026, průchod nožů: podélně z 61 neoznačených porušení na 0, čelně 0).
   - Nájezd po obrysu, který začíná pod stropem X max a vystoupá posuvem nad něj (offset límce s přídavkem leží nad X max), se nedá snížit — nos by vjel do přídavku — ani začít na vrcholu (na límci leží materiál, sjezd by byl svislý). Sestupný nájezd shora přes hrb („Nepřejíždět mezi hrby“) zůstává. Vrstva se proto nevydá spolu s hlubšími vrstvami téže kapsy a upozornění nabídne zvednutí X max (úsek 5, límec X 29,056 při X max 28,702; `ops/long/xMaxEntry.js`). Dřív jel nájezd 0,35 mm nad stropem (P12) a po jeho vynechání by hlubší vrstva v kapse zanořila z výšky.
   - Uzavírací krok řetězu ramp se nevydá, když jeho klín v každé výšce už vzalo zanoření nebo rampa vrstvy nejvýš o Hloubku pod ní. Řetěz vzniká dřív, než přeřazení přes hrb nahradí nájezd vrstvy zanořením po téže přímce (úsek 2 DJ/TG: kroky X 38,299 a 36,299 vzduchem; `ops/long/completionCovered.js`, volá `humpOrder.js`).

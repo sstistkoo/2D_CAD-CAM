@@ -27,6 +27,38 @@ function chainsFrom(p, q) {
   return at(p.rampFeedFrom) || (p.ramp && at({ x: p.ramp.x0, z: p.ramp.z0 }));
 }
 
+/** Kolik mm okna Z `zLo…zHi` průchod `q` (tělo + dojezd) NEprojede v `x` nebo hloub. */
+function missedOf(q, x, zLo, zHi) {
+  const segs = [[q.x, q.zStart, q.x, q.zEnd], ...(q.contourLeadOut || []).map(s => [s.x1, s.z1, s.x2, s.z2])];
+  let len = 0;
+  for (const [x1, z1, x2, z2] of segs) {
+    if (Math.max(x1, x2) > x + 0.02) continue;
+    len += Math.max(0, Math.min(zHi, Math.max(z1, z2)) - Math.max(zLo, Math.min(z1, z2)));
+  }
+  return zHi - zLo - len;
+}
+
+/**
+ * ODLOŽENÝ KROK, KTERÝ PŘEDJEDE VRSTVA POD NÍM (25. 12. 2026, pravidlo 5).
+ * Uzavírací krok řetězu nad hrbem je odložený, vrstva o kus níž z `head` ale
+ * přejede dojezdem po kontuře nízký hrb a sveze celé jeho okno i s rampou:
+ * ap 1,5 + přídavek 0,2, úsek 5 SB — vrstva X 27,566 přes hrb X 28,256 a po
+ * ní krok X 28,297 jel 53 mm vzduchem. Krok neubere nic, vynechá se; jet před
+ * vrstvou by ji nechal tenkou (0,73 mm, pravidlo 3). Jen samostatný krok
+ * (nic na něj nenavazuje ani on na nic).
+ */
+function dropOverrunSteps(head, tail) {
+  for (let k = tail.length - 1; k >= 0; k--) {
+    const p = tail[k];
+    if (!p || p.type !== 'long' || !p.ramp || !p.entryRangeRamp || p.noRetract || p.pocketReposition || p.rampFeedFrom || p.emitChainFrom
+        || !Number.isFinite(p.zStart) || !Number.isFinite(p.zEnd)) continue;
+    if (tail.some(q => q !== p && (chainsFrom(q, p) || chainsFrom(p, q)))) continue;
+    const zLo = Math.min(p.zEnd, p.ramp.z0), zHi = Math.max(p.zEnd, p.ramp.z0);
+    if (head.some(q => q && q.type === 'long' && Number.isFinite(q.x) && q.x < p.x - 0.02
+        && Array.isArray(q.contourLeadOut) && q.contourLeadOut.length > 0 && missedOf(q, p.x, zLo, zHi) <= 0.5)) tail.splice(k, 1);
+  }
+}
+
 /**
  * Rozdělí průchody regionu na neodložené (`head`) a odložené (`tail`),
  * průchody navazující na odložený přesune za předchůdce do `tail`.
@@ -55,5 +87,6 @@ export function splitDeferred(passes, regionMark) {
       break;
     }
   }
+  dropOverrunSteps(head, tail);
   return { head, tail };
 }

@@ -72,6 +72,10 @@ export function lowerFaceRapidStarts({ passes, foot: footIn, stockLoop, gap }) {
           if (hits(x, p.z)) { touch = x; break; }
           free = x;
         }
+        // Sken po 0,5 mm končí před koncem vrstvy — dotyk až na něm (vrstva zkrácená
+        // držákem, ap 1,5 + přídavek 0,2, úsek 8 DN: z X 18,73 na 11,376 řeže jen
+        // posledních 0,35 mm, 7,3 mm posuvem vzduchem).
+        if (touch === null && hits(p.xEnd, p.z)) touch = p.xEnd;
         // Bez dotyku až ke konci vrstvy: tělo vrstvy jede celé vzduchem a řeže až
         // dojezd (ap 2,5, úsek 5 čelně DN: 6,2 mm posuvem vzduchem před obloukem
         // `G2`, materiál vzala skloněná spodní hrana vrstvy nad ní). Začátek se

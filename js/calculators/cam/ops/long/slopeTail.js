@@ -100,7 +100,7 @@ export function addSlopeTails({ passes, from = 0, step, plungeTan, offsetXAt, st
       added += add.length;
     }
   }
-  if (added > 0) dropSameDepthLayers(passes, from);
+  if (added > 0) { dropStepsBeforeLayer(passes, from); dropSameDepthLayers(passes, from); }
   return added;
 }
 
@@ -144,6 +144,38 @@ function dropSameDepthLayers(passes, from) {
       && Math.sign(c.zEnd - c.zStart) === dq
       && Math.min(c.zStart, c.zEnd) <= qLo + 0.5 && Math.max(c.zStart, c.zEnd) >= qHi - 0.5);
     if (cover || coveredByUnion(passes.slice(0, i), q, qLo, qHi)) passes.splice(i, 1);
+  }
+}
+
+/**
+ * Opačně: vložený krok, po němž jede běžná vrstva na TÉŽE hloubce s nájezdem
+ * po stěně, který leží na rampě kroku nebo pod ní (25. 12. 2026, pravidlo 5;
+ * ap 1,5 + přídavek 0,2, úsek 6 DN: krok X 9,714 → 8,214 rampou 37° a za ním
+ * vrstva X 8,214 s nájezdem 45° jela celé dno vzduchem, 23,6 mm). Vrstva
+ * vezme klín celý, krok se vynechá — jen samostatný, na nějž nic nenavazuje.
+ */
+function dropStepsBeforeLayer(passes, from) {
+  for (let i = passes.length - 2; i >= from; i--) {
+    const c = passes[i], next = passes[i + 1];
+    if (!c || !c.slopeTail || !c.ramp || c.noRetract || (i > 0 && passes[i - 1] && passes[i - 1].noRetract)) continue;
+    if (next && (next.pocketReposition || next.pocketClean || next.rampFeedFrom || next.cleanApproach)) continue;
+    const dir = Math.sign(c.zEnd - c.zStart);
+    if (dir === 0) continue;
+    const loEnd = (p) => (p.contourLeadOut && p.contourLeadOut.length ? p.contourLeadOut[p.contourLeadOut.length - 1] : null);
+    const cLo = loEnd(c);
+    const covers = (q) => {
+      if (!q || q.type !== 'long' || q.slopeTail || Math.abs(q.x - c.x) >= 1e-3 || !Array.isArray(q.contourLeadIn) || q.contourLeadIn.length === 0
+          || Math.sign(q.zEnd - q.zStart) !== dir || (q.zEnd - c.zEnd) * dir < -0.05) return false;
+      // Dojezd kroku musí mít i vrstva, aspoň stejně vysoko a daleko.
+      const qLo = loEnd(q);
+      if (cLo && !(qLo && qLo.x2 >= cLo.x2 - 0.05 && (qLo.z2 - cLo.z2) * dir >= -0.05)) return false;
+      const li = q.contourLeadIn, a = li[0];
+      if (li.some(s => s.type !== 'line') || (a.z1 - c.ramp.z0) * dir > 0.1 || a.x1 < c.ramp.x0 - 0.1) return false;
+      // Nájezd nikde nad rampou kroku (stačí jeho vrcholy: rampa je přímá).
+      const rampX = (z) => ((z - c.zStart) * dir >= 0 ? c.x : c.ramp.x0 + (c.x - c.ramp.x0) * (z - c.ramp.z0) / (c.zStart - c.ramp.z0 || 1));
+      return li.every(s => (s.z2 - c.ramp.z0) * dir < 0 || s.x2 <= rampX(s.z2) + 1e-3);
+    };
+    if (passes.slice(i + 1).some(covers)) passes.splice(i, 1);
   }
 }
 

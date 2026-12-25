@@ -178,6 +178,11 @@ tenčí, je ta poslední — a ta se udělá vždy.**
   Sestup je i drobný (od 0,01 mm, 23. 12. 2026): na strmé části nosu přidá
   i malý posun konce víc než toleranci (ap 1 úsek 1: RD 0,085 mm pod mezí
   držáku → 1,14 mm, R5 0,049 mm pod stěnou → 1,07 mm).
+- **Výjimka — roh čela u osy (kulatá podélně, uživatel 25. 12. 2026):** hrot
+  u osy na čele smí zůstat do max(1,25 mm, R·sin α + 0,2), α = odklon čela od
+  kolmice k ose; bere ho dokončení do X0 / čelní operace. Další vrstva by
+  ubrala zlomek mm² (ap 1,5 + přídavek 0,2, úsek 1 R5: 1,22 mm, 0,21 mm²).
+  Kontrola: štítek „roh čela u osy“.
 - **Čep u osy (čelně):** vrstva nad vrškem dílu přejede osu, aby obrys
   destičky pokryl sloupec u osy celou výškou vrstvy; strop přejezdu
   max(2 × R, 3 mm) určil uživatel 18. 12. 2026. Čep, který strop nechá, se

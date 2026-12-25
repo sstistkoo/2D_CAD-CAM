@@ -563,6 +563,7 @@ async function check(file) {
   // Vysvětlené posuvy vzduchem (scripts/lib/camRuleAirMarks.mjs): zbytek před
   // předchozím pohybem a úběr každého pohybu.
   let lastLoopsR = null;
+  let loopsAtPass = null;
   const cutAt = [];
   for (let i = 1; i < sp.length; i++) {
     const a = sp[i - 1], b = sp[i];
@@ -570,6 +571,7 @@ async function check(file) {
     if (len < 1e-9) { rm.advanceTo(spR, i); continue; }
     const before = Math.abs(rm.model.area());
     const loopsBefore = TL(rm.model.loops);
+    if (sp[i - 1].type === 'G0' || !loopsAtPass) loopsAtPass = loopsBefore;   // stav před průchodem (od rychloposuvu)
     const loopsBeforeR = rm.model.loops;   // skutečné osy (P6 nájezd dokončování)
     const prevR = lastLoopsR; lastLoopsR = loopsBeforeR;
     const loopsBeforePlanR = rmPlan.model ? rmPlan.model.loops : null;
@@ -701,7 +703,9 @@ async function check(file) {
       const polyFirst = () => {
         if (P.toolShape !== 'polygon' || !(chipV <= ap + liftR + TOL_AP)) return false;
         const SL = TL([rm.baseLoop || []]);
-        const zm = (a.z + b.z) / 2, tb = topAt(loopsBefore, zm), ts = topAt(SL, zm);
+        // Stav PŘED PRŮCHODEM: co na šikmém dojezdu první vrstvy o kus dřív ubrala
+        // táž vrstva, z ní „druhou" nedělá (25. 12. 2026, ap 1,5, u5 SB `N200` 1,97 mm).
+        const zm = (a.z + b.z) / 2, tb = topAt(loopsAtPass, zm), ts = topAt(SL, zm);
         return tb !== null && ts !== null && Math.abs(tb - ts) < 0.05;
       };
       // Výjimka pravidla 3 (uživatel 26. 11. 2026): kulatá čelně — první kroky
@@ -1409,17 +1413,18 @@ async function check(file) {
       // ní nahoru; střed čela dobírá dokončení do X0 / čelní operace. Zbytek
       // dosahuje osy (přídavková čára ≤ 0,05) a o 1 mm směrem do dílu stojí
       // čelo (přídavková čára aspoň o 1 mm výš).
-      // Mez tloušťky: 1 mm, u kulaté na skloněném čele R·sin α + 0,2 (α = odklon
+      // Mez tloušťky: 1 mm (kulatá 1,25), u kulaté na skloněném čele R·sin α + 0,2 (α = odklon
       // čela od kolmice k ose): střed nosu nesjede pod osu, takže čelo od osy po
       // bod dotyku R·sin α nedosáhne (lathe-zigzag-v-insert-size R20, čelo
-      // 39 : 4 → 1,36 mm u Z846; audit 30. 11. 2026).
+      // 39 : 4 → 1,36 mm u Z846; audit 30. 11. 2026). Kulatá 1 → 1,25 mm (uživatel
+      // 25. 12. 2026): ap 1,5, úsek 1 R5 1,22 mm — další vrstva by ubrala jen 0,21 mm².
       const noseR = P.toolShape === 'round' ? (parseFloat(P.toolRadius) || 0) : 0;
       if (!hit && !f.faceStair) {
         // Obě orientace: čelo vlevo od zbytku (díl níž v Z) i vpravo.
         for (const [zEnd, zIn] of [[f.z1, f.z0 - 1], [f.z0, f.z1 + 1]]) {
           // Za koncem dílu přídavková čára chybí = osa (jako `ptA` níž).
           const aEnd = topXOnLoop(allowLoop, zEnd) ?? 0, aIn = topXOnLoop(allowLoop, zIn);
-          const lim = Math.max(1, aIn !== null && aIn - aEnd > 0 ? noseR * Math.sin(Math.atan(1 / (aIn - aEnd))) + 0.2 : 0);
+          const lim = Math.max(noseR > 0 ? 1.25 : 1, aIn !== null && aIn - aEnd > 0 ? noseR * Math.sin(Math.atan(1 / (aIn - aEnd))) + 0.2 : 0);
           if (aIn !== null && aEnd <= 0.05 && aIn - aEnd >= 1 && f.max <= lim) f.axisCorner = true;
         }
       }
